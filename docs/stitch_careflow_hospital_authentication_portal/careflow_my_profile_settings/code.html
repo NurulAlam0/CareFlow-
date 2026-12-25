@@ -1,0 +1,757 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile &amp; Settings — CareFlow Hospital Appointment Management</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-navy': '#173B57',
+        'on-primary-navy': '#FFFFFF',
+        'primary-hover': '#0C334E',
+        'primary-tint': '#E8F2FF',
+        'medical-teal': '#159A91',
+        'medical-teal-dark': '#006A64',
+        'medical-teal-tint': '#F2FFFC',
+        'background': '#F7F9FB',
+        'white': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#263746',
+        'main-text': '#263746',
+        'secondary-text': '#64707D',
+        'border': '#E7ECF0',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+        'success': '#006A64',
+        'on-success': '#FFFFFF',
+        'success-container': '#F2FFFC',
+        'on-success-container': '#003733',
+        'warning': '#795826',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEEDB',
+        'on-warning-container': '#442B00',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="bg-background text-main-text font-body antialiased">
+
+  <div class="flex min-h-[1024px] w-full bg-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" hidden class="fixed inset-0 z-30 bg-primary-navy/40 lg:hidden" aria-hidden="true"></div>
+
+    <!-- LEFT SIDEBAR (Patient Portal Shell from Screens 09–14) -->
+    <aside id="sidebar" aria-label="Patient Portal Navigation" class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border bg-surface transition-transform duration-surface-enter ease-surface-enter -translate-x-full lg:static lg:translate-x-0 lg:shrink-0 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-md">
+        <a href="PatientDashboard.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal rounded min-w-0">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-primary-navy text-white" aria-hidden="true">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10.5 4.5H13.5V10.5H19.5V13.5H13.5V19.5H10.5V13.5H4.5V10.5H10.5V4.5Z" fill="#159A91"></path>
+              <path d="M12 2.5C6.753 2.5 2.5 6.753 2.5 12C2.5 17.247 6.753 21.5 12 21.5C17.247 21.5 21.5 17.247 21.5 12" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy leading-tight truncate">CareFlow</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text truncate">Patient Portal</span>
+          </div>
+        </a>
+        <button id="close-mobile-sidebar" type="button" aria-label="Close navigation menu" class="inline-flex shrink-0 items-center justify-center rounded p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text lg:hidden">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto px-gutter-md py-gutter-lg flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="sidebar-label px-gutter-sm font-label text-label-sm text-secondary-text tracking-wider uppercase">Patient Portal</span>
+          <a href="PatientDashboard.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Dashboard</span>
+          </a>
+          <a href="BookAppointment.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">add_circle</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Book Appointment</span>
+          </a>
+          <a href="MyAppointments.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">event_note</span>
+            <span class="sidebar-label" data-design-text-token="label-md">My Appointments</span>
+          </a>
+          <a href="MyQueueStatus.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">queue</span>
+            <span class="sidebar-label" data-design-text-token="label-md">My Queue Status</span>
+          </a>
+          <a href="MyPrescriptions.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">prescriptions</span>
+            <span class="sidebar-label" data-design-text-token="label-md">My Prescriptions</span>
+          </a>
+          <a href="MyBillsAndPayments.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">receipt_long</span>
+            <span class="sidebar-label" data-design-text-token="label-md">My Bills &amp; Payments</span>
+          </a>
+        </div>
+
+        <div class="mt-auto flex flex-col gap-gutter-xs border-t border-border pt-gutter-md">
+          <a href="PatientProfile.html" aria-current="page" class="relative flex items-center gap-gutter-sm rounded bg-medical-teal-tint px-gutter-sm py-2 font-label text-label-md text-medical-teal-dark">
+            <span class="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-medical-teal" aria-hidden="true"></span>
+            <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">account_circle</span>
+            <span class="sidebar-label" data-design-text-token="label-md">My Profile</span>
+          </a>
+          <a href="#notifications" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">notifications</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Notifications</span>
+          </a>
+          <a href="#support" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">help</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Help &amp; Support</span>
+          </a>
+          <a href="../login/CareFlowLogin.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-error transition-colors duration-state-change hover:bg-error-container">
+            <span class="material-symbols-outlined text-title-md text-error" aria-hidden="true">logout</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Logout</span>
+          </a>
+        </div>
+      </nav>
+
+      <div class="border-t border-border p-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-tint font-label text-label-md text-primary-navy border border-border">NC</div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span id="sidebar-patient-name" data-design-text-token="label-md" class="font-label text-label-md text-main-text truncate">Nadia Chowdhury</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text truncate">PAT-2026-0418</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE COLUMN -->
+    <div class="flex flex-1 flex-col min-w-0">
+
+      <!-- TOP NAVIGATION BAR -->
+      <header class="sticky top-0 z-20 flex items-center justify-between gap-gutter-md border-b border-border bg-surface px-gutter-lg py-3">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <button id="open-mobile-sidebar" type="button" aria-label="Open navigation menu" class="inline-flex items-center justify-center rounded border border-border p-gutter-xs text-main-text hover:bg-background lg:hidden">
+            <span class="material-symbols-outlined text-title-md">menu</span>
+          </button>
+
+          <button id="collapse-sidebar-btn" type="button" aria-label="Toggle sidebar width" class="hidden lg:inline-flex items-center justify-center rounded border border-border p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text">
+            <span class="material-symbols-outlined text-title-md">dock_to_right</span>
+          </button>
+
+          <div class="flex flex-col min-w-0">
+            <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 font-label text-label-sm text-secondary-text">
+              <a href="PatientDashboard.html" class="hover:text-primary-navy">Patient Portal</a>
+              <span aria-hidden="true">/</span>
+              <span class="text-primary-navy">My Profile</span>
+            </nav>
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-main-text truncate">My Profile &amp; Settings</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <div class="hidden md:flex items-center gap-1.5 rounded border border-border bg-background px-3 py-1.5 font-label text-label-sm text-main-text">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">schedule</span>
+            <span data-design-text-token="label-sm">Asia/Dhaka</span>
+          </div>
+
+          <div class="relative">
+            <button id="notif-btn" type="button" aria-label="Notifications" aria-expanded="false" class="relative inline-flex items-center justify-center rounded border border-border bg-surface p-2 text-secondary-text hover:bg-background hover:text-main-text">
+              <span class="material-symbols-outlined text-title-md">notifications</span>
+              <span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-medical-teal" aria-hidden="true"></span>
+            </button>
+            <div id="notif-dropdown" hidden class="absolute right-0 mt-2 w-72 rounded-md border border-border bg-surface p-gutter-md shadow-lg z-30">
+              <span class="font-headline text-label-lg text-main-text block border-b border-border pb-2 mb-2">Notifications</span>
+              <p class="font-body text-body-sm text-secondary-text">Your email address is verified and up to date.</p>
+            </div>
+          </div>
+
+          <div class="relative">
+            <button id="profile-menu-btn" type="button" aria-expanded="false" class="flex items-center gap-gutter-sm rounded border border-border bg-surface px-2 py-1.5 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal">
+              <div class="flex h-7 w-7 items-center justify-center rounded-full bg-primary-tint font-label text-label-sm text-primary-navy">NC</div>
+              <div class="hidden sm:flex flex-col text-left">
+                <span id="header-patient-name" class="font-label text-label-sm text-main-text leading-tight">Nadia Chowdhury</span>
+                <span class="font-body text-label-sm text-secondary-text leading-tight">PAT-2026-0418</span>
+              </div>
+              <span class="material-symbols-outlined text-title-md text-secondary-text">expand_more</span>
+            </button>
+            <div id="profile-dropdown" hidden class="absolute right-0 mt-2 w-48 rounded-md border border-border bg-surface py-1 shadow-lg z-30">
+              <a href="PatientDashboard.html" class="flex items-center gap-2 px-3 py-2 font-body text-body-sm text-main-text hover:bg-background">
+                <span class="material-symbols-outlined text-title-md text-secondary-text">dashboard</span>
+                <span>Dashboard</span>
+              </a>
+              <a href="../login/CareFlowLogin.html" class="flex items-center gap-2 px-3 py-2 font-body text-body-sm text-error hover:bg-error-container">
+                <span class="material-symbols-outlined text-title-md text-error">logout</span>
+                <span>Logout</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN CONTENT AREA -->
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-[1440px] w-full mx-auto">
+
+        <!-- Live Feedback Toast -->
+        <div id="action-toast" hidden role="status" aria-live="polite" class="flex items-center justify-between gap-gutter-md rounded-md border border-medical-teal bg-medical-teal-tint px-gutter-md py-3">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-title-md text-medical-teal-dark" aria-hidden="true">check_circle</span>
+            <span id="toast-message" data-design-text-token="body-sm" class="font-body text-body-sm text-main-text"></span>
+          </div>
+          <button id="close-toast" type="button" aria-label="Dismiss notification" class="text-secondary-text hover:text-main-text">
+            <span class="material-symbols-outlined text-title-md">close</span>
+          </button>
+        </div>
+
+        <!-- SECTION 3: Page Header -->
+        <section class="flex flex-col md:flex-row md:items-center md:justify-between gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text">My Profile &amp; Settings</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-secondary-text text-pretty">
+              Manage your personal information, contact details, and account security.
+            </p>
+          </div>
+          <div class="inline-flex items-center gap-2 rounded-md border border-border bg-surface px-gutter-md py-2 shrink-0">
+            <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">verified_user</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-main-text">Your account information is protected.</span>
+          </div>
+        </section>
+
+        <!-- SECTION 4: Profile Overview Card -->
+        <section aria-label="Profile overview" class="rounded-md border border-border bg-surface p-gutter-lg shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-gutter-md min-w-0">
+            <div id="overview-avatar" class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary-tint font-headline text-headline-md text-primary-navy border border-border">NC</div>
+            <div class="flex flex-col gap-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 id="overview-name" data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Nadia Chowdhury</h2>
+                <span class="inline-flex items-center gap-1 rounded-full bg-medical-teal-tint px-2.5 py-0.5 font-label text-label-sm text-medical-teal-dark">Active</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-body text-body-sm text-secondary-text tabular-nums">
+                <span>Patient Ref: <strong class="text-primary-navy">PAT-2026-0418</strong></span>
+                <span>Email: <strong class="text-main-text">na***@careflow.bd</strong></span>
+                <span>Phone: <strong class="text-main-text">+880 17** ***418</strong></span>
+              </div>
+            </div>
+          </div>
+          <button id="edit-profile-btn" type="button" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-1.5 rounded border border-border bg-background px-gutter-md py-2 font-label text-label-md text-primary-navy hover:bg-surface shrink-0">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit</span>
+            <span data-design-text-token="label-md">Edit Profile</span>
+          </button>
+        </section>
+
+        <!-- SECTION 5: Profile Navigation Tabs -->
+        <div class="rounded-md border border-border bg-surface shadow-sm flex flex-col">
+          <div class="flex items-center gap-gutter-md overflow-x-auto border-b border-border px-gutter-lg pt-2" role="tablist" aria-label="Profile settings sections">
+            <button type="button" role="tab" aria-selected="true" data-tab="personal" class="profile-tab border-b-2 border-medical-teal pb-3 pt-2 font-label text-label-md text-medical-teal-dark whitespace-nowrap">Personal Information</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="contact" class="profile-tab border-b-2 border-transparent pb-3 pt-2 font-label text-label-md text-secondary-text hover:text-main-text whitespace-nowrap">Contact Information</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="security" class="profile-tab border-b-2 border-transparent pb-3 pt-2 font-label text-label-md text-secondary-text hover:text-main-text whitespace-nowrap">Account Security</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="notifications" class="profile-tab border-b-2 border-transparent pb-3 pt-2 font-label text-label-md text-secondary-text hover:text-main-text whitespace-nowrap">Notifications</button>
+          </div>
+
+          <div class="p-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+            <!-- Left 8 Cols: Active Settings Panel -->
+            <div class="lg:col-span-8 flex flex-col gap-gutter-md">
+
+              <!-- Unsaved Changes Warning -->
+              <div id="unsaved-banner" hidden role="status" class="rounded border border-warning bg-warning-container px-3 py-2.5 flex items-center justify-between gap-2">
+                <span class="font-body text-body-sm text-on-warning-container">You have unsaved changes. Save or cancel before switching sections.</span>
+              </div>
+
+              <!-- PANEL 1: Personal Information -->
+              <form id="panel-personal" class="settings-panel flex flex-col gap-gutter-md" novalidate>
+                <div class="flex flex-col gap-0.5">
+                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Personal Information</h2>
+                  <p class="font-body text-body-sm text-secondary-text text-balance">Keep your personal details accurate and up to date.</p>
+                </div>
+
+                <!-- Profile Photo Preview -->
+                <div class="flex flex-wrap items-center gap-gutter-md rounded border border-border bg-background p-3">
+                  <div id="photo-preview-box" class="flex h-14 w-14 items-center justify-center rounded-full bg-primary-tint font-headline text-title-md text-primary-navy border border-border overflow-hidden">NC</div>
+                  <div class="flex flex-col gap-1.5 flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <label for="photo-upload-input" class="cursor-pointer rounded border border-border bg-surface px-3 py-1.5 font-label text-label-sm text-primary-navy hover:bg-background">Upload Photo</label>
+                      <input id="photo-upload-input" type="file" accept="image/png,image/jpeg" class="sr-only">
+                      <button id="remove-photo-btn" type="button" class="rounded border border-border bg-surface px-3 py-1.5 font-label text-label-sm text-secondary-text hover:text-error">Remove Photo</button>
+                    </div>
+                    <span id="photo-helper" class="font-body text-label-sm text-secondary-text">Accepted formats: JPG or PNG, up to 2 MB.</span>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                  <div class="flex flex-col gap-1.5 sm:col-span-2">
+                    <label for="input-fullname" class="font-label text-label-md text-main-text">Full Name <span class="text-error">*</span></label>
+                    <input id="input-fullname" type="text" value="Nadia Chowdhury" class="rounded border border-border bg-surface px-3 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                    <span id="err-fullname" hidden class="font-body text-label-sm text-error">Full name is required.</span>
+                  </div>
+
+                  <div class="flex flex-col gap-1.5">
+                    <label for="input-dob" class="font-label text-label-md text-main-text">Date of Birth</label>
+                    <input id="input-dob" type="date" value="1992-05-14" class="rounded border border-border bg-surface px-3 py-2 font-body text-body-sm text-main-text tabular-nums focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                  </div>
+
+                  <div class="flex flex-col gap-1.5">
+                    <label for="input-gender" class="font-label text-label-md text-main-text">Gender</label>
+                    <select id="input-gender" class="rounded border border-border bg-surface px-3 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                      <option value="Female" selected>Female</option>
+                      <option value="Male">Male</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+
+                  <div class="flex flex-col gap-1.5 sm:col-span-2">
+                    <label for="input-address" class="font-label text-label-md text-main-text">Address</label>
+                    <input id="input-address" type="text" value="House 14, Road 6, Dhanmondi, Dhaka 1205" class="rounded border border-border bg-surface px-3 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-gutter-sm border-t border-border pt-gutter-md">
+                  <button type="button" id="cancel-personal-btn" class="rounded border border-border bg-surface px-gutter-md py-2 font-label text-label-md text-main-text hover:bg-background">Cancel</button>
+                  <button type="submit" class="rounded bg-medical-teal-dark px-gutter-lg py-2 font-label text-label-md text-white hover:bg-medical-teal">Save Changes</button>
+                </div>
+              </form>
+
+              <!-- PANEL 2: Contact Information -->
+              <form id="panel-contact" hidden class="settings-panel flex flex-col gap-gutter-md" novalidate>
+                <div class="flex flex-col gap-0.5">
+                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Contact Information</h2>
+                  <p class="font-body text-body-sm text-secondary-text">Manage your verified email, phone number, and emergency contact.</p>
+                </div>
+
+                <div class="grid grid-cols-1 gap-gutter-md">
+                  <div class="flex flex-col gap-1.5">
+                    <div class="flex items-center justify-between">
+                      <label for="input-email" class="font-label text-label-md text-main-text">Email Address</label>
+                      <span id="email-verif-badge" class="inline-flex items-center gap-1 rounded-full bg-medical-teal-tint px-2 py-0.5 font-label text-label-sm text-medical-teal-dark">Verified</span>
+                    </div>
+                    <input id="input-email" type="email" value="nadia.chowdhury@careflow.bd" class="rounded border border-border bg-surface px-3 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                    <span id="err-email" hidden class="font-body text-label-sm text-error">Please enter a valid email address.</span>
+                  </div>
+
+                  <div class="flex flex-col gap-1.5">
+                    <div class="flex items-center justify-between">
+                      <label for="input-phone" class="font-label text-label-md text-main-text">Phone Number</label>
+                      <span id="phone-verif-badge" class="inline-flex items-center gap-1 rounded-full bg-medical-teal-tint px-2 py-0.5 font-label text-label-sm text-medical-teal-dark">Verified</span>
+                    </div>
+                    <input id="input-phone" type="tel" value="+880 1712 345418" class="rounded border border-border bg-surface px-3 py-2 font-body text-body-sm text-main-text tabular-nums focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                    <span id="err-phone" hidden class="font-body text-label-sm text-error">Please enter a valid phone number.</span>
+                  </div>
+
+                  <div class="flex flex-col gap-1.5">
+                    <label for="input-emergency" class="font-label text-label-md text-main-text">Emergency Contact</label>
+                    <input id="input-emergency" type="text" value="Tariq Chowdhury (+880 1811 220914)" class="rounded border border-border bg-surface px-3 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-gutter-sm border-t border-border pt-gutter-md">
+                  <button type="button" id="cancel-contact-btn" class="rounded border border-border bg-surface px-gutter-md py-2 font-label text-label-md text-main-text hover:bg-background">Cancel</button>
+                  <button type="submit" class="rounded bg-medical-teal-dark px-gutter-lg py-2 font-label text-label-md text-white hover:bg-medical-teal">Save Changes</button>
+                </div>
+              </form>
+
+              <!-- PANEL 3: Account Security -->
+              <form id="panel-security" hidden class="settings-panel flex flex-col gap-gutter-md" novalidate>
+                <div class="flex flex-col gap-0.5">
+                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Account Security</h2>
+                  <p class="font-body text-body-sm text-secondary-text">Protect your CareFlow account and manage your sign-in credentials.</p>
+                </div>
+
+                <div class="rounded border border-border bg-background p-gutter-md flex flex-col gap-gutter-md">
+                  <h3 class="font-headline text-title-md text-main-text">Change Password</h3>
+
+                  <div class="flex flex-col gap-1.5">
+                    <label for="input-cur-pass" class="font-label text-label-md text-main-text">Current Password</label>
+                    <div class="relative">
+                      <input id="input-cur-pass" type="password" placeholder="Enter your current password" class="w-full rounded border border-border bg-surface pl-3 pr-10 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                      <button type="button" data-toggle-pw="input-cur-pass" aria-label="Toggle current password visibility" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-secondary-text hover:text-main-text">
+                        <span class="material-symbols-outlined text-title-md">visibility</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-col gap-1.5">
+                    <label for="input-new-pass" class="font-label text-label-md text-main-text">New Password</label>
+                    <div class="relative">
+                      <input id="input-new-pass" type="password" placeholder="Enter new password" class="w-full rounded border border-border bg-surface pl-3 pr-10 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                      <button type="button" data-toggle-pw="input-new-pass" aria-label="Toggle new password visibility" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-secondary-text hover:text-main-text">
+                        <span class="material-symbols-outlined text-title-md">visibility</span>
+                      </button>
+                    </div>
+                    <span class="font-body text-label-sm text-secondary-text">Use at least 8 characters with uppercase, lowercase, and a number.</span>
+                  </div>
+
+                  <div class="flex flex-col gap-1.5">
+                    <label for="input-conf-pass" class="font-label text-label-md text-main-text">Confirm New Password</label>
+                    <div class="relative">
+                      <input id="input-conf-pass" type="password" placeholder="Re-enter new password" class="w-full rounded border border-border bg-surface pl-3 pr-10 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                      <button type="button" data-toggle-pw="input-conf-pass" aria-label="Toggle confirm password visibility" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-secondary-text hover:text-main-text">
+                        <span class="material-symbols-outlined text-title-md">visibility</span>
+                      </button>
+                    </div>
+                    <span id="err-pass-match" hidden class="font-body text-label-sm text-error">Passwords do not match.</span>
+                  </div>
+
+                  <div class="flex justify-end pt-2">
+                    <button type="submit" class="rounded bg-primary-navy px-gutter-lg py-2 font-label text-label-md text-white hover:bg-primary-hover">Save New Password</button>
+                  </div>
+                </div>
+              </form>
+
+              <!-- PANEL 4: Notification Preferences -->
+              <form id="panel-notifications" hidden class="settings-panel flex flex-col gap-gutter-md">
+                <div class="flex flex-col gap-0.5">
+                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Notification Preferences</h2>
+                  <p class="font-body text-body-sm text-secondary-text">Choose how you receive important CareFlow updates.</p>
+                </div>
+
+                <div class="flex flex-col divide-y divide-border rounded border border-border bg-background px-gutter-md">
+                  <label class="py-3 flex items-center justify-between gap-4 cursor-pointer">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-main-text">Appointment Reminders</span>
+                      <span class="font-body text-body-sm text-secondary-text">Receive reminders about your upcoming hospital appointments.</span>
+                    </div>
+                    <input type="checkbox" checked class="h-4 w-4 rounded border-border text-medical-teal focus:ring-medical-teal">
+                  </label>
+                  <label class="py-3 flex items-center justify-between gap-4 cursor-pointer">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-main-text">Queue Status Updates</span>
+                      <span class="font-body text-body-sm text-secondary-text">Receive updates when your queue status changes.</span>
+                    </div>
+                    <input type="checkbox" checked class="h-4 w-4 rounded border-border text-medical-teal focus:ring-medical-teal">
+                  </label>
+                  <label class="py-3 flex items-center justify-between gap-4 cursor-pointer">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-main-text">Prescription Available</span>
+                      <span class="font-body text-body-sm text-secondary-text">Know when your doctor finalizes an authorized prescription.</span>
+                    </div>
+                    <input type="checkbox" checked class="h-4 w-4 rounded border-border text-medical-teal focus:ring-medical-teal">
+                  </label>
+                  <label class="py-3 flex items-center justify-between gap-4 cursor-pointer">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-main-text">Billing &amp; Payment Confirmation</span>
+                      <span class="font-body text-body-sm text-secondary-text">Receive notifications when invoices are issued or payments are verified.</span>
+                    </div>
+                    <input type="checkbox" checked class="h-4 w-4 rounded border-border text-medical-teal focus:ring-medical-teal">
+                  </label>
+                </div>
+
+                <div class="flex flex-col gap-2 rounded border border-border bg-background p-3">
+                  <span class="font-label text-label-sm text-secondary-text uppercase">Supported Delivery Channels</span>
+                  <div class="flex flex-wrap gap-4">
+                    <label class="inline-flex items-center gap-2 font-body text-body-sm text-main-text cursor-pointer">
+                      <input type="checkbox" checked class="h-4 w-4 rounded border-border text-medical-teal focus:ring-medical-teal">
+                      <span>In-app Notifications</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 font-body text-body-sm text-main-text cursor-pointer">
+                      <input type="checkbox" checked class="h-4 w-4 rounded border-border text-medical-teal focus:ring-medical-teal">
+                      <span>Email Notifications</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-gutter-sm border-t border-border pt-gutter-md">
+                  <button type="submit" class="rounded bg-medical-teal-dark px-gutter-lg py-2 font-label text-label-md text-white hover:bg-medical-teal">Save Preferences</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Right 4 Cols: SECTION 10: Account Information -->
+            <aside aria-label="Account Information" class="lg:col-span-4 rounded-md border border-border bg-background p-gutter-md flex flex-col gap-3">
+              <h3 class="font-headline text-title-md text-main-text border-b border-border pb-2">Account Information</h3>
+              <dl class="flex flex-col gap-2.5 font-body text-body-sm">
+                <div class="flex items-center justify-between gap-2">
+                  <dt class="text-secondary-text">Patient Reference</dt>
+                  <dd class="font-label text-label-sm text-primary-navy tabular-nums">PAT-2026-0418</dd>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <dt class="text-secondary-text">Account Status</dt>
+                  <dd class="font-label text-label-sm text-medical-teal-dark">Active</dd>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <dt class="text-secondary-text">Account Created</dt>
+                  <dd class="font-label text-label-sm text-main-text tabular-nums">14 Jan 2026</dd>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <dt class="text-secondary-text">Email Status</dt>
+                  <dd class="font-label text-label-sm text-medical-teal-dark">Verified</dd>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <dt class="text-secondary-text">Phone Status</dt>
+                  <dd class="font-label text-label-sm text-medical-teal-dark">Verified</dd>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <dt class="text-secondary-text">Last Sign-In</dt>
+                  <dd class="font-label text-label-sm text-main-text tabular-nums">25 Dec 2026, 09:30 AM</dd>
+                </div>
+              </dl>
+            </aside>
+
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Sidebar & Header Dropdowns
+      var sidebar = document.getElementById('sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      var openBtn = document.getElementById('open-mobile-sidebar');
+      var closeBtn = document.getElementById('close-mobile-sidebar');
+      var collapseBtn = document.getElementById('collapse-sidebar-btn');
+
+      if (openBtn) openBtn.addEventListener('click', function () {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.hidden = false;
+      });
+      if (closeBtn) closeBtn.addEventListener('click', function () {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.hidden = true;
+      });
+      if (backdrop) backdrop.addEventListener('click', function () {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.hidden = true;
+      });
+      if (collapseBtn) collapseBtn.addEventListener('click', function () {
+        var collapsed = sidebar.classList.toggle('w-20');
+        sidebar.classList.toggle('w-64', !collapsed);
+        sidebar.querySelectorAll('.sidebar-label').forEach(function (el) { el.classList.toggle('hidden', collapsed); });
+      });
+
+      var notifBtn = document.getElementById('notif-btn');
+      var notifDropdown = document.getElementById('notif-dropdown');
+      var profileBtn = document.getElementById('profile-menu-btn');
+      var profileDropdown = document.getElementById('profile-dropdown');
+      if (notifBtn) notifBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        notifDropdown.hidden = !notifDropdown.hidden;
+        if (profileDropdown) profileDropdown.hidden = true;
+      });
+      if (profileBtn) profileBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        profileDropdown.hidden = !profileDropdown.hidden;
+        if (notifDropdown) notifDropdown.hidden = true;
+      });
+      document.addEventListener('click', function () {
+        if (notifDropdown) notifDropdown.hidden = true;
+        if (profileDropdown) profileDropdown.hidden = true;
+      });
+
+      // Toast
+      var toast = document.getElementById('action-toast');
+      var toastMsg = document.getElementById('toast-message');
+      document.getElementById('close-toast').addEventListener('click', function () { toast.hidden = true; });
+      function showToast(msg) {
+        toastMsg.textContent = msg;
+        toast.hidden = false;
+      }
+
+      // Tabs
+      var tabs = document.querySelectorAll('.profile-tab');
+      var panels = {
+        personal: document.getElementById('panel-personal'),
+        contact: document.getElementById('panel-contact'),
+        security: document.getElementById('panel-security'),
+        notifications: document.getElementById('panel-notifications')
+      };
+
+      function switchTab(key) {
+        tabs.forEach(function (t) {
+          var isAct = t.getAttribute('data-tab') === key;
+          t.setAttribute('aria-selected', String(isAct));
+          t.className = isAct
+            ? 'profile-tab border-b-2 border-medical-teal pb-3 pt-2 font-label text-label-md text-medical-teal-dark whitespace-nowrap'
+            : 'profile-tab border-b-2 border-transparent pb-3 pt-2 font-label text-label-md text-secondary-text hover:text-main-text whitespace-nowrap';
+        });
+        Object.keys(panels).forEach(function (k) {
+          panels[k].hidden = k !== key;
+        });
+      }
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          switchTab(tab.getAttribute('data-tab'));
+        });
+      });
+
+      document.getElementById('edit-profile-btn').addEventListener('click', function () {
+        switchTab('personal');
+        document.getElementById('input-fullname').focus();
+      });
+
+      // Personal Info Form
+      var fullNameInput = document.getElementById('input-fullname');
+      var errFullName = document.getElementById('err-fullname');
+      var unsavedBanner = document.getElementById('unsaved-banner');
+
+      fullNameInput.addEventListener('input', function () {
+        unsavedBanner.hidden = false;
+        errFullName.hidden = fullNameInput.value.trim().length > 0;
+      });
+
+      document.getElementById('panel-personal').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var name = fullNameInput.value.trim();
+        if (!name) {
+          errFullName.hidden = false;
+          fullNameInput.focus();
+          return;
+        }
+        errFullName.hidden = true;
+        unsavedBanner.hidden = true;
+        document.getElementById('overview-name').textContent = name;
+        document.getElementById('sidebar-patient-name').textContent = name;
+        document.getElementById('header-patient-name').textContent = name;
+        showToast('Personal information updated successfully.');
+      });
+
+      document.getElementById('cancel-personal-btn').addEventListener('click', function () {
+        unsavedBanner.hidden = true;
+        errFullName.hidden = true;
+        showToast('Changes discarded.');
+      });
+
+      // Photo Upload validation
+      var photoInput = document.getElementById('photo-upload-input');
+      var photoHelper = document.getElementById('photo-helper');
+      photoInput.addEventListener('change', function () {
+        var file = photoInput.files && photoInput.files[0];
+        if (!file) return;
+        if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
+          photoHelper.textContent = 'Unsupported file format. Please upload a JPG or PNG image.';
+          photoHelper.className = 'font-body text-label-sm text-error';
+          return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+          photoHelper.textContent = 'Image exceeds 2 MB limit.';
+          photoHelper.className = 'font-body text-label-sm text-error';
+          return;
+        }
+        photoHelper.textContent = 'Photo ready to save: ' + file.name;
+        photoHelper.className = 'font-body text-label-sm text-medical-teal-dark';
+      });
+      document.getElementById('remove-photo-btn').addEventListener('click', function () {
+        photoInput.value = '';
+        photoHelper.textContent = 'Accepted formats: JPG or PNG, up to 2 MB.';
+        photoHelper.className = 'font-body text-label-sm text-secondary-text';
+        showToast('Profile photo reset to initials.');
+      });
+
+      // Contact Info Form
+      document.getElementById('panel-contact').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var email = document.getElementById('input-email').value.trim();
+        var phone = document.getElementById('input-phone').value.trim();
+        var validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        document.getElementById('err-email').hidden = validEmail;
+        document.getElementById('err-phone').hidden = phone.length >= 8;
+        if (!validEmail || phone.length < 8) return;
+        showToast('Contact information saved. Any changed contact details require backend verification.');
+      });
+
+      // Password Visibility & Validation
+      document.querySelectorAll('[data-toggle-pw]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = document.getElementById(btn.getAttribute('data-toggle-pw'));
+          var isPw = target.type === 'password';
+          target.type = isPw ? 'text' : 'password';
+          btn.querySelector('span').textContent = isPw ? 'visibility_off' : 'visibility';
+        });
+      });
+
+      document.getElementById('panel-security').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var cur = document.getElementById('input-cur-pass').value;
+        var nw = document.getElementById('input-new-pass').value;
+        var cf = document.getElementById('input-conf-pass').value;
+        var mismatch = nw !== cf || nw.length < 8;
+        document.getElementById('err-pass-match').hidden = !mismatch;
+        if (!cur || mismatch) return;
+        showToast('Password updated. Please sign in again if required by session policy.');
+      });
+
+      // Notifications Form
+      document.getElementById('panel-notifications').addEventListener('submit', function (e) {
+        e.preventDefault();
+        showToast('Notification preferences saved.');
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,22 @@
+{
+  "name": "careflow",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "npm run dev --workspace @careflow/api",
+    "dev:web": "npm run dev --workspace @careflow/web",
+    "build:api": "npm run build --workspace @careflow/api",
+    "build:web": "npm run build --workspace @careflow/web",
+    "typecheck": "npm run typecheck --workspace @careflow/api && npm run typecheck --workspace @careflow/web",
+    "seed:admin": "npm run seed:admin --workspace @careflow/api",
+    "test:api": "npm run test --workspace @careflow/api",
+    "check:syntax": "node scripts/check-source-syntax.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

@@ -1,0 +1,449 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — CareFlow Hospital Appointment Management</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-navy': '#173B57',
+        'on-primary-navy': '#FFFFFF',
+        'primary-hover': '#0C334E',
+        'primary-tint': '#E8F2FF',
+        'medical-teal': '#159A91',
+        'medical-teal-dark': '#006A64',
+        'medical-teal-tint': '#F2FFFC',
+        'background': '#F7F9FB',
+        'white': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#263746',
+        'main-text': '#263746',
+        'secondary-text': '#64707D',
+        'border': '#E7ECF0',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+        'success': '#006A64',
+        'on-success': '#FFFFFF',
+        'success-container': '#F2FFFC',
+        'on-success-container': '#003733',
+        'warning': '#795826',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEEDB',
+        'on-warning-container': '#442B00',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="bg-background text-main-text font-body antialiased">
+
+  <div class="grid grid-cols-1 md:grid-cols-12 min-h-[1024px] w-full" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- LEFT SECTION: Healthcare Visual Panel -->
+    <aside class="relative md:col-span-5 lg:col-span-6 bg-primary-navy overflow-hidden flex flex-col justify-between min-h-44 md:min-h-[1024px]" data-stitch-vh="md:min-h-[1024px]===md:min-h-screen">
+      <img src="images/image_1.png" alt="Physician consulting warmly with a patient inside a modern CareFlow hospital room" class="absolute inset-0 h-full w-full object-cover object-center">
+      <!-- Subtle navy scrim for text readability -->
+      <div class="absolute inset-0 bg-primary-navy/75" aria-hidden="true"></div>
+
+      <!-- Brand & Editorial Copy -->
+      <div class="relative z-10 flex flex-col justify-between h-full p-gutter-lg md:p-gutter-xl lg:p-section">
+
+        <!-- Top Brand Mark -->
+        <div class="flex items-center gap-gutter-sm">
+          <div class="flex h-10 w-10 items-center justify-center rounded bg-surface/15 border border-white/20 text-white" aria-hidden="true">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10.5 4.5H13.5V10.5H19.5V13.5H13.5V19.5H10.5V13.5H4.5V10.5H10.5V4.5Z" fill="#159A91"></path>
+              <path d="M12 2.5C6.753 2.5 2.5 6.753 2.5 12C2.5 17.247 6.753 21.5 12 21.5C17.247 21.5 21.5 17.247 21.5 12" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-white tracking-tight">CareFlow</span>
+        </div>
+
+        <!-- Center/Bottom Hero Message (hidden on compact mobile header, visible from tablet up) -->
+        <div class="hidden md:flex flex-col gap-gutter-md max-w-lg my-auto py-gutter-xl">
+          <!-- COMPONENT: typography-display -->
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg-mobile lg:text-display-lg text-white text-balance">Better Healthcare Management Starts Here</h1>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-white/90 text-pretty max-w-md">
+            A smarter way to manage appointments, doctors, patients, and hospital operations.
+          </p>
+        </div>
+
+        <!-- Bottom Professional Footer (visible from tablet up) -->
+        <div class="hidden md:flex items-center justify-between border-t border-white/15 pt-gutter-md">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-white/80">
+            CareFlow Healthcare Management System
+          </span>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- RIGHT SECTION: Login Form Panel -->
+    <main class="md:col-span-7 lg:col-span-6 bg-surface flex flex-col justify-center items-center px-gutter-lg py-gutter-xl sm:px-section">
+      <div class="w-full max-w-md flex flex-col gap-gutter-xl">
+
+        <!-- Header & Brand Mark -->
+        <header class="flex flex-col gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="flex h-8 w-8 items-center justify-center rounded bg-primary-navy text-white" aria-hidden="true">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M10.5 4.5H13.5V10.5H19.5V13.5H13.5V19.5H10.5V13.5H4.5V10.5H10.5V4.5Z" fill="#159A91"></path>
+                <path d="M12 2.5C6.753 2.5 2.5 6.753 2.5 12C2.5 17.247 6.753 21.5 12 21.5C17.247 21.5 21.5 17.247 21.5 12" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round"></path>
+              </svg>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-primary-navy">CareFlow</span>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text">Welcome Back</h2>
+            <!-- COMPONENT: typography-body -->
+            <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-md" class="font-body text-body-md text-secondary-text text-pretty">Sign in to continue to your CareFlow account.</p>
+          </div>
+        </header>
+
+        <!-- Status Alert Banner (Error / Inactive / Server / Success) -->
+        <div id="auth-alert" role="alert" hidden data-component-id="alert-error" data-component-type="alert" data-component-variant="error" class="flex items-start gap-gutter-sm rounded border border-error/30 bg-error-container px-gutter-md py-3 text-on-error-container">
+          <span id="auth-alert-icon" class="material-symbols-outlined text-title-md text-error shrink-0 mt-0.5" aria-hidden="true">error</span>
+          <span id="auth-alert-message" data-design-text-token="body-md" class="font-body text-body-md flex-1"></span>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" novalidate class="flex flex-col gap-gutter-lg">
+
+          <!-- Email or Username -->
+          <!-- COMPONENT: input-field-icon -->
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-main-text">Email or Username</span>
+            <div class="relative flex items-center">
+              <span id="identifier-icon" aria-hidden="true" class="pointer-events-none absolute left-3 text-secondary-text flex items-center">
+                <span class="material-symbols-outlined text-title-md">mail</span>
+              </span>
+              <input id="identifier" name="identifier" type="text" autocomplete="username" placeholder="Enter your email or username" aria-describedby="identifier-error" class="w-full rounded border border-border bg-surface pl-10 pr-gutter-md py-2.5 font-body text-body-md text-main-text placeholder:text-secondary-text transition-colors duration-state-change ease-state-change focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+            </div>
+            <span id="identifier-error" role="alert" hidden data-design-text-token="body-sm" class="font-body text-body-sm text-error"></span>
+          </label>
+
+          <!-- Password -->
+          <label data-component-id="input-field-password" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-main-text">Password</span>
+            <div class="relative flex items-center">
+              <span id="password-icon" aria-hidden="true" class="pointer-events-none absolute left-3 text-secondary-text flex items-center">
+                <span class="material-symbols-outlined text-title-md">lock</span>
+              </span>
+              <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" aria-describedby="password-error" class="w-full rounded border border-border bg-surface pl-10 pr-11 py-2.5 font-body text-body-md text-main-text placeholder:text-secondary-text transition-colors duration-state-change ease-state-change focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+              <!-- COMPONENT: button-icon -->
+              <button id="toggle-password" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Show password" aria-pressed="false" class="absolute right-2 inline-flex items-center justify-center rounded p-gutter-xs text-secondary-text transition-colors duration-state-change ease-state-change hover:bg-background hover:text-main-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal">
+                <span id="toggle-password-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+            <span id="password-error" role="alert" hidden data-design-text-token="body-sm" class="font-body text-body-sm text-error"></span>
+          </label>
+
+          <!-- Remember Me & Forgot Password -->
+          <div class="flex items-center justify-between gap-gutter-md">
+            <!-- COMPONENT: checkbox-standard -->
+            <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center gap-gutter-sm cursor-pointer select-none">
+              <input id="remember-me" type="checkbox" name="rememberMe" value="true" class="h-4 w-4 rounded-sm border-border text-primary-navy focus:ring-2 focus:ring-medical-teal focus:ring-offset-0 cursor-pointer">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-main-text">Remember Me</span>
+            </label>
+
+            <a href="#forgot-password" id="forgot-password-link" data-design-text-token="label-md" class="font-label text-label-md text-medical-teal-dark hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal rounded-sm">Forgot Password?</a>
+          </div>
+
+          <!-- Primary Sign In Button -->
+          <!-- COMPONENT: button-primary -->
+          <button id="signin-button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm rounded bg-primary-navy px-gutter-lg py-3 font-label text-label-lg text-on-primary-navy transition-colors duration-state-change ease-state-change hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal focus-visible:ring-offset-2 active:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60">
+            <svg id="signin-spinner" hidden class="h-4 w-4 animate-spin text-on-primary-navy" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            <span id="signin-button-text" data-design-text-token="label-lg">Sign In</span>
+          </button>
+
+        </form>
+
+        <!-- Security Message Footer -->
+        <footer class="flex items-center justify-center gap-gutter-xs border-t border-border pt-gutter-lg">
+          <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">verified_user</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text">
+            Your account is protected with secure authentication.
+          </span>
+        </footer>
+
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      var form = document.getElementById('login-form');
+      var identifierInput = document.getElementById('identifier');
+      var passwordInput = document.getElementById('password');
+      var identifierError = document.getElementById('identifier-error');
+      var passwordError = document.getElementById('password-error');
+      var identifierIcon = document.getElementById('identifier-icon');
+      var passwordIcon = document.getElementById('password-icon');
+      var togglePasswordBtn = document.getElementById('toggle-password');
+      var togglePasswordIcon = document.getElementById('toggle-password-icon');
+      var signInBtn = document.getElementById('signin-button');
+      var signInSpinner = document.getElementById('signin-spinner');
+      var signInBtnText = document.getElementById('signin-button-text');
+      var authAlert = document.getElementById('auth-alert');
+      var authAlertIcon = document.getElementById('auth-alert-icon');
+      var authAlertMessage = document.getElementById('auth-alert-message');
+      var rememberCheckbox = document.getElementById('remember-me');
+
+      var ROLE_ROUTES = {
+        ADMIN: '/admin/dashboard',
+        DOCTOR: '/doctor/dashboard',
+        RECEPTIONIST: '/reception/dashboard',
+        PATIENT: '/patient/dashboard'
+      };
+
+      var isSubmitting = false;
+
+      function setFieldError(inputEl, errorEl, iconEl, message) {
+        if (message) {
+          errorEl.textContent = message;
+          errorEl.hidden = false;
+          inputEl.setAttribute('aria-invalid', 'true');
+          inputEl.classList.remove('border-border', 'focus:border-medical-teal', 'focus:ring-medical-teal/20');
+          inputEl.classList.add('border-error', 'focus:border-error', 'focus:ring-error/20');
+          if (iconEl) {
+            iconEl.classList.remove('text-secondary-text');
+            iconEl.classList.add('text-error');
+          }
+        } else {
+          errorEl.textContent = '';
+          errorEl.hidden = true;
+          inputEl.removeAttribute('aria-invalid');
+          inputEl.classList.remove('border-error', 'focus:border-error', 'focus:ring-error/20');
+          inputEl.classList.add('border-border', 'focus:border-medical-teal', 'focus:ring-medical-teal/20');
+          if (iconEl) {
+            iconEl.classList.remove('text-error');
+            iconEl.classList.add('text-secondary-text');
+          }
+        }
+      }
+
+      function showAlert(variant, message) {
+        authAlert.hidden = false;
+        authAlertMessage.textContent = message;
+        authAlert.className = 'flex items-start gap-gutter-sm rounded border px-gutter-md py-3';
+        if (variant === 'success') {
+          authAlert.setAttribute('role', 'status');
+          authAlert.setAttribute('data-component-variant', 'success');
+          authAlert.classList.add('border-success/30', 'bg-success-container', 'text-on-success-container');
+          authAlertIcon.textContent = 'check_circle';
+          authAlertIcon.className = 'material-symbols-outlined text-title-md text-success shrink-0 mt-0.5';
+        } else if (variant === 'warning') {
+          authAlert.setAttribute('role', 'alert');
+          authAlert.setAttribute('data-component-variant', 'warning');
+          authAlert.classList.add('border-warning/30', 'bg-warning-container', 'text-on-warning-container');
+          authAlertIcon.textContent = 'warning';
+          authAlertIcon.className = 'material-symbols-outlined text-title-md text-warning shrink-0 mt-0.5';
+        } else {
+          authAlert.setAttribute('role', 'alert');
+          authAlert.setAttribute('data-component-variant', 'error');
+          authAlert.classList.add('border-error/30', 'bg-error-container', 'text-on-error-container');
+          authAlertIcon.textContent = 'error';
+          authAlertIcon.className = 'material-symbols-outlined text-title-md text-error shrink-0 mt-0.5';
+        }
+      }
+
+      function hideAlert() {
+        authAlert.hidden = true;
+        authAlertMessage.textContent = '';
+      }
+
+      function setLoading(loading) {
+        isSubmitting = loading;
+        signInBtn.disabled = loading;
+        signInSpinner.hidden = !loading;
+        signInBtnText.textContent = loading ? 'Signing In...' : 'Sign In';
+      }
+
+      function validateForm() {
+        var identifierVal = identifierInput.value.trim();
+        var passwordVal = passwordInput.value;
+        var valid = true;
+
+        if (!identifierVal) {
+          setFieldError(identifierInput, identifierError, identifierIcon, 'Email or username is required.');
+          valid = false;
+        } else if (identifierVal.indexOf('@') !== -1 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifierVal)) {
+          setFieldError(identifierInput, identifierError, identifierIcon, 'Please enter a valid email address.');
+          valid = false;
+        } else {
+          setFieldError(identifierInput, identifierError, identifierIcon, '');
+        }
+
+        if (!passwordVal) {
+          setFieldError(passwordInput, passwordError, passwordIcon, 'Password is required.');
+          valid = false;
+        } else {
+          setFieldError(passwordInput, passwordError, passwordIcon, '');
+        }
+
+        return valid;
+      }
+
+      togglePasswordBtn.addEventListener('click', function () {
+        var isHidden = passwordInput.type === 'password';
+        passwordInput.type = isHidden ? 'text' : 'password';
+        togglePasswordBtn.setAttribute('aria-pressed', String(isHidden));
+        togglePasswordBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+        togglePasswordIcon.textContent = isHidden ? 'visibility_off' : 'visibility';
+      });
+
+      identifierInput.addEventListener('input', function () {
+        if (!identifierError.hidden) {
+          setFieldError(identifierInput, identifierError, identifierIcon, '');
+        }
+        hideAlert();
+      });
+
+      passwordInput.addEventListener('input', function () {
+        if (!passwordError.hidden) {
+          setFieldError(passwordInput, passwordError, passwordIcon, '');
+        }
+        hideAlert();
+      });
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (isSubmitting) return;
+
+        hideAlert();
+        if (!validateForm()) return;
+
+        setLoading(true);
+
+        var payload = {
+          identifier: identifierInput.value.trim(),
+          password: passwordInput.value,
+          rememberMe: rememberCheckbox.checked
+        };
+
+        fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(payload)
+        })
+          .then(function (response) {
+            if (response.status === 401) {
+              throw { type: 'invalid_credentials' };
+            }
+            if (response.status === 403) {
+              throw { type: 'inactive_account' };
+            }
+            if (!response.ok) {
+              throw { type: 'server_error' };
+            }
+            return response.json();
+          })
+          .then(function (data) {
+            var targetRoute = data && data.role && ROLE_ROUTES[data.role];
+            if (!targetRoute) {
+              throw { type: 'server_error' };
+            }
+            setLoading(false);
+            showAlert('success', 'Signed in successfully. Redirecting to your dashboard...');
+            setTimeout(function () {
+              window.location.assign(targetRoute);
+            }, 600);
+          })
+          .catch(function (err) {
+            setLoading(false);
+            if (err && err.type === 'invalid_credentials') {
+              showAlert('error', 'Invalid email/username or password.');
+            } else if (err && err.type === 'inactive_account') {
+              showAlert('warning', 'This account is currently unavailable. Please contact your hospital administrator.');
+            } else {
+              showAlert('error', 'Unable to sign in right now. Please try again.');
+            }
+          });
+      });
+    })();
+  </script>
+
+
+
+</body></html>

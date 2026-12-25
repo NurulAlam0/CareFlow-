@@ -1,0 +1,1234 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Schedule — CareFlow Hospital Appointment Management</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-navy': '#173B57',
+        'on-primary-navy': '#FFFFFF',
+        'primary-hover': '#0C334E',
+        'primary-tint': '#E8F2FF',
+        'medical-teal': '#159A91',
+        'medical-teal-dark': '#006A64',
+        'medical-teal-tint': '#F2FFFC',
+        'background': '#F7F9FB',
+        'white': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#263746',
+        'main-text': '#263746',
+        'secondary-text': '#64707D',
+        'border': '#E7ECF0',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+        'success': '#006A64',
+        'on-success': '#FFFFFF',
+        'success-container': '#F2FFFC',
+        'on-success-container': '#003733',
+        'warning': '#795826',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEEDB',
+        'on-warning-container': '#442B00',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="bg-background text-main-text font-body antialiased">
+
+  <div class="flex min-h-[1024px] w-full bg-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" hidden class="fixed inset-0 z-30 bg-primary-navy/40 lg:hidden" aria-hidden="true"></div>
+
+    <!-- LEFT SIDEBAR (Doctor-specific RBAC navigation — reused from Screen 08) -->
+    <aside id="sidebar" aria-label="Doctor Navigation" class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border bg-surface transition-transform duration-surface-enter ease-surface-enter -translate-x-full lg:static lg:translate-x-0 lg:shrink-0 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Sidebar Brand Header -->
+      <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-md">
+        <a href="DoctorDashboard.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal rounded min-w-0">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-primary-navy text-white" aria-hidden="true">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10.5 4.5H13.5V10.5H19.5V13.5H13.5V19.5H10.5V13.5H4.5V10.5H10.5V4.5Z" fill="#159A91"></path>
+              <path d="M12 2.5C6.753 2.5 2.5 6.753 2.5 12C2.5 17.247 6.753 21.5 12 21.5C17.247 21.5 21.5 17.247 21.5 12" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy leading-tight truncate">CareFlow</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text truncate">Hospital Management</span>
+          </div>
+        </a>
+        <button id="close-mobile-sidebar" type="button" aria-label="Close navigation menu" class="inline-flex shrink-0 items-center justify-center rounded p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text lg:hidden">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+
+      <!-- Doctor Navigation Links -->
+      <nav class="flex-1 overflow-y-auto px-gutter-md py-gutter-lg flex flex-col gap-gutter-lg">
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="sidebar-label px-gutter-sm font-label text-label-sm text-secondary-text tracking-wider uppercase">Doctor Portal</span>
+          <a href="DoctorDashboard.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Dashboard</span>
+          </a>
+          <a href="DoctorMySchedule.html" aria-current="page" class="relative flex items-center gap-gutter-sm rounded bg-medical-teal-tint px-gutter-sm py-2.5 font-label text-label-md text-medical-teal-dark">
+            <span class="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-medical-teal" aria-hidden="true"></span>
+            <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">calendar_month</span>
+            <span class="sidebar-label" data-design-text-token="label-md">My Schedule</span>
+          </a>
+          <a href="#my-queue" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">queue</span>
+            <span class="sidebar-label" data-design-text-token="label-md">My Queue</span>
+          </a>
+          <a href="#my-appointments" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">event_note</span>
+            <span class="sidebar-label" data-design-text-token="label-md">My Appointments</span>
+          </a>
+          <a href="#assigned-patients" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">personal_injury</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Assigned Patients</span>
+          </a>
+          <a href="#prescriptions" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">prescriptions</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Prescriptions</span>
+          </a>
+        </div>
+
+        <!-- BOTTOM SECTION -->
+        <div class="mt-auto flex flex-col gap-gutter-xs border-t border-border pt-gutter-md">
+          <a href="#my-profile" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">account_circle</span>
+            <span class="sidebar-label" data-design-text-token="label-md">My Profile</span>
+          </a>
+          <a href="#support" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">help</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Help &amp; Support</span>
+          </a>
+          <a href="../login/CareFlowLogin.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-error transition-colors duration-state-change hover:bg-error-container">
+            <span class="material-symbols-outlined text-title-md text-error" aria-hidden="true">logout</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Logout</span>
+          </a>
+        </div>
+      </nav>
+
+      <!-- Bottom Doctor Profile Summary -->
+      <div class="border-t border-border p-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <img src="images/image_1.png" alt="Dr. Sarah Ahmed" class="h-9 w-9 shrink-0 rounded-full object-cover border border-border">
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-main-text truncate">Dr. Sarah Ahmed</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text truncate">Cardiology</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE COLUMN -->
+    <div class="flex flex-1 flex-col min-w-0">
+
+      <!-- TOP NAVIGATION BAR -->
+      <header class="sticky top-0 z-20 flex items-center justify-between gap-gutter-md border-b border-border bg-surface px-gutter-lg py-3">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <button id="open-mobile-sidebar" type="button" aria-label="Open navigation menu" class="inline-flex items-center justify-center rounded border border-border p-gutter-xs text-main-text hover:bg-background lg:hidden">
+            <span class="material-symbols-outlined text-title-md">menu</span>
+          </button>
+
+          <button id="collapse-sidebar-btn" type="button" aria-label="Toggle sidebar width" class="hidden lg:inline-flex items-center justify-center rounded border border-border p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text">
+            <span class="material-symbols-outlined text-title-md">dock_to_right</span>
+          </button>
+
+          <div class="flex flex-col min-w-0">
+            <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 font-label text-label-sm text-secondary-text">
+              <span>Doctor Portal</span>
+              <span aria-hidden="true">/</span>
+              <span class="text-primary-navy">My Schedule</span>
+            </nav>
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-main-text truncate">My Schedule</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <!-- Current Date (Asia/Dhaka) -->
+          <div class="hidden md:flex items-center gap-1.5 rounded border border-border bg-background px-3 py-1.5 font-label text-label-sm text-main-text">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">calendar_today</span>
+            <span data-design-text-token="label-sm" class="tabular-nums">25 Dec 2026 (Asia/Dhaka)</span>
+          </div>
+
+          <!-- Notification Bell -->
+          <div class="relative">
+            <button id="notif-btn" type="button" aria-label="Notifications" aria-expanded="false" class="relative inline-flex items-center justify-center rounded border border-border bg-surface p-2 text-secondary-text hover:bg-background hover:text-main-text">
+              <span class="material-symbols-outlined text-title-md">notifications</span>
+              <span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-medical-teal" aria-hidden="true"></span>
+            </button>
+            <div id="notif-dropdown" hidden class="absolute right-0 mt-2 w-80 rounded-md border border-border bg-surface p-gutter-md shadow-lg z-30">
+              <div class="flex items-center justify-between border-b border-border pb-2 mb-2">
+                <span class="font-headline text-label-lg text-main-text">Schedule Notifications</span>
+                <span class="font-label text-label-sm text-medical-teal-dark">2 unread</span>
+              </div>
+              <ul class="flex flex-col gap-2 font-body text-body-sm">
+                <li class="rounded bg-background p-2.5">
+                  <p class="text-main-text"><strong>Annual Leave</strong> (30 Dec 2026) is confirmed in your schedule.</p>
+                  <span class="font-label text-label-sm text-secondary-text">1 hour ago</span>
+                </li>
+                <li class="rounded bg-background p-2.5">
+                  <p class="text-main-text"><strong>Modified Hours</strong> scheduled for 05 Jan 2027 (10:00 AM – 02:00 PM).</p>
+                  <span class="font-label text-label-sm text-secondary-text">Yesterday</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Doctor Profile Dropdown -->
+          <div class="relative">
+            <button id="profile-menu-btn" type="button" aria-expanded="false" class="flex items-center gap-gutter-sm rounded border border-border bg-surface px-2 py-1.5 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal">
+              <img src="images/image_1.png" alt="Dr. Sarah Ahmed" class="h-7 w-7 rounded-full object-cover">
+              <div class="hidden sm:flex flex-col text-left">
+                <span class="font-label text-label-sm text-main-text leading-tight">Dr. Sarah Ahmed</span>
+                <span class="font-body text-label-sm text-secondary-text leading-tight">Senior Cardiologist</span>
+              </div>
+              <span class="material-symbols-outlined text-title-md text-secondary-text">expand_more</span>
+            </button>
+            <div id="profile-dropdown" hidden class="absolute right-0 mt-2 w-48 rounded-md border border-border bg-surface py-1 shadow-lg z-30">
+              <a href="#my-profile" class="flex items-center gap-2 px-3 py-2 font-body text-body-sm text-main-text hover:bg-background">
+                <span class="material-symbols-outlined text-title-md text-secondary-text">account_circle</span>
+                <span>My Profile</span>
+              </a>
+              <a href="DoctorDashboard.html" class="flex items-center gap-2 px-3 py-2 font-body text-body-sm text-main-text hover:bg-background">
+                <span class="material-symbols-outlined text-title-md text-secondary-text">dashboard</span>
+                <span>Dashboard</span>
+              </a>
+              <div class="my-1 border-t border-border"></div>
+              <a href="../login/CareFlowLogin.html" class="flex items-center gap-2 px-3 py-2 font-body text-body-sm text-error hover:bg-error-container">
+                <span class="material-symbols-outlined text-title-md text-error">logout</span>
+                <span>Logout</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN CONTENT AREA -->
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-[1440px] w-full mx-auto">
+
+        <!-- Live Feedback Toast -->
+        <div id="action-toast" hidden role="status" aria-live="polite" class="flex items-center justify-between gap-gutter-md rounded-md border border-medical-teal bg-medical-teal-tint px-gutter-md py-3">
+          <div class="flex items-center gap-2">
+            <span id="toast-icon" class="material-symbols-outlined text-title-md text-medical-teal-dark" aria-hidden="true">check_circle</span>
+            <span id="toast-message" data-design-text-token="body-sm" class="font-body text-body-sm text-main-text"></span>
+          </div>
+          <button type="button" id="dismiss-toast-btn" aria-label="Dismiss notification" class="text-secondary-text hover:text-main-text">
+            <span class="material-symbols-outlined text-title-md">close</span>
+          </button>
+        </div>
+
+        <!-- 3. PAGE HEADER -->
+        <section aria-labelledby="page-heading" class="flex flex-col gap-gutter-md lg:flex-row lg:items-center lg:justify-between">
+          <div class="flex flex-col gap-1">
+            <h1 id="page-heading" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text">My Schedule</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-secondary-text text-balance">
+              View your assigned working hours, weekly availability, breaks, and upcoming schedule changes.
+            </p>
+          </div>
+
+          <!-- Header Actions -->
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <div class="flex items-center gap-1.5 rounded border border-border bg-surface px-2.5 py-1.5">
+              <label for="header-date-picker" class="sr-only">Select schedule date</label>
+              <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">event</span>
+              <input id="header-date-picker" type="date" value="2026-12-27" class="border-0 bg-transparent p-0 font-label text-label-sm text-main-text focus:ring-0 tabular-nums">
+            </div>
+
+            <button id="header-today-btn" type="button" class="inline-flex items-center gap-1.5 rounded border border-border bg-surface px-3 py-2 font-label text-label-sm text-main-text hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal">
+              <span>Today</span>
+            </button>
+
+            <div class="inline-flex rounded border border-border bg-surface p-0.5" role="group" aria-label="Schedule view toggle">
+              <button id="view-weekly-btn" type="button" aria-pressed="true" class="rounded px-2.5 py-1.5 font-label text-label-sm bg-primary-navy text-white transition-colors">
+                Weekly Grid
+              </button>
+              <button id="view-compact-btn" type="button" aria-pressed="false" class="rounded px-2.5 py-1.5 font-label text-label-sm text-secondary-text hover:text-main-text transition-colors">
+                Compact
+              </button>
+            </div>
+
+            <!-- Edit Schedule (rendered only when Doctor has self-edit permission) -->
+            <button id="open-edit-schedule-btn" type="button" class="inline-flex items-center gap-1.5 rounded bg-medical-teal-dark px-3.5 py-2 font-label text-label-sm text-white hover:bg-primary-navy transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit_calendar</span>
+              <span>Edit Schedule</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 4. DOCTOR PROFILE SUMMARY -->
+        <section aria-label="Doctor profile summary" class="rounded-md border border-border bg-surface p-gutter-md shadow-sm">
+          <div class="flex flex-col gap-gutter-md sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <img src="images/image_1.png" alt="Dr. Sarah Ahmed" class="h-14 w-14 shrink-0 rounded-full object-cover border border-border">
+              <div class="flex flex-col gap-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 data-design-text-token="title-md" class="font-headline text-title-md text-main-text">Dr. Sarah Ahmed</h2>
+                  <span class="inline-flex items-center gap-1 rounded-full bg-medical-teal-tint px-2.5 py-0.5 font-label text-label-sm text-medical-teal-dark border border-medical-teal/20">
+                    <span class="h-1.5 w-1.5 rounded-full bg-medical-teal" aria-hidden="true"></span>
+                    Schedule Active
+                  </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-body-sm text-secondary-text">
+                  <span class="inline-flex items-center gap-1">
+                    <span class="material-symbols-outlined text-body-md text-primary-navy" aria-hidden="true">cardiology</span>
+                    Cardiology
+                  </span>
+                  <span aria-hidden="true" class="text-border">|</span>
+                  <span>Cardiology Department</span>
+                  <span aria-hidden="true" class="text-border hidden sm:inline">|</span>
+                  <span>MBBS, MD (Cardiology), FCPS</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 rounded border border-border bg-background px-3 py-2 shrink-0 self-start sm:self-center">
+              <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">lock</span>
+              <span class="font-body text-body-sm text-secondary-text">Profile &amp; department managed by Admin</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. SCHEDULE OVERVIEW CARDS -->
+        <section aria-label="Schedule overview metrics" class="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 xl:grid-cols-4">
+          <div class="rounded-md border border-border bg-surface p-gutter-md shadow-sm flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-secondary-text">Working Days This Week</span>
+              <span class="flex h-8 w-8 items-center justify-center rounded bg-primary-tint text-primary-navy">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">date_range</span>
+              </span>
+            </div>
+            <div class="font-headline text-headline-md text-main-text tabular-nums">6 Days</div>
+            <p class="font-body text-body-sm text-secondary-text">Sun – Thu, Sat • Friday Off</p>
+          </div>
+
+          <div class="rounded-md border border-border bg-surface p-gutter-md shadow-sm flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-secondary-text">Available Working Hours</span>
+              <span class="flex h-8 w-8 items-center justify-center rounded bg-medical-teal-tint text-medical-teal-dark">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">schedule</span>
+              </span>
+            </div>
+            <div class="font-headline text-headline-md text-main-text tabular-nums">30.5 hrs</div>
+            <p class="font-body text-body-sm text-secondary-text">Net weekly hours excluding breaks</p>
+          </div>
+
+          <div class="rounded-md border border-border bg-surface p-gutter-md shadow-sm flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-secondary-text">Today&#39;s Working Hours</span>
+              <span class="flex h-8 w-8 items-center justify-center rounded bg-background text-secondary-text border border-border">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">today</span>
+              </span>
+            </div>
+            <div class="font-headline text-headline-md text-main-text">Off Day</div>
+            <p class="font-body text-body-sm text-secondary-text text-balance">Fri, 25 Dec • Next: Sat 10:00 AM</p>
+          </div>
+
+          <div class="rounded-md border border-border bg-surface p-gutter-md shadow-sm flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-secondary-text">Upcoming Schedule Exceptions</span>
+              <span class="flex h-8 w-8 items-center justify-center rounded bg-warning-container text-warning">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">event_busy</span>
+              </span>
+            </div>
+            <div class="font-headline text-headline-md text-main-text tabular-nums">3</div>
+            <p class="font-body text-body-sm text-secondary-text">Leave, holiday &amp; modified hours</p>
+          </div>
+        </section>
+
+        <!-- 6. WEEKLY AVAILABILITY + 7. SCHEDULE INFORMATION -->
+        <section class="grid grid-cols-1 gap-gutter-lg xl:grid-cols-12">
+
+          <!-- My Weekly Schedule (8 cols on xl) -->
+          <div class="xl:col-span-8 rounded-md border border-border bg-surface p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between border-b border-border pb-gutter-md">
+              <div class="flex flex-col gap-0.5">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">My Weekly Schedule</h2>
+                <p class="font-body text-body-sm text-secondary-text">Your regular working hours and availability for each day of the week.</p>
+              </div>
+              <span class="font-label text-label-sm text-secondary-text self-start sm:self-center">Recurring • 20 min slots</span>
+            </div>
+
+            <!-- Weekly Schedule Rows (Responsive: structured rows on md+, dedicated day cards on mobile) -->
+            <div id="weekly-schedule-list" class="flex flex-col gap-2.5">
+              <!-- Populated & interactive via JS -->
+            </div>
+          </div>
+
+          <!-- 7. Schedule Settings Summary (4 cols on xl) -->
+          <aside aria-labelledby="schedule-info-heading" class="xl:col-span-4 rounded-md border border-border bg-surface p-gutter-lg shadow-sm flex flex-col gap-gutter-md self-start">
+            <div class="flex items-center justify-between border-b border-border pb-gutter-md">
+              <h2 id="schedule-info-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Schedule Information</h2>
+              <span class="rounded-full bg-medical-teal-tint px-2.5 py-0.5 font-label text-label-sm text-medical-teal-dark">Active</span>
+            </div>
+
+            <dl class="flex flex-col gap-3 font-body text-body-sm">
+              <div class="flex items-center justify-between gap-2 border-b border-border/60 pb-2.5">
+                <dt class="text-secondary-text">Slot Duration</dt>
+                <dd id="info-slot-duration" class="font-label text-label-md text-main-text tabular-nums">20 minutes</dd>
+              </div>
+              <div class="flex items-center justify-between gap-2 border-b border-border/60 pb-2.5">
+                <dt class="text-secondary-text">Timezone</dt>
+                <dd class="font-label text-label-md text-main-text">Asia/Dhaka (UTC+6)</dd>
+              </div>
+              <div class="flex items-center justify-between gap-2 border-b border-border/60 pb-2.5">
+                <dt class="text-secondary-text">Effective From</dt>
+                <dd id="info-effective-from" class="font-label text-label-md text-main-text tabular-nums">01 Jan 2026</dd>
+              </div>
+              <div class="flex items-center justify-between gap-2 border-b border-border/60 pb-2.5">
+                <dt class="text-secondary-text">Effective Until</dt>
+                <dd id="info-effective-to" class="font-label text-label-md text-main-text tabular-nums">31 Dec 2027</dd>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <dt class="text-secondary-text">Current Schedule Status</dt>
+                <dd class="font-label text-label-md text-medical-teal-dark">Active</dd>
+              </div>
+            </dl>
+
+            <div class="rounded border border-border bg-background p-3 flex items-start gap-2.5">
+              <span class="material-symbols-outlined text-title-md text-primary-navy shrink-0 mt-0.5" aria-hidden="true">info</span>
+              <p class="font-body text-body-sm text-secondary-text">
+                Slot duration determines the length of appointment slots generated from working intervals. Break periods are automatically excluded from availability.
+              </p>
+            </div>
+          </aside>
+        </section>
+
+        <!-- 8. DAILY SCHEDULE VIEW + 9. GENERATED SLOT PREVIEW -->
+        <section class="grid grid-cols-1 gap-gutter-lg lg:grid-cols-12">
+
+          <!-- Daily Schedule Timeline (5 cols) -->
+          <div class="lg:col-span-5 rounded-md border border-border bg-surface p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-gutter-sm border-b border-border pb-gutter-md">
+              <div class="flex items-center justify-between gap-2">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Daily Schedule</h2>
+                <span id="daily-day-badge" class="rounded-full bg-medical-teal-tint px-2.5 py-0.5 font-label text-label-sm text-medical-teal-dark">Working Day</span>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span id="daily-selected-label" class="font-label text-label-md text-primary-navy tabular-nums">Sun, 27 Dec 2026</span>
+                <div class="flex items-center gap-1.5">
+                  <button id="prev-day-btn" type="button" aria-label="Previous day" class="inline-flex items-center justify-center rounded border border-border bg-surface p-1.5 text-secondary-text hover:bg-background hover:text-main-text">
+                    <span class="material-symbols-outlined text-title-md">chevron_left</span>
+                  </button>
+                  <button id="daily-today-btn" type="button" class="rounded border border-border bg-surface px-2.5 py-1 font-label text-label-sm text-main-text hover:bg-background">
+                    Today
+                  </button>
+                  <button id="next-day-btn" type="button" aria-label="Next day" class="inline-flex items-center justify-center rounded border border-border bg-surface p-1.5 text-secondary-text hover:bg-background hover:text-main-text">
+                    <span class="material-symbols-outlined text-title-md">chevron_right</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Vertical Timeline -->
+            <div id="daily-timeline-container" class="flex flex-col gap-3">
+              <!-- Rendered dynamically by JS for selected date -->
+            </div>
+
+            <p class="mt-auto font-body text-body-sm text-secondary-text border-t border-border pt-3">
+              Working hours only. View booked patient consultations on <a href="#my-appointments" class="font-label text-medical-teal-dark hover:underline">My Appointments</a>.
+            </p>
+          </div>
+
+          <!-- Generated Slot Preview (7 cols) -->
+          <div class="lg:col-span-7 rounded-md border border-border bg-surface p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-2 border-b border-border pb-gutter-md sm:flex-row sm:items-center sm:justify-between">
+              <div class="flex flex-col gap-0.5">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Generated Slot Preview</h2>
+                <p id="slot-preview-subtitle" class="font-body text-body-sm text-secondary-text tabular-nums">
+                  Sun, 27 Dec 2026 • 20 min intervals • 09:00 AM – 01:00 PM
+                </p>
+              </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 font-label text-label-sm text-secondary-text">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-sm border border-medical-teal/40 bg-medical-teal-tint"></span>
+                Available
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-sm border border-primary-navy/30 bg-primary-tint"></span>
+                Booked
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-sm border border-border bg-background"></span>
+                Blocked
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-sm border border-warning/40 bg-warning-container"></span>
+                Break
+              </span>
+            </div>
+
+            <!-- Slots Grid -->
+            <div id="slot-preview-grid" class="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
+              <!-- Rendered dynamically by JS -->
+            </div>
+
+            <div class="mt-auto rounded border border-border bg-background px-3 py-2.5 flex items-center gap-2 font-body text-body-sm text-secondary-text">
+              <span class="material-symbols-outlined text-title-md text-secondary-text shrink-0" aria-hidden="true">verified_user</span>
+              <span>Preview reflects schedule rules. Live booking availability is enforced by backend appointment reservation services.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 10. MY SCHEDULE EXCEPTIONS + 13. UPCOMING SCHEDULE CHANGES -->
+        <section class="grid grid-cols-1 gap-gutter-lg xl:grid-cols-12">
+
+          <!-- My Schedule Exceptions (6 cols) -->
+          <div class="xl:col-span-6 rounded-md border border-border bg-surface p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-gutter-md">
+              <div class="flex flex-col gap-0.5">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">My Schedule Exceptions</h2>
+                <p class="font-body text-body-sm text-secondary-text">Date-specific leave, holidays, and modified working hours.</p>
+              </div>
+              <button id="open-exception-modal-btn" type="button" class="inline-flex items-center gap-1.5 rounded border border-primary-navy bg-surface px-3 py-2 font-label text-label-sm text-primary-navy hover:bg-primary-tint transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+                <span>Add Leave / Exception</span>
+              </button>
+            </div>
+
+            <ul id="exceptions-list" class="flex flex-col gap-2.5">
+              <!-- Populated by JS -->
+            </ul>
+          </div>
+
+          <!-- Upcoming Schedule Changes (6 cols) -->
+          <div class="xl:col-span-6 rounded-md border border-border bg-surface p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-0.5 border-b border-border pb-gutter-md">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Upcoming Schedule Changes</h2>
+              <p class="font-body text-body-sm text-secondary-text">How upcoming exceptions alter your regular weekly schedule.</p>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-border font-label text-label-sm text-secondary-text">
+                    <th class="py-2 pr-3 font-medium">Date</th>
+                    <th class="py-2 pr-3 font-medium">Type</th>
+                    <th class="py-2 pr-3 font-medium">Regular</th>
+                    <th class="py-2 pr-3 font-medium">Updated</th>
+                    <th class="py-2 font-medium">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="upcoming-changes-tbody" class="divide-y divide-border font-body text-body-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL 1: REQUEST SCHEDULE EXCEPTION -->
+  <div id="exception-modal" hidden role="dialog" aria-modal="true" aria-labelledby="exception-modal-title" class="fixed inset-0 z-50 flex items-center justify-center bg-primary-navy/40 p-gutter-md">
+    <div class="w-full max-w-lg rounded-md border border-border bg-surface shadow-xl overflow-hidden">
+      <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-md">
+        <h2 id="exception-modal-title" class="font-headline text-title-md text-main-text">Request Schedule Exception</h2>
+        <button type="button" id="close-exception-modal" aria-label="Close dialog" class="rounded p-1 text-secondary-text hover:bg-background hover:text-main-text">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+      <form id="exception-form" class="p-gutter-lg flex flex-col gap-gutter-md" novalidate>
+        <div id="exception-error" hidden role="alert" class="rounded border border-error/30 bg-error-container px-3 py-2 font-body text-body-sm text-on-error-container"></div>
+
+        <div class="flex flex-col gap-1">
+          <label for="exc-type" class="font-label text-label-sm text-main-text">Exception Type</label>
+          <select id="exc-type" class="rounded border-border bg-surface font-body text-body-sm text-main-text focus:border-medical-teal focus:ring-medical-teal">
+            <option value="Leave">Leave</option>
+            <option value="Holiday">Holiday</option>
+            <option value="Date-specific Override">Date-specific Override</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
+          <div class="flex flex-col gap-1">
+            <label for="exc-start-date" class="font-label text-label-sm text-main-text">Start Date</label>
+            <input id="exc-start-date" type="date" value="2027-01-10" class="rounded border-border bg-surface font-body text-body-sm text-main-text focus:border-medical-teal focus:ring-medical-teal" required>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="exc-end-date" class="font-label text-label-sm text-main-text">End Date</label>
+            <input id="exc-end-date" type="date" value="2027-01-10" class="rounded border-border bg-surface font-body text-body-sm text-main-text focus:border-medical-teal focus:ring-medical-teal" required>
+          </div>
+        </div>
+
+        <!-- Custom Working Hours (shown for Date-specific Override) -->
+        <div id="override-hours-group" hidden class="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 rounded border border-border bg-background p-3">
+          <div class="flex flex-col gap-1">
+            <label for="exc-start-time" class="font-label text-label-sm text-main-text">Custom Start Time</label>
+            <input id="exc-start-time" type="time" value="10:00" class="rounded border-border bg-surface font-body text-body-sm text-main-text focus:border-medical-teal focus:ring-medical-teal">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="exc-end-time" class="font-label text-label-sm text-main-text">Custom End Time</label>
+            <input id="exc-end-time" type="time" value="14:00" class="rounded border-border bg-surface font-body text-body-sm text-main-text focus:border-medical-teal focus:ring-medical-teal">
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="exc-reason" class="font-label text-label-sm text-main-text">Optional Reason</label>
+          <textarea id="exc-reason" rows="2" placeholder="e.g., Medical conference or personal leave" class="rounded border-border bg-surface font-body text-body-sm text-main-text focus:border-medical-teal focus:ring-medical-teal"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-gutter-sm border-t border-border pt-gutter-md">
+          <button type="button" id="cancel-exception-btn" class="rounded border border-border bg-surface px-4 py-2 font-label text-label-sm text-main-text hover:bg-background">Cancel</button>
+          <button type="submit" class="rounded bg-medical-teal-dark px-4 py-2 font-label text-label-sm text-white hover:bg-primary-navy transition-colors">Submit Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DRAWER: EDIT MY SCHEDULE (Permission-Based) -->
+  <div id="edit-schedule-drawer" hidden role="dialog" aria-modal="true" aria-labelledby="edit-drawer-title" class="fixed inset-0 z-50 flex justify-end bg-primary-navy/40">
+    <div class="flex h-full w-full max-w-xl flex-col bg-surface border-l border-border shadow-xl">
+      <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-md">
+        <div class="flex flex-col">
+          <h2 id="edit-drawer-title" class="font-headline text-title-md text-main-text">Edit My Schedule</h2>
+          <span class="font-body text-body-sm text-secondary-text">Dr. Sarah Ahmed • Asia/Dhaka</span>
+        </div>
+        <button type="button" id="close-edit-drawer" aria-label="Close schedule editor" class="rounded p-1 text-secondary-text hover:bg-background hover:text-main-text">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+
+      <form id="edit-schedule-form" class="flex-1 overflow-y-auto p-gutter-lg flex flex-col gap-gutter-md">
+        <div id="edit-form-error" hidden role="alert" class="rounded border border-error/30 bg-error-container px-3 py-2 font-body text-body-sm text-on-error-container"></div>
+
+        <div class="grid grid-cols-1 gap-gutter-md sm:grid-cols-3">
+          <div class="flex flex-col gap-1">
+            <label for="edit-slot-duration" class="font-label text-label-sm text-main-text">Slot Duration</label>
+            <select id="edit-slot-duration" class="rounded border-border bg-surface font-body text-body-sm text-main-text focus:border-medical-teal focus:ring-medical-teal">
+              <option value="15">15 minutes</option>
+              <option value="20" selected>20 minutes</option>
+              <option value="30">30 minutes</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="edit-eff-from" class="font-label text-label-sm text-main-text">Effective From</label>
+            <input id="edit-eff-from" type="date" value="2026-01-01" class="rounded border-border bg-surface font-body text-body-sm text-main-text focus:border-medical-teal focus:ring-medical-teal">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="edit-eff-to" class="font-label text-label-sm text-main-text">Effective Until</label>
+            <input id="edit-eff-to" type="date" value="2027-12-31" class="rounded border-border bg-surface font-body text-body-sm text-main-text focus:border-medical-teal focus:ring-medical-teal">
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2.5 border-t border-border pt-gutter-md">
+          <span class="font-label text-label-md text-main-text">Weekly Working Days &amp; Breaks</span>
+          <div id="edit-days-list" class="flex flex-col gap-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </form>
+
+      <div class="flex items-center justify-end gap-gutter-sm border-t border-border px-gutter-lg py-gutter-md bg-background">
+        <button type="button" id="cancel-edit-drawer-btn" class="rounded border border-border bg-surface px-4 py-2 font-label text-label-sm text-main-text hover:bg-background">Cancel</button>
+        <button type="button" id="save-edit-schedule-btn" class="rounded bg-medical-teal-dark px-4 py-2 font-label text-label-sm text-white hover:bg-primary-navy transition-colors">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIALOG: SCHEDULE CHANGE IMPACT WARNING -->
+  <div id="impact-modal" hidden role="alertdialog" aria-modal="true" aria-labelledby="impact-modal-title" class="fixed inset-0 z-50 flex items-center justify-center bg-primary-navy/50 p-gutter-md">
+    <div class="w-full max-w-lg rounded-md border border-border bg-surface shadow-xl overflow-hidden">
+      <div class="flex items-center gap-2.5 border-b border-border bg-warning-container/60 px-gutter-lg py-gutter-md">
+        <span class="material-symbols-outlined text-title-md text-warning" aria-hidden="true">warning</span>
+        <h2 id="impact-modal-title" class="font-headline text-title-md text-on-warning-container">Schedule Change Impact</h2>
+      </div>
+      <div class="p-gutter-lg flex flex-col gap-gutter-md">
+        <p class="font-body text-body-sm text-main-text">
+          Existing booked appointments cannot be silently overwritten by schedule changes. Please review how this update affects upcoming reservations.
+        </p>
+        <dl class="rounded border border-border bg-background p-3 flex flex-col gap-2 font-body text-body-sm">
+          <div class="flex justify-between gap-2">
+            <dt class="text-secondary-text">Doctor</dt>
+            <dd class="font-label text-main-text">Dr. Sarah Ahmed</dd>
+          </div>
+          <div class="flex justify-between gap-2">
+            <dt class="text-secondary-text">Affected Date Range</dt>
+            <dd class="font-label text-main-text tabular-nums">27 Dec 2026 – 02 Jan 2027</dd>
+          </div>
+          <div class="flex justify-between gap-2">
+            <dt class="text-secondary-text">Potentially Affected Appointments</dt>
+            <dd class="font-label text-warning tabular-nums">4 existing appointments</dd>
+          </div>
+          <div class="flex justify-between gap-2">
+            <dt class="text-secondary-text">Affected Intervals</dt>
+            <dd class="font-label text-main-text tabular-nums">Mon &amp; Tue, 01:00 PM – 02:00 PM</dd>
+          </div>
+        </dl>
+        <div class="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-gutter-md">
+          <button type="button" id="impact-cancel-btn" class="rounded border border-border bg-surface px-3.5 py-2 font-label text-label-sm text-main-text hover:bg-background">Cancel Changes</button>
+          <a href="#my-appointments" id="impact-review-btn" class="rounded border border-primary-navy bg-surface px-3.5 py-2 font-label text-label-sm text-primary-navy hover:bg-primary-tint">Review Affected Appointments</a>
+          <button type="button" id="impact-confirm-btn" class="rounded bg-medical-teal-dark px-3.5 py-2 font-label text-label-sm text-white hover:bg-primary-navy transition-colors">Submit Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Sidebar & Header Dropdowns
+      var sidebar = document.getElementById('sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      var openBtn = document.getElementById('open-mobile-sidebar');
+      var closeBtn = document.getElementById('close-mobile-sidebar');
+      var collapseBtn = document.getElementById('collapse-sidebar-btn');
+
+      function openMobileSidebar() {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.hidden = false;
+      }
+      function closeMobileSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.hidden = true;
+      }
+      if (openBtn) openBtn.addEventListener('click', openMobileSidebar);
+      if (closeBtn) closeBtn.addEventListener('click', closeMobileSidebar);
+      if (backdrop) backdrop.addEventListener('click', closeMobileSidebar);
+
+      if (collapseBtn) {
+        collapseBtn.addEventListener('click', function () {
+          sidebar.classList.toggle('w-64');
+          sidebar.classList.toggle('w-20');
+          sidebar.querySelectorAll('.sidebar-label').forEach(function (el) {
+            el.classList.toggle('hidden');
+          });
+        });
+      }
+
+      var notifBtn = document.getElementById('notif-btn');
+      var notifDropdown = document.getElementById('notif-dropdown');
+      var profileBtn = document.getElementById('profile-menu-btn');
+      var profileDropdown = document.getElementById('profile-dropdown');
+
+      if (notifBtn && notifDropdown) {
+        notifBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var expanded = notifBtn.getAttribute('aria-expanded') === 'true';
+          notifBtn.setAttribute('aria-expanded', String(!expanded));
+          notifDropdown.hidden = expanded;
+          if (profileDropdown) { profileDropdown.hidden = true; profileBtn.setAttribute('aria-expanded', 'false'); }
+        });
+      }
+      if (profileBtn && profileDropdown) {
+        profileBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var expanded = profileBtn.getAttribute('aria-expanded') === 'true';
+          profileBtn.setAttribute('aria-expanded', String(!expanded));
+          profileDropdown.hidden = expanded;
+          if (notifDropdown) { notifDropdown.hidden = true; notifBtn.setAttribute('aria-expanded', 'false'); }
+        });
+      }
+      document.addEventListener('click', function () {
+        if (notifDropdown && !notifDropdown.hidden) { notifDropdown.hidden = true; notifBtn.setAttribute('aria-expanded', 'false'); }
+        if (profileDropdown && !profileDropdown.hidden) { profileDropdown.hidden = true; profileBtn.setAttribute('aria-expanded', 'false'); }
+      });
+
+      // Toast helper
+      var toast = document.getElementById('action-toast');
+      var toastMsg = document.getElementById('toast-message');
+      var dismissToastBtn = document.getElementById('dismiss-toast-btn');
+      function showToast(msg) {
+        toastMsg.textContent = msg;
+        toast.hidden = false;
+      }
+      if (dismissToastBtn) dismissToastBtn.addEventListener('click', function () { toast.hidden = true; });
+
+      // Weekly Schedule Data (aligned with prompt preview data)
+      var weeklySchedule = [
+        { day: 'Monday', short: 'Mon', working: true, intervals: ['09:00 AM – 05:00 PM'], breakRange: '01:00 PM – 02:00 PM', slot: 20, start24: '09:00', end24: '17:00', breakStart24: '13:00', breakEnd24: '14:00' },
+        { day: 'Tuesday', short: 'Tue', working: true, intervals: ['09:00 AM – 05:00 PM'], breakRange: '01:00 PM – 02:00 PM', slot: 20, start24: '09:00', end24: '17:00', breakStart24: '13:00', breakEnd24: '14:00' },
+        { day: 'Wednesday', short: 'Wed', working: true, intervals: ['09:00 AM – 01:00 PM'], breakRange: null, slot: 20, start24: '09:00', end24: '13:00', breakStart24: '', breakEnd24: '' },
+        { day: 'Thursday', short: 'Thu', working: true, intervals: ['09:00 AM – 05:00 PM'], breakRange: '01:00 PM – 02:00 PM', slot: 20, start24: '09:00', end24: '17:00', breakStart24: '13:00', breakEnd24: '14:00' },
+        { day: 'Friday', short: 'Fri', working: false, isToday: true, intervals: [], breakRange: null, slot: 20, start24: '', end24: '', breakStart24: '', breakEnd24: '' },
+        { day: 'Saturday', short: 'Sat', working: true, intervals: ['10:00 AM – 02:00 PM'], breakRange: null, slot: 20, start24: '10:00', end24: '14:00', breakStart24: '', breakEnd24: '' },
+        { day: 'Sunday', short: 'Sun', working: true, intervals: ['09:00 AM – 01:00 PM'], breakRange: '11:00 AM – 11:30 AM', slot: 20, start24: '09:00', end24: '13:00', breakStart24: '11:00', breakEnd24: '11:30' }
+      ];
+
+      var exceptionsData = [
+        { type: 'Leave', dateLabel: '30 Dec 2026', hours: 'Full Day Off', reason: 'Annual Leave', status: 'Confirmed', regular: '09:00 AM – 01:00 PM', updated: 'Off Day' },
+        { type: 'Holiday', dateLabel: '01 Jan 2027', hours: 'Hospital Holiday', reason: 'New Year\'s Day', status: 'Confirmed', regular: '09:00 AM – 05:00 PM', updated: 'Holiday' },
+        { type: 'Date-specific Override', dateLabel: '05 Jan 2027', hours: '10:00 AM – 02:00 PM', reason: 'Morning ward round adjustment', status: 'Active', regular: '09:00 AM – 05:00 PM', updated: '10:00 AM – 02:00 PM' }
+      ];
+
+      var isCompactView = false;
+      var weeklyListEl = document.getElementById('weekly-schedule-list');
+
+      function renderWeeklySchedule() {
+        weeklyListEl.innerHTML = '';
+        weeklySchedule.forEach(function (item) {
+          var row = document.createElement('div');
+          var baseCls = 'rounded border px-3.5 py-3 flex flex-col gap-2 md:flex-row md:items-center md:justify-between transition-colors ';
+          if (!item.working) {
+            baseCls += 'border-border bg-background/70';
+          } else if (isCompactView) {
+            baseCls += 'border-border bg-surface py-2';
+          } else {
+            baseCls += 'border-border bg-surface hover:border-medical-teal/40';
+          }
+          row.className = baseCls;
+
+          var leftHtml = '<div class="flex items-center gap-2.5 min-w-[140px]">' +
+            '<span class="font-headline text-label-lg ' + (item.working ? 'text-main-text' : 'text-secondary-text') + '">' + item.day + '</span>' +
+            (item.isToday ? '<span class="rounded-full bg-primary-tint px-2 py-0.5 font-label text-label-sm text-primary-navy">Today</span>' : '') +
+            '</div>';
+
+          var middleHtml = '';
+          if (!item.working) {
+            middleHtml = '<div class="flex items-center gap-2">' +
+              '<span class="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-0.5 font-label text-label-sm text-secondary-text">' +
+              '<span class="material-symbols-outlined text-body-md" aria-hidden="true">block</span>Off Day</span>' +
+              '</div>';
+          } else {
+            var intervalPills = item.intervals.map(function (iv) {
+              return '<span class="inline-flex items-center gap-1.5 rounded bg-medical-teal-tint px-2.5 py-1 font-label text-label-sm text-medical-teal-dark tabular-nums">' +
+                '<span class="material-symbols-outlined text-body-md text-medical-teal" aria-hidden="true">schedule</span>' + iv + '</span>';
+            }).join('');
+
+            var breakPill = item.breakRange
+              ? '<span class="inline-flex items-center gap-1.5 rounded bg-warning-container px-2.5 py-1 font-label text-label-sm text-on-warning-container tabular-nums">' +
+                '<span class="material-symbols-outlined text-body-md text-warning" aria-hidden="true">coffee</span>Break: ' + item.breakRange + '</span>'
+              : '<span class="font-body text-body-sm text-secondary-text">No break</span>';
+
+            middleHtml = '<div class="flex flex-wrap items-center gap-2 flex-1">' + intervalPills + breakPill + '</div>';
+          }
+
+          var rightHtml = item.working
+            ? '<div class="flex items-center justify-between md:justify-end gap-2 shrink-0">' +
+              '<span class="rounded border border-border bg-background px-2.5 py-1 font-label text-label-sm text-main-text tabular-nums">' + item.slot + ' min</span>' +
+              '</div>'
+            : '<div class="hidden md:block text-right font-body text-body-sm text-secondary-text">Unavailable</div>';
+
+          row.innerHTML = leftHtml + middleHtml + rightHtml;
+          weeklyListEl.appendChild(row);
+        });
+      }
+
+      // View Toggle
+      var viewWeeklyBtn = document.getElementById('view-weekly-btn');
+      var viewCompactBtn = document.getElementById('view-compact-btn');
+      viewWeeklyBtn.addEventListener('click', function () {
+        isCompactView = false;
+        viewWeeklyBtn.className = 'rounded px-2.5 py-1.5 font-label text-label-sm bg-primary-navy text-white transition-colors';
+        viewCompactBtn.className = 'rounded px-2.5 py-1.5 font-label text-label-sm text-secondary-text hover:text-main-text transition-colors';
+        viewWeeklyBtn.setAttribute('aria-pressed', 'true');
+        viewCompactBtn.setAttribute('aria-pressed', 'false');
+        renderWeeklySchedule();
+      });
+      viewCompactBtn.addEventListener('click', function () {
+        isCompactView = true;
+        viewCompactBtn.className = 'rounded px-2.5 py-1.5 font-label text-label-sm bg-primary-navy text-white transition-colors';
+        viewWeeklyBtn.className = 'rounded px-2.5 py-1.5 font-label text-label-sm text-secondary-text hover:text-main-text transition-colors';
+        viewCompactBtn.setAttribute('aria-pressed', 'true');
+        viewWeeklyBtn.setAttribute('aria-pressed', 'false');
+        renderWeeklySchedule();
+      });
+
+      // Daily Schedule & Slot Preview
+      var selectedDateStr = '2026-12-27'; // Sunday default so timeline & 09:00 AM slots render immediately
+      var headerDatePicker = document.getElementById('header-date-picker');
+      var dailySelectedLabel = document.getElementById('daily-selected-label');
+      var dailyDayBadge = document.getElementById('daily-day-badge');
+      var dailyTimeline = document.getElementById('daily-timeline-container');
+      var slotPreviewSubtitle = document.getElementById('slot-preview-subtitle');
+      var slotPreviewGrid = document.getElementById('slot-preview-grid');
+
+      function formatDisplayDate(dateStr) {
+        var parts = dateStr.split('-');
+        var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        var days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        var shorts = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return {
+          dayName: days[d.getDay()],
+          shortDay: shorts[d.getDay()],
+          formatted: shorts[d.getDay()] + ', ' + String(d.getDate()).padStart(2, '0') + ' ' + months[d.getMonth()] + ' ' + d.getFullYear()
+        };
+      }
+
+      function toMinutes(time24) {
+        var p = time24.split(':');
+        return Number(p[0]) * 60 + Number(p[1]);
+      }
+
+      function format12Hour(mins) {
+        var h = Math.floor(mins / 60);
+        var m = mins % 60;
+        var ampm = h >= 12 ? 'PM' : 'AM';
+        var h12 = h % 12 || 12;
+        return String(h12).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ' ' + ampm;
+      }
+
+      function renderDailyAndSlots() {
+        var info = formatDisplayDate(selectedDateStr);
+        dailySelectedLabel.textContent = info.formatted;
+        headerDatePicker.value = selectedDateStr;
+
+        var dayRule = weeklySchedule.find(function (d) { return d.day === info.dayName; });
+
+        if (!dayRule || !dayRule.working) {
+          dailyDayBadge.textContent = 'Off Day';
+          dailyDayBadge.className = 'rounded-full bg-background border border-border px-2.5 py-0.5 font-label text-label-sm text-secondary-text';
+          dailyTimeline.innerHTML = '<div class="rounded border border-border bg-background p-4 text-center flex flex-col items-center gap-2">' +
+            '<span class="material-symbols-outlined text-headline-md text-secondary-text" aria-hidden="true">event_busy</span>' +
+            '<p class="font-headline text-label-lg text-main-text">Off Day — No Working Hours</p>' +
+            '<p class="font-body text-body-sm text-secondary-text">You are not scheduled for consultations on ' + info.dayName + '.</p>' +
+            '</div>';
+          slotPreviewSubtitle.textContent = info.formatted + ' • Off Day';
+          slotPreviewGrid.innerHTML = '<div class="col-span-full rounded border border-border bg-background p-4 text-center font-body text-body-sm text-secondary-text">' +
+            'No appointment slots generated for this off day.' +
+            '</div>';
+          return;
+        }
+
+        dailyDayBadge.textContent = 'Working Day';
+        dailyDayBadge.className = 'rounded-full bg-medical-teal-tint px-2.5 py-0.5 font-label text-label-sm text-medical-teal-dark';
+
+        // Build timeline
+        var startMins = toMinutes(dayRule.start24);
+        var endMins = toMinutes(dayRule.end24);
+        var hasBreak = Boolean(dayRule.breakStart24 && dayRule.breakEnd24);
+        var bStart = hasBreak ? toMinutes(dayRule.breakStart24) : null;
+        var bEnd = hasBreak ? toMinutes(dayRule.breakEnd24) : null;
+
+        var timelineHtml = '';
+        if (hasBreak) {
+          timelineHtml += '<div class="flex items-start gap-3">' +
+            '<div class="flex flex-col items-center pt-1"><span class="h-2.5 w-2.5 rounded-full bg-medical-teal"></span><span class="w-0.5 h-10 bg-border"></span></div>' +
+            '<div class="flex-1 rounded border border-border bg-background p-2.5">' +
+            '<div class="font-label text-label-sm text-main-text tabular-nums">' + format12Hour(startMins) + ' – ' + format12Hour(bStart) + '</div>' +
+            '<div class="font-body text-body-sm text-secondary-text">Morning Consultation Interval</div>' +
+            '</div></div>';
+
+          timelineHtml += '<div class="flex items-start gap-3">' +
+            '<div class="flex flex-col items-center pt-1"><span class="h-2.5 w-2.5 rounded-full bg-warning"></span><span class="w-0.5 h-10 bg-border"></span></div>' +
+            '<div class="flex-1 rounded border border-warning/30 bg-warning-container/60 p-2.5">' +
+            '<div class="font-label text-label-sm text-on-warning-container tabular-nums">' + format12Hour(bStart) + ' – ' + format12Hour(bEnd) + '</div>' +
+            '<div class="font-body text-body-sm text-on-warning-container">Scheduled Break (Excluded)</div>' +
+            '</div></div>';
+
+          timelineHtml += '<div class="flex items-start gap-3">' +
+            '<div class="flex flex-col items-center pt-1"><span class="h-2.5 w-2.5 rounded-full bg-medical-teal"></span></div>' +
+            '<div class="flex-1 rounded border border-border bg-background p-2.5">' +
+            '<div class="font-label text-label-sm text-main-text tabular-nums">' + format12Hour(bEnd) + ' – ' + format12Hour(endMins) + '</div>' +
+            '<div class="font-body text-body-sm text-secondary-text">Afternoon Consultation Interval</div>' +
+            '</div></div>';
+        } else {
+          timelineHtml += '<div class="flex items-start gap-3">' +
+            '<div class="flex flex-col items-center pt-1"><span class="h-2.5 w-2.5 rounded-full bg-medical-teal"></span></div>' +
+            '<div class="flex-1 rounded border border-border bg-background p-3">' +
+            '<div class="font-label text-label-sm text-main-text tabular-nums">' + format12Hour(startMins) + ' – ' + format12Hour(endMins) + '</div>' +
+            '<div class="font-body text-body-sm text-secondary-text">Continuous Consultation Interval</div>' +
+            '</div></div>';
+        }
+        dailyTimeline.innerHTML = timelineHtml;
+
+        // Build slots
+        slotPreviewSubtitle.textContent = info.formatted + ' • ' + dayRule.slot + ' min intervals • ' + dayRule.intervals[0];
+        slotPreviewGrid.innerHTML = '';
+
+        var cursor = startMins;
+        var slotIdx = 0;
+        var breakInserted = false;
+        while (cursor + dayRule.slot <= endMins) {
+          if (hasBreak && cursor >= bStart && cursor < bEnd) {
+            if (!breakInserted) {
+              var bCard = document.createElement('div');
+              bCard.className = 'rounded border border-warning/40 bg-warning-container px-2.5 py-2 flex flex-col gap-0.5';
+              bCard.innerHTML = '<span class="font-label text-label-sm text-on-warning-container tabular-nums">' + format12Hour(bStart) + '</span>' +
+                '<span class="font-body text-label-sm text-on-warning-container">Break</span>';
+              slotPreviewGrid.appendChild(bCard);
+              breakInserted = true;
+            }
+            cursor = bEnd;
+            continue;
+          }
+
+          // Sample status distribution for visual preview
+          var status = 'Available';
+          var cls = 'border-medical-teal/30 bg-medical-teal-tint text-medical-teal-dark';
+          if (slotIdx === 1 || slotIdx === 3) {
+            status = 'Booked';
+            cls = 'border-primary-navy/25 bg-primary-tint text-primary-navy';
+          } else if (slotIdx === 6) {
+            status = 'Blocked';
+            cls = 'border-border bg-background text-secondary-text';
+          }
+
+          var card = document.createElement('div');
+          card.className = 'rounded border px-2.5 py-2 flex flex-col gap-0.5 ' + cls;
+          card.innerHTML = '<span class="font-label text-label-sm tabular-nums">' + format12Hour(cursor) + '</span>' +
+            '<span class="font-body text-label-sm">' + status + '</span>';
+          slotPreviewGrid.appendChild(card);
+
+          cursor += dayRule.slot;
+          slotIdx++;
+        }
+      }
+
+      function shiftDate(offsetDays) {
+        var parts = selectedDateStr.split('-');
+        var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]) + offsetDays);
+        selectedDateStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        renderDailyAndSlots();
+      }
+
+      document.getElementById('prev-day-btn').addEventListener('click', function () { shiftDate(-1); });
+      document.getElementById('next-day-btn').addEventListener('click', function () { shiftDate(1); });
+      document.getElementById('daily-today-btn').addEventListener('click', function () {
+        selectedDateStr = '2026-12-25';
+        renderDailyAndSlots();
+      });
+      document.getElementById('header-today-btn').addEventListener('click', function () {
+        selectedDateStr = '2026-12-25';
+        renderDailyAndSlots();
+      });
+      headerDatePicker.addEventListener('change', function () {
+        if (headerDatePicker.value) {
+          selectedDateStr = headerDatePicker.value;
+          renderDailyAndSlots();
+        }
+      });
+
+      // Render Exceptions & Upcoming Changes
+      var exceptionsListEl = document.getElementById('exceptions-list');
+      var upcomingTbody = document.getElementById('upcoming-changes-tbody');
+      var upcomingMobileEl = document.getElementById('upcoming-changes-mobile');
+
+      function renderExceptions() {
+        exceptionsListEl.innerHTML = '';
+        upcomingTbody.innerHTML = '';
+        if (upcomingMobileEl) upcomingMobileEl.innerHTML = '';
+        exceptionsData.forEach(function (exc) {
+          var badgeCls = exc.type === 'Leave'
+            ? 'bg-warning-container text-on-warning-container'
+            : (exc.type === 'Holiday' ? 'bg-primary-tint text-primary-navy' : 'bg-medical-teal-tint text-medical-teal-dark');
+
+          var li = document.createElement('li');
+          li.className = 'rounded border border-border bg-background p-3 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between';
+          li.innerHTML = '<div class="flex flex-col gap-0.5">' +
+            '<div class="flex flex-wrap items-center gap-2">' +
+            '<span class="rounded-full px-2.5 py-0.5 font-label text-label-sm ' + badgeCls + '">' + exc.type + '</span>' +
+            '<span class="font-label text-label-md text-main-text tabular-nums">' + exc.dateLabel + '</span>' +
+            '</div>' +
+            '<p class="font-body text-body-sm text-secondary-text">' + exc.hours + ' &bull; ' + exc.reason + '</p>' +
+            '</div>' +
+            '<span class="font-label text-label-sm text-medical-teal-dark self-start sm:self-center">' + exc.status + '</span>';
+          exceptionsListEl.appendChild(li);
+
+          var tr = document.createElement('tr');
+          tr.innerHTML = '<td class="py-2.5 pr-3 font-label text-main-text tabular-nums whitespace-nowrap">' + exc.dateLabel + '</td>' +
+            '<td class="py-2.5 pr-3 text-secondary-text">' + exc.type + '</td>' +
+            '<td class="py-2.5 pr-3 text-secondary-text tabular-nums">' + exc.regular + '</td>' +
+            '<td class="py-2.5 pr-3 font-label text-main-text tabular-nums">' + exc.updated + '</td>' +
+            '<td class="py-2.5"><span class="rounded-full bg-medical-teal-tint px-2 py-0.5 font-label text-label-sm text-medical-teal-dark">' + exc.status + '</span></td>';
+          upcomingTbody.appendChild(tr);
+
+          if (upcomingMobileEl) {
+            var mCard = document.createElement('div');
+            mCard.className = 'rounded border border-border bg-background p-3 flex flex-col gap-1.5';
+            mCard.innerHTML = '<div class="flex items-center justify-between gap-2">' +
+              '<span class="font-label text-label-md text-main-text tabular-nums">' + exc.dateLabel + '</span>' +
+              '<span class="rounded-full bg-medical-teal-tint px-2 py-0.5 font-label text-label-sm text-medical-teal-dark">' + exc.status + '</span>' +
+              '</div>' +
+              '<div class="font-body text-body-sm text-secondary-text">' + exc.type + '</div>' +
+              '<div class="flex flex-col gap-0.5 font-body text-body-sm">' +
+              '<span class="text-secondary-text tabular-nums">Regular: ' + exc.regular + '</span>' +
+              '<span class="font-label text-main-text tabular-nums">Updated: ' + exc.updated + '</span>' +
+              '</div>';
+            upcomingMobileEl.appendChild(mCard);
+          }
+        });
+      }
+
+      // Exception Modal
+      var exceptionModal = document.getElementById('exception-modal');
+      var excTypeSelect = document.getElementById('exc-type');
+      var overrideGroup = document.getElementById('override-hours-group');
+      var excError = document.getElementById('exception-error');
+
+      document.getElementById('open-exception-modal-btn').addEventListener('click', function () {
+        excError.hidden = true;
+        exceptionModal.hidden = false;
+      });
+      document.getElementById('close-exception-modal').addEventListener('click', function () { exceptionModal.hidden = true; });
+      document.getElementById('cancel-exception-btn').addEventListener('click', function () { exceptionModal.hidden = true; });
+      excTypeSelect.addEventListener('change', function () {
+        overrideGroup.hidden = excTypeSelect.value !== 'Date-specific Override';
+      });
+      document.getElementById('exception-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var sDate = document.getElementById('exc-start-date').value;
+        var eDate = document.getElementById('exc-end-date').value;
+        if (!sDate || !eDate || eDate < sDate) {
+          excError.textContent = 'End date must be on or after the start date.';
+          excError.hidden = false;
+          return;
+        }
+        var typeVal = excTypeSelect.value;
+        var reasonVal = document.getElementById('exc-reason').value.trim() || 'Doctor submitted exception';
+        var hoursVal = typeVal === 'Date-specific Override'
+          ? document.getElementById('exc-start-time').value + ' – ' + document.getElementById('exc-end-time').value
+          : 'Full Day Off';
+
+        exceptionsData.unshift({
+          type: typeVal,
+          dateLabel: formatDisplayDate(sDate).formatted.slice(5),
+          hours: hoursVal,
+          reason: reasonVal,
+          status: 'Submitted',
+          regular: '09:00 AM – 05:00 PM',
+          updated: hoursVal
+        });
+        renderExceptions();
+        exceptionModal.hidden = true;
+        showToast('Schedule exception request submitted for ' + sDate + '.');
+      });
+
+      // Edit Schedule Drawer & Impact Modal
+      var editDrawer = document.getElementById('edit-schedule-drawer');
+      var editDaysList = document.getElementById('edit-days-list');
+      var editFormError = document.getElementById('edit-form-error');
+      var impactModal = document.getElementById('impact-modal');
+
+      function populateEditDrawer() {
+        editDaysList.innerHTML = '';
+        weeklySchedule.forEach(function (item, idx) {
+          var row = document.createElement('div');
+          row.className = 'rounded border border-border bg-background p-3 flex flex-col gap-2';
+          row.innerHTML = '<div class="flex items-center justify-between">' +
+            '<label class="flex items-center gap-2 font-label text-label-md text-main-text">' +
+            '<input type="checkbox" data-idx="' + idx + '" class="edit-day-toggle rounded border-border text-medical-teal-dark focus:ring-medical-teal" ' + (item.working ? 'checked' : '') + '>' +
+            item.day + '</label>' +
+            '<span class="font-body text-body-sm text-secondary-text">' + (item.working ? 'Working Day' : 'Off Day') + '</span>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 gap-2 sm:grid-cols-4 ' + (item.working ? '' : 'opacity-50 pointer-events-none') + '">' +
+            '<div><label class="block font-label text-label-sm text-secondary-text">Start</label><input type="time" value="' + (item.start24 || '09:00') + '" class="w-full rounded border-border bg-surface text-body-sm"></div>' +
+            '<div><label class="block font-label text-label-sm text-secondary-text">End</label><input type="time" value="' + (item.end24 || '17:00') + '" class="w-full rounded border-border bg-surface text-body-sm"></div>' +
+            '<div><label class="block font-label text-label-sm text-secondary-text">Break Start</label><input type="time" value="' + (item.breakStart24 || '') + '" class="w-full rounded border-border bg-surface text-body-sm"></div>' +
+            '<div><label class="block font-label text-label-sm text-secondary-text">Break End</label><input type="time" value="' + (item.breakEnd24 || '') + '" class="w-full rounded border-border bg-surface text-body-sm"></div>' +
+            '</div>';
+          editDaysList.appendChild(row);
+        });
+      }
+
+      document.getElementById('open-edit-schedule-btn').addEventListener('click', function () {
+        editFormError.hidden = true;
+        populateEditDrawer();
+        editDrawer.hidden = false;
+      });
+      document.getElementById('close-edit-drawer').addEventListener('click', function () { editDrawer.hidden = true; });
+      document.getElementById('cancel-edit-drawer-btn').addEventListener('click', function () { editDrawer.hidden = true; });
+
+      document.getElementById('save-edit-schedule-btn').addEventListener('click', function () {
+        var effFrom = document.getElementById('edit-eff-from').value;
+        var effTo = document.getElementById('edit-eff-to').value;
+        if (effTo && effFrom && effTo < effFrom) {
+          editFormError.textContent = 'Effective Until date cannot be earlier than Effective From date.';
+          editFormError.hidden = false;
+          return;
+        }
+        editDrawer.hidden = true;
+        impactModal.hidden = false;
+      });
+
+      document.getElementById('impact-cancel-btn').addEventListener('click', function () {
+        impactModal.hidden = true;
+      });
+      document.getElementById('impact-confirm-btn').addEventListener('click', function () {
+        impactModal.hidden = true;
+        showToast('Schedule update submitted for conflict validation and saved.');
+      });
+
+      // Initial render
+      renderWeeklySchedule();
+      renderDailyAndSlots();
+      renderExceptions();
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,1151 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Doctor Management — CareFlow Hospital Appointment Management</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-navy': '#173B57',
+        'on-primary-navy': '#FFFFFF',
+        'primary-hover': '#0C334E',
+        'primary-tint': '#E8F2FF',
+        'medical-teal': '#159A91',
+        'medical-teal-dark': '#006A64',
+        'medical-teal-tint': '#F2FFFC',
+        'background': '#F7F9FB',
+        'white': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#263746',
+        'main-text': '#263746',
+        'secondary-text': '#64707D',
+        'border': '#E7ECF0',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+        'success': '#006A64',
+        'on-success': '#FFFFFF',
+        'success-container': '#F2FFFC',
+        'on-success-container': '#003733',
+        'warning': '#795826',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEEDB',
+        'on-warning-container': '#442B00',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="bg-background text-main-text font-body antialiased">
+
+  <div class="flex min-h-[1024px] w-full bg-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" hidden class="fixed inset-0 z-30 bg-primary-navy/40 lg:hidden" aria-hidden="true"></div>
+
+    <!-- LEFT SIDEBAR (Matches Screen 02 & Screen 03 Admin Shell) -->
+    <aside id="sidebar" aria-label="Admin Navigation" class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border bg-surface transition-transform duration-surface-enter ease-surface-enter -translate-x-full lg:static lg:translate-x-0 lg:shrink-0 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Sidebar Brand Header -->
+      <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-md">
+        <a href="AdminDashboard.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal rounded">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-primary-navy text-white" aria-hidden="true">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10.5 4.5H13.5V10.5H19.5V13.5H13.5V19.5H10.5V13.5H4.5V10.5H10.5V4.5Z" fill="#159A91"></path>
+              <path d="M12 2.5C6.753 2.5 2.5 6.753 2.5 12C2.5 17.247 6.753 21.5 12 21.5C17.247 21.5 21.5 17.247 21.5 12" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div class="sidebar-label flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy leading-tight">CareFlow</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text">Hospital Management</span>
+          </div>
+        </a>
+        <button id="close-mobile-sidebar" type="button" aria-label="Close navigation menu" class="inline-flex items-center justify-center rounded p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text lg:hidden">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 overflow-y-auto px-gutter-md py-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- MAIN MENU -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="sidebar-label px-gutter-sm font-label text-label-sm text-secondary-text tracking-wider uppercase">Main Menu</span>
+          <a href="AdminDashboard.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Dashboard</span>
+          </a>
+          <a href="DepartmentManagement.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">apartment</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Departments</span>
+          </a>
+          <a href="#doctors" aria-current="page" class="relative flex items-center gap-gutter-sm rounded bg-medical-teal-tint px-gutter-sm py-2.5 font-label text-label-md text-medical-teal-dark">
+            <span class="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-medical-teal" aria-hidden="true"></span>
+            <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">stethoscope</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Doctors</span>
+          </a>
+          <a href="#patients" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">group</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Patients</span>
+          </a>
+          <a href="#schedules" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">calendar_clock</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Doctor Schedules</span>
+          </a>
+          <a href="#appointments" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">event_note</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Appointments</span>
+          </a>
+        </div>
+
+        <!-- OPERATIONS -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="sidebar-label px-gutter-sm font-label text-label-sm text-secondary-text tracking-wider uppercase">Operations</span>
+          <a href="#live-queue" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">queue</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Live Queue</span>
+          </a>
+          <a href="#prescriptions" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">prescriptions</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Prescriptions</span>
+          </a>
+          <a href="#billing" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">receipt_long</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Billing</span>
+          </a>
+        </div>
+
+        <!-- REPORTS -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="sidebar-label px-gutter-sm font-label text-label-sm text-secondary-text tracking-wider uppercase">Reports</span>
+          <a href="#analytics" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">bar_chart</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Analytics</span>
+          </a>
+        </div>
+
+        <!-- BOTTOM SECTION -->
+        <div class="mt-auto flex flex-col gap-gutter-xs border-t border-border pt-gutter-md">
+          <a href="#settings" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">settings</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Settings</span>
+          </a>
+          <a href="#support" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">help</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Help &amp; Support</span>
+          </a>
+          <a href="#profile" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">account_circle</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Admin Profile</span>
+          </a>
+          <a href="../login/CareFlowLogin.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-error transition-colors duration-state-change hover:bg-error-container">
+            <span class="material-symbols-outlined text-title-md text-error" aria-hidden="true">logout</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Logout</span>
+          </a>
+        </div>
+      </nav>
+
+      <!-- Bottom User Profile Summary -->
+      <div class="border-t border-border p-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <img src="images/image_1.png" alt="Sarah Ahmed" class="h-9 w-9 shrink-0 rounded-full object-cover border border-border">
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-main-text truncate">Sarah Ahmed</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text truncate">Administrator</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE COLUMN -->
+    <div class="flex flex-1 flex-col min-w-0">
+
+      <!-- TOP NAVIGATION BAR (Matches Screen 02 & Screen 03) -->
+      <header class="sticky top-0 z-20 flex items-center justify-between gap-gutter-md border-b border-border bg-surface px-gutter-lg py-3">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <button id="open-mobile-sidebar" type="button" aria-label="Open navigation menu" class="inline-flex items-center justify-center rounded border border-border p-gutter-xs text-main-text hover:bg-background lg:hidden">
+            <span class="material-symbols-outlined text-title-md">menu</span>
+          </button>
+
+          <button id="collapse-sidebar-btn" type="button" aria-label="Toggle sidebar" class="hidden lg:inline-flex items-center justify-center rounded border border-border p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text">
+            <span class="material-symbols-outlined text-title-md">dock_to_right</span>
+          </button>
+
+          <div class="flex flex-col min-w-0">
+            <nav aria-label="Breadcrumb" class="flex items-center gap-1 font-label text-label-sm text-secondary-text">
+              <a href="AdminDashboard.html" class="hover:text-primary-navy">Dashboard</a>
+              <span aria-hidden="true">/</span>
+              <span class="text-primary-navy">Doctors</span>
+            </nav>
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-main-text">Doctor Management</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <div class="hidden sm:flex items-center gap-gutter-xs rounded border border-border bg-background px-gutter-sm py-1.5 text-secondary-text">
+            <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">calendar_today</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-main-text">25 Dec 2026</span>
+          </div>
+
+          <!-- Notification Bell -->
+          <div class="relative">
+            <button id="notification-btn" type="button" aria-label="View notifications" aria-expanded="false" class="relative inline-flex items-center justify-center rounded border border-border bg-surface p-2 text-main-text transition-colors duration-state-change hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal">
+              <span class="material-symbols-outlined text-title-md">notifications</span>
+              <span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-medical-teal" aria-hidden="true"></span>
+            </button>
+
+            <div id="notification-dropdown" hidden class="absolute right-0 mt-2 w-80 rounded-md border border-border bg-surface shadow-lg z-30">
+              <div class="flex items-center justify-between border-b border-border px-gutter-md py-3">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-main-text">Notifications</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-medical-teal-dark">2 new</span>
+              </div>
+              <div class="divide-y divide-border">
+                <div class="px-gutter-md py-3 hover:bg-background">
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-main-text">Dr. Arif Rahman&#39;s staff account invitation is pending.</p>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text">35 mins ago</span>
+                </div>
+                <div class="px-gutter-md py-3 hover:bg-background">
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-main-text">Dr. Samira Islam updated consultation profile details.</p>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text">2 hours ago</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Admin Profile Dropdown -->
+          <div class="relative">
+            <button id="profile-btn" type="button" aria-expanded="false" class="flex items-center gap-gutter-sm rounded border border-border bg-surface px-2.5 py-1.5 transition-colors duration-state-change hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal">
+              <img src="images/image_1.png" alt="Sarah Ahmed" class="h-7 w-7 rounded-full object-cover">
+              <div class="hidden md:flex flex-col items-start text-left">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-main-text leading-tight">Sarah Ahmed</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text leading-tight">Administrator</span>
+              </div>
+              <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">expand_more</span>
+            </button>
+
+            <div id="profile-dropdown" hidden class="absolute right-0 mt-2 w-52 rounded-md border border-border bg-surface py-1 shadow-lg z-30">
+              <a href="#profile" class="flex items-center gap-gutter-sm px-gutter-md py-2 font-body text-body-sm text-main-text hover:bg-background">
+                <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">account_circle</span>
+                <span>Admin Profile</span>
+              </a>
+              <a href="#settings" class="flex items-center gap-gutter-sm px-gutter-md py-2 font-body text-body-sm text-main-text hover:bg-background">
+                <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">settings</span>
+                <span>Settings</span>
+              </a>
+              <div class="my-1 border-t border-border"></div>
+              <a href="../login/CareFlowLogin.html" class="flex items-center gap-gutter-sm px-gutter-md py-2 font-body text-body-sm text-error hover:bg-error-container">
+                <span class="material-symbols-outlined text-title-md text-error" aria-hidden="true">logout</span>
+                <span>Logout</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN CONTENT -->
+      <main class="flex-1 p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
+
+        <!-- Status Feedback Banner (hidden by default) -->
+        <div id="doctor-toast" role="status" hidden data-component-id="alert-success" data-component-type="alert" data-component-variant="success" class="flex items-center justify-between gap-gutter-sm rounded border border-success/30 bg-success-container px-gutter-md py-3 text-on-success-container">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-md text-success" aria-hidden="true">check_circle</span>
+            <span id="doctor-toast-msg" data-design-text-token="body-md" class="font-body text-body-md">Doctor profile saved successfully.</span>
+          </div>
+          <button id="dismiss-toast" type="button" aria-label="Dismiss notification" class="text-on-success-container hover:opacity-75">
+            <span class="material-symbols-outlined text-title-md">close</span>
+          </button>
+        </div>
+
+        <!-- Page Header -->
+        <section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text">Doctor Management</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-secondary-text">
+              Manage doctor profiles, professional information, and department assignments.
+            </p>
+          </div>
+
+          <div class="flex items-center">
+            <!-- COMPONENT: button-with-icon (Medical Teal Primary Action) -->
+            <button id="add-doctor-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm rounded bg-medical-teal-dark px-gutter-md py-2.5 font-label text-label-md text-white transition-colors duration-state-change ease-state-change hover:bg-primary-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal focus-visible:ring-offset-2">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+              <span data-design-text-token="label-md">Add Doctor</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Summary Statistics (4 Compact Cards) -->
+        <section aria-label="Doctor Summary Statistics" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md">
+          <div class="rounded-md border border-border bg-surface p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-secondary-text">Total Doctors</span>
+              <span id="stat-total-doctors" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text tabular-nums">6</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text">Registered profiles</span>
+            </div>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-primary-tint text-primary-navy" aria-hidden="true">
+              <span class="material-symbols-outlined text-title-md">stethoscope</span>
+            </div>
+          </div>
+
+          <div class="rounded-md border border-border bg-surface p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-secondary-text">Active Doctors</span>
+              <span id="stat-active-doctors" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text tabular-nums">5</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text">Available for care</span>
+            </div>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-medical-teal-tint text-medical-teal-dark" aria-hidden="true">
+              <span class="material-symbols-outlined text-title-md">verified</span>
+            </div>
+          </div>
+
+          <div class="rounded-md border border-border bg-surface p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-secondary-text">Inactive Doctors</span>
+              <span id="stat-inactive-doctors" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text tabular-nums">1</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text">Currently paused</span>
+            </div>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-background border border-border text-secondary-text" aria-hidden="true">
+              <span class="material-symbols-outlined text-title-md">pause_circle</span>
+            </div>
+          </div>
+
+          <div class="rounded-md border border-border bg-surface p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-secondary-text">Departments Covered</span>
+              <span id="stat-depts-covered" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text tabular-nums">6</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text">Active assignments</span>
+            </div>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-primary-tint text-primary-navy" aria-hidden="true">
+              <span class="material-symbols-outlined text-title-md">apartment</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Search & Filter Toolbar + Doctor Table / Mobile Cards -->
+        <section aria-label="Doctor Directory" class="rounded-md border border-border bg-surface flex flex-col">
+
+          <!-- Compact Search and Filter Toolbar -->
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-sm border-b border-border p-gutter-md lg:px-gutter-lg">
+            <!-- Search Input -->
+            <div class="relative flex-1 max-w-md">
+              <span aria-hidden="true" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-secondary-text flex items-center">
+                <span class="material-symbols-outlined text-title-md">search</span>
+              </span>
+              <label class="sr-only" for="doctor-search">Search by doctor name or specialty</label>
+              <input id="doctor-search" type="search" placeholder="Search by doctor name or specialty..." class="w-full rounded border border-border bg-surface pl-9 pr-gutter-sm py-2 font-body text-body-sm text-main-text placeholder:text-secondary-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+            </div>
+
+            <!-- Filter, Sort & Clear -->
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <label class="sr-only" for="doctor-dept-filter">Filter by department</label>
+              <select id="doctor-dept-filter" class="rounded border border-border bg-surface pl-3 pr-7 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                <option value="all">All Departments</option>
+                <option value="Cardiology">Cardiology</option>
+                <option value="Neurology">Neurology</option>
+                <option value="Pediatrics">Pediatrics</option>
+                <option value="Orthopedics">Orthopedics</option>
+                <option value="Dermatology">Dermatology</option>
+                <option value="General Medicine">General Medicine</option>
+              </select>
+
+              <label class="sr-only" for="doctor-status-filter">Filter by status</label>
+              <select id="doctor-status-filter" class="rounded border border-border bg-surface pl-3 pr-7 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                <option value="all">All Status</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+
+              <label class="sr-only" for="doctor-sort">Sort doctors</label>
+              <select id="doctor-sort" class="rounded border border-border bg-surface pl-3 pr-7 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                <option value="az">Name A–Z</option>
+                <option value="za">Name Z–A</option>
+                <option value="newest">Newest</option>
+                <option value="oldest">Oldest</option>
+              </select>
+
+              <button id="clear-filters-btn" type="button" class="rounded border border-border bg-background px-gutter-sm py-2 font-label text-label-sm text-main-text transition-colors duration-state-change hover:bg-surface hover:text-primary-navy">
+                Clear Filters
+              </button>
+            </div>
+          </div>
+
+          <!-- Desktop & Tablet Table -->
+          <div class="hidden md:block w-full overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[820px]">
+              <thead>
+                <tr class="border-b border-border bg-background">
+                  <th scope="col" class="px-5 py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Doctor</th>
+                  <th scope="col" class="px-3 py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Specialty</th>
+                  <th scope="col" class="px-3 py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Department</th>
+                  <th scope="col" class="px-3 py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Qualifications</th>
+                  <th scope="col" class="px-3 py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Experience</th>
+                  <th scope="col" class="px-3 py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Fee</th>
+                  <th scope="col" class="px-3 py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Status</th>
+                  <th scope="col" class="px-5 py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="doctor-tbody" class="divide-y divide-border">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Mobile Card Layout (390px) -->
+          <div id="doctor-mobile-list" class="md:hidden divide-y divide-border">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Empty / No Results State -->
+          <div id="doctor-empty-state" hidden class="flex flex-col items-center justify-center gap-gutter-sm py-section px-gutter-lg text-center">
+            <span class="material-symbols-outlined text-headline-lg text-secondary-text" aria-hidden="true">person_search</span>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-main-text">No doctors found matching your search or filter criteria.</p>
+            <button id="empty-clear-btn" type="button" class="font-label text-label-md text-medical-teal-dark hover:underline">Clear Filters</button>
+          </div>
+
+          <!-- Pagination & Rows Per Page Footer -->
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md border-t border-border px-gutter-lg py-3">
+            <div class="flex items-center gap-gutter-md">
+              <span id="doctor-results-summary" data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text tabular-nums">
+                Showing 1 to 6 of 6 doctors
+              </span>
+              <div class="flex items-center gap-gutter-xs">
+                <label for="rows-per-page" class="font-body text-body-sm text-secondary-text">Rows:</label>
+                <select id="rows-per-page" class="rounded border border-border bg-surface pl-2.5 pr-6 py-1 font-label text-label-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                  <option value="6" selected>6</option>
+                  <option value="10">10</option>
+                  <option value="25">25</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1">
+              <button type="button" disabled class="rounded border border-border px-2.5 py-1 font-label text-label-sm text-secondary-text disabled:opacity-50">Previous</button>
+              <button type="button" aria-current="page" class="rounded bg-primary-navy px-2.5 py-1 font-label text-label-sm text-on-primary-navy">1</button>
+              <button type="button" disabled class="rounded border border-border px-2.5 py-1 font-label text-label-sm text-secondary-text disabled:opacity-50">Next</button>
+            </div>
+          </div>
+
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT DOCTOR RIGHT-SIDE DRAWER -->
+  <div id="doctor-drawer-backdrop" hidden class="fixed inset-0 z-50 bg-primary-navy/50 flex justify-end">
+    <div id="doctor-drawer" role="dialog" aria-modal="true" aria-labelledby="doctor-drawer-title" class="w-full max-w-xl bg-surface h-full border-l border-border shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-md shrink-0">
+        <h2 id="doctor-drawer-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Add New Doctor</h2>
+        <button id="close-doctor-drawer" type="button" aria-label="Close drawer" class="rounded p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+
+      <form id="doctor-form" novalidate class="flex-1 overflow-y-auto p-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- Section A — Doctor Profile -->
+        <div class="flex flex-col gap-gutter-md">
+          <h3 data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy border-b border-border pb-2">Section A — Doctor Profile</h3>
+
+          <!-- Profile Photo Upload + Preview -->
+          <div class="flex items-center gap-gutter-md">
+            <img id="doc-photo-preview" src="images/image_2.png" alt="Doctor preview" class="h-16 w-16 rounded-full object-cover border border-border shrink-0">
+            <div class="flex flex-col gap-1">
+              <label for="doc-photo-input" class="inline-flex items-center gap-1.5 rounded border border-border bg-background px-gutter-sm py-1.5 font-label text-label-sm text-main-text cursor-pointer hover:bg-surface">
+                <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">upload</span>
+                <span>Upload Profile Photo</span>
+              </label>
+              <input id="doc-photo-input" type="file" accept="image/*" class="sr-only">
+              <span class="font-body text-body-sm text-secondary-text">JPG or PNG, square headshot recommended.</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs sm:col-span-2">
+              <span class="font-label text-label-md text-main-text">Doctor Name <span class="text-error">*</span></span>
+              <input id="doc-name-input" type="text" required placeholder="e.g., Dr. Sarah Ahmed" class="w-full rounded border border-border bg-surface px-gutter-md py-2 font-body text-body-md text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+              <span id="doc-name-error" role="alert" hidden class="font-body text-body-sm text-error">Doctor name is required.</span>
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-main-text">Specialty <span class="text-error">*</span></span>
+              <input id="doc-specialty-input" type="text" required placeholder="e.g., Cardiologist" class="w-full rounded border border-border bg-surface px-gutter-md py-2 font-body text-body-md text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+              <span id="doc-specialty-error" role="alert" hidden class="font-body text-body-sm text-error">Specialty is required.</span>
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-main-text">Department <span class="text-error">*</span></span>
+              <select id="doc-dept-input" required class="w-full rounded border border-border bg-surface px-gutter-md py-2 font-body text-body-md text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                <option value>Select department...</option>
+                <option value="Cardiology">Cardiology</option>
+                <option value="Neurology">Neurology</option>
+                <option value="Pediatrics">Pediatrics</option>
+                <option value="Orthopedics">Orthopedics</option>
+                <option value="Dermatology">Dermatology</option>
+                <option value="General Medicine">General Medicine</option>
+              </select>
+              <span id="doc-dept-error" role="alert" hidden class="font-body text-body-sm text-error">Please select a department.</span>
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-main-text">Qualifications</span>
+              <input id="doc-qual-input" type="text" placeholder="e.g., MBBS, MD (Cardiology)" class="w-full rounded border border-border bg-surface px-gutter-md py-2 font-body text-body-md text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-main-text">Consultation Fee (৳) <span class="text-error">*</span></span>
+              <input id="doc-fee-input" type="number" min="0" step="50" placeholder="e.g., 1500" class="w-full rounded border border-border bg-surface px-gutter-md py-2 font-body text-body-md text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+              <span id="doc-fee-error" role="alert" hidden class="font-body text-body-sm text-error">Enter a valid consultation fee (0 or greater).</span>
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-main-text">Experience Summary</span>
+              <input id="doc-exp-input" type="text" placeholder="e.g., 10 years" class="w-full rounded border border-border bg-surface px-gutter-md py-2 font-body text-body-md text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-main-text">Languages</span>
+              <input id="doc-lang-input" type="text" placeholder="e.g., Bangla, English" class="w-full rounded border border-border bg-surface px-gutter-md py-2 font-body text-body-md text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs sm:col-span-2">
+              <span class="font-label text-label-md text-main-text">Profile Status</span>
+              <select id="doc-status-input" class="w-full rounded border border-border bg-surface px-gutter-md py-2 font-body text-body-md text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <!-- Section B — Doctor Account -->
+        <div class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between border-b border-border pb-2">
+            <h3 data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy">Section B — Doctor Account</h3>
+            <span id="account-status-badge" class="inline-flex items-center rounded-full bg-primary-tint px-2.5 py-0.5 font-label text-label-sm text-primary-navy">New Invitation</span>
+          </div>
+
+          <p class="font-body text-body-sm text-secondary-text">
+            Doctor profiles are linked to a separate staff User account via the CareFlow authentication system.
+          </p>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label class="inline-flex items-center gap-gutter-sm cursor-pointer">
+              <input type="radio" name="accountMode" value="invite" checked class="text-primary-navy focus:ring-medical-teal">
+              <span class="font-label text-label-md text-main-text">Invite a new doctor staff account</span>
+            </label>
+            <label class="inline-flex items-center gap-gutter-sm cursor-pointer">
+              <input type="radio" name="accountMode" value="link" class="text-primary-navy focus:ring-medical-teal">
+              <span class="font-label text-label-md text-main-text">Link an existing user account</span>
+            </label>
+          </div>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span id="account-contact-label" class="font-label text-label-md text-main-text">Staff Email or Phone</span>
+            <input id="doc-account-contact" type="text" placeholder="e.g., doctor@careflow.hospital or +88017..." class="w-full rounded border border-border bg-surface px-gutter-md py-2 font-body text-body-md text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+            <span class="font-body text-body-sm text-secondary-text">An invitation link will be sent securely; no password is set here.</span>
+          </label>
+        </div>
+
+        <!-- Drawer Footer Actions -->
+        <div class="flex items-center justify-end gap-gutter-sm border-t border-border pt-gutter-md mt-auto">
+          <button id="cancel-doctor-drawer" type="button" class="rounded border border-border bg-surface px-gutter-md py-2 font-label text-label-md text-main-text hover:bg-background">
+            Cancel
+          </button>
+          <button id="save-doctor-btn" type="submit" class="inline-flex items-center justify-center gap-gutter-sm rounded bg-medical-teal-dark px-gutter-md py-2 font-label text-label-md text-white hover:bg-primary-navy disabled:opacity-60">
+            <span id="save-doctor-btn-text">Create Doctor</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DOCTOR PROFILE VIEW MODAL -->
+  <div id="profile-view-modal" hidden role="dialog" aria-modal="true" aria-labelledby="view-doc-name" class="fixed inset-0 z-50 flex items-center justify-center bg-primary-navy/50 p-gutter-md">
+    <div class="w-full max-w-lg rounded-md border border-border bg-surface shadow-xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-md">
+        <span data-design-text-token="title-md" class="font-headline text-title-md text-main-text">Doctor Profile</span>
+        <button id="close-profile-view" type="button" aria-label="Close profile view" class="rounded p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+
+      <div class="p-gutter-lg flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-md">
+          <img id="view-doc-photo" src="images/image_2.png" alt class="h-20 w-20 rounded-full object-cover border border-border shrink-0">
+          <div class="flex flex-col gap-1">
+            <h3 id="view-doc-name" class="font-headline text-headline-md text-main-text"></h3>
+            <span id="view-doc-specialty" class="font-label text-label-md text-medical-teal-dark"></span>
+            <div class="flex flex-wrap items-center gap-gutter-xs mt-1">
+              <span id="view-doc-status-badge" class="inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-label-sm"></span>
+              <span id="view-doc-account-badge" class="inline-flex items-center rounded-full bg-primary-tint px-2.5 py-0.5 font-label text-label-sm text-primary-navy"></span>
+            </div>
+          </div>
+        </div>
+
+        <dl class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md border-t border-border pt-gutter-md">
+          <div>
+            <dt class="font-label text-label-sm text-secondary-text">Department</dt>
+            <dd id="view-doc-dept" class="font-label text-label-md text-main-text mt-0.5"></dd>
+          </div>
+          <div>
+            <dt class="font-label text-label-sm text-secondary-text">Qualifications</dt>
+            <dd id="view-doc-qual" class="font-label text-label-md text-main-text mt-0.5"></dd>
+          </div>
+          <div>
+            <dt class="font-label text-label-sm text-secondary-text">Experience</dt>
+            <dd id="view-doc-exp" class="font-label text-label-md text-main-text mt-0.5"></dd>
+          </div>
+          <div>
+            <dt class="font-label text-label-sm text-secondary-text">Consultation Fee</dt>
+            <dd id="view-doc-fee" class="font-label text-label-md text-main-text tabular-nums mt-0.5"></dd>
+          </div>
+          <div class="sm:col-span-2">
+            <dt class="font-label text-label-sm text-secondary-text">Languages</dt>
+            <dd id="view-doc-lang" class="font-label text-label-md text-main-text mt-0.5"></dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="flex items-center justify-end gap-gutter-sm border-t border-border px-gutter-lg py-3 bg-background">
+        <button id="close-profile-view-btn" type="button" class="rounded border border-border bg-surface px-gutter-md py-2 font-label text-label-md text-main-text hover:bg-background">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIVATE / DEACTIVATE CONFIRMATION DIALOG -->
+  <div id="status-modal" hidden role="dialog" aria-modal="true" aria-labelledby="status-modal-title" class="fixed inset-0 z-50 flex items-center justify-center bg-primary-navy/50 p-gutter-md">
+    <div class="w-full max-w-md rounded-md border border-border bg-surface p-gutter-lg shadow-xl flex flex-col gap-gutter-md">
+      <div class="flex items-start gap-gutter-sm">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-warning-container text-warning" aria-hidden="true">
+          <span class="material-symbols-outlined text-title-md">warning</span>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 id="status-modal-title" class="font-headline text-title-md text-main-text">Confirm Status Change</h2>
+          <p id="status-modal-desc" class="font-body text-body-md text-secondary-text"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-gutter-sm border-t border-border pt-gutter-md">
+        <button id="cancel-status-modal" type="button" class="rounded border border-border bg-surface px-gutter-md py-2 font-label text-label-md text-main-text hover:bg-background">
+          Cancel
+        </button>
+        <button id="confirm-status-btn" type="button" class="rounded bg-primary-navy px-gutter-md py-2 font-label text-label-md text-on-primary-navy hover:bg-primary-hover">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script data-stitch-original-script="db170cd8ab4ec1a2===../../images/doctor_sarah_ahmed.jpg|||c96b2ab65ea9e507===../../images/doctor_mahmud_hasan.jpg|||5420ae1a1c365009===../../images/doctor_nusrat_jahan.jpg|||9711c4954ff9dc2b===../../images/doctor_arif_rahman.jpg|||94970b2919a42138===../../images/doctor_samira_islam.jpg|||a9f0bb3a5434c95d===../../images/doctor_tanvir_hossain.jpg|||db170cd8ab4ec1a2===../../images/doctor_sarah_ahmed.jpg">
+    (function () {
+      var doctors = [
+        { id: 'doc-1', name: 'Dr. Sarah Ahmed', photo: 'https://lh3.googleusercontent.com/aida/ALJJyrBupBmJIz58GoSOF6QjrmtJPCpPxgA38VovbDpVNN72CdBSAeGDOIuWxYPFNYlGOTFgw3I4bWDBhnGiERMimoXQhrE_i5AkTUVtEk7tLVpdJlHhiQmaJ01pTJXsgMz9XB9ytv50medM04IzNxA27bwV213pa2Kcrxa6wytO4Ww_aT6XRnOxU6-dIPy_ZPhMQOSfYOI1a_liJ22opzbJmfZJkkd9KxNCQysI6rFBGEBi8T5GUri7Q4vfXCb1', specialty: 'Cardiologist', department: 'Cardiology', qualifications: 'MBBS, MD (Cardiology)', experience: '11 years', fee: 1500, languages: 'Bangla, English', status: 'Active', accountStatus: 'Linked & Active', contact: 'sarah.ahmed@careflow.hospital', createdAt: '2025-02-10' },
+        { id: 'doc-2', name: 'Dr. Mahmud Hasan', photo: 'https://lh3.googleusercontent.com/aida/ALJJyrARhwQKznsQD34iwykj2EC9GELsg0COa1LHP2cMclz-AfWLZdqUFrJQkWTrwcLewJOf-iH-KXu1eJf0pEKRdf0p58t9uwYMopEvgg4aq692ywknYGrHrbPWLQL46hF9bLlPV_aBNH8uhTpSIUaX68h7LKyD9BwlzJJApxc1Tn5lms-XZtyTFP9tVDPyqR7X48ZatYnkx08z_PQ9ZVx3nV9TAvhrtZMYAoUXEZ-fF_Yb-2rEQi8mKa_MANoj2go', specialty: 'Neurologist', department: 'Neurology', qualifications: 'MBBS, FCPS (Neurology)', experience: '14 years', fee: 1800, languages: 'Bangla, English', status: 'Active', accountStatus: 'Linked & Active', contact: 'mahmud.hasan@careflow.hospital', createdAt: '2025-03-01' },
+        { id: 'doc-3', name: 'Dr. Nusrat Jahan', photo: 'https://lh3.googleusercontent.com/aida/ALJJyrBvYcR7fryiv_unVNu9SMbod9H1aM86p43xX4rTc-m4j1VNrNEBN65CVy_ERk2W-Hbc9fOYpe7YojPPcIerb1vszLCw9-mowniF8IZ_IbBhVyswDH04pSZmYTjbC1AiSrVd1jS6o_dhuAmLQRv-q8stn5JvHEYiVzz78XwyI0gJMmX-lPT_OC_V0EUdrJCbHBuycmqCAN7Bd3hBlJmA5R1ehab3EIGaYEjBdZFEhlv99IN77kBd0p8mU6JKza4', specialty: 'Pediatrician', department: 'Pediatrics', qualifications: 'MBBS, DCH, FCPS', experience: '9 years', fee: 1200, languages: 'Bangla, English', status: 'Active', accountStatus: 'Linked & Active', contact: 'nusrat.jahan@careflow.hospital', createdAt: '2025-04-12' },
+        { id: 'doc-4', name: 'Dr. Arif Rahman', photo: 'https://lh3.googleusercontent.com/aida/ALJJyrBeU3vUgXT-ckct14oXZS3IYpP2wYUQitUSyn0BggijjOFfxvJ_F5u__Gmw5KsAPWjG4puBI00Aqd3rRnbab5L-ww-9ze3AVZNbRJl1RTlzTwyAGjn9osCJd46MIVclzm6QvAkiaFFUR2ctIqx1CsjDm8HdFoYcqmG70IaFQNjNmg6paXPtXpdGFXi9YpebVIdaPwx-TodpY0DoKYRaVte3K8ihwWJMHULQuhmGEQGoPlUtq0a6LELkaQ6MWA', specialty: 'Orthopedic Specialist', department: 'Orthopedics', qualifications: 'MBBS, MS (Ortho)', experience: '12 years', fee: 1500, languages: 'Bangla, English', status: 'Active', accountStatus: 'Pending Invitation', contact: 'arif.rahman@careflow.hospital', createdAt: '2025-05-20' },
+        { id: 'doc-5', name: 'Dr. Samira Islam', photo: 'https://lh3.googleusercontent.com/aida/ALJJyrCREik08jOE7q2vgE6nY355zxyI-a5N3GXo4-DljcZIh2eDX3nIhLFyeQapG2h6GnWRmR9j17ASV24xn7VIUEX2mu2QD-WseQLk2wwqRIcLwazTh3C0I7O6kk-mazt4U86tNjbcNMA67rqwpr1pgl79iQoN4ogvT9JFGtuqK78dtquaCKtqq61cR7M-Opa1j9ui1E_2qHxHm2fSARe4lpWPdJU2EQjKBJOLz5_eOfkM9_WaWaxjlPXHYQdqFkw', specialty: 'Dermatologist', department: 'Dermatology', qualifications: 'MBBS, DDV, MD', experience: '7 years', fee: 1000, languages: 'Bangla, English', status: 'Active', accountStatus: 'Linked & Active', contact: 'samira.islam@careflow.hospital', createdAt: '2025-06-15' },
+        { id: 'doc-6', name: 'Dr. Tanvir Hossain', photo: 'https://lh3.googleusercontent.com/aida/ALJJyrDHaN4Rb8aIfn0aTJkKd8XtZmvSeuj6sDw0-R5E-TADvE7jCnNgCGpzStKjGZlTIa9pr5JNuJByJOELUktWPWDq59XSyb5_ahYGBMRKUVEsOHEV8yGhSL4XfDo1vx2GsyKmMnU0OHQkwva0QhFS-iOT9fVm8F0gJAHkd-J8LnNueFMqk-YJnegQtPsYXutEZztmqn5xl0hXuspu3tJuRUAdhAwrONRMMJ6Swr2uKLGqcuf-0XrFY0P-WrJeMcTI', specialty: 'General Medicine', department: 'General Medicine', qualifications: 'MBBS, FCPS (Medicine)', experience: '16 years', fee: 1000, languages: 'Bangla, English', status: 'Inactive', accountStatus: 'Linked & Active', contact: 'tanvir.hossain@careflow.hospital', createdAt: '2025-01-18' }
+      ];
+
+      var tbody = document.getElementById('doctor-tbody');
+      var mobileList = document.getElementById('doctor-mobile-list');
+      var emptyState = document.getElementById('doctor-empty-state');
+      var resultsSummary = document.getElementById('doctor-results-summary');
+
+      var searchInput = document.getElementById('doctor-search');
+      var deptFilter = document.getElementById('doctor-dept-filter');
+      var statusFilter = document.getElementById('doctor-status-filter');
+      var sortSelect = document.getElementById('doctor-sort');
+
+      var statTotal = document.getElementById('stat-total-doctors');
+      var statActive = document.getElementById('stat-active-doctors');
+      var statInactive = document.getElementById('stat-inactive-doctors');
+      var statDepts = document.getElementById('stat-depts-covered');
+
+      var toast = document.getElementById('doctor-toast');
+      var toastMsg = document.getElementById('doctor-toast-msg');
+
+      var drawerBackdrop = document.getElementById('doctor-drawer-backdrop');
+      var drawerTitle = document.getElementById('doctor-drawer-title');
+      var doctorForm = document.getElementById('doctor-form');
+      var photoInput = document.getElementById('doc-photo-input');
+      var photoPreview = document.getElementById('doc-photo-preview');
+      var nameInput = document.getElementById('doc-name-input');
+      var nameError = document.getElementById('doc-name-error');
+      var specialtyInput = document.getElementById('doc-specialty-input');
+      var specialtyError = document.getElementById('doc-specialty-error');
+      var deptInput = document.getElementById('doc-dept-input');
+      var deptError = document.getElementById('doc-dept-error');
+      var qualInput = document.getElementById('doc-qual-input');
+      var feeInput = document.getElementById('doc-fee-input');
+      var feeError = document.getElementById('doc-fee-error');
+      var expInput = document.getElementById('doc-exp-input');
+      var langInput = document.getElementById('doc-lang-input');
+      var statusInput = document.getElementById('doc-status-input');
+      var contactInput = document.getElementById('doc-account-contact');
+      var accountBadge = document.getElementById('account-status-badge');
+      var saveBtn = document.getElementById('save-doctor-btn');
+      var saveBtnText = document.getElementById('save-doctor-btn-text');
+
+      var profileViewModal = document.getElementById('profile-view-modal');
+      var statusModal = document.getElementById('status-modal');
+      var statusModalDesc = document.getElementById('status-modal-desc');
+
+      var editingId = null;
+      var pendingStatusId = null;
+
+      function showToast(msg) {
+        toastMsg.textContent = msg;
+        toast.hidden = false;
+      }
+
+      document.getElementById('dismiss-toast').addEventListener('click', function () {
+        toast.hidden = true;
+      });
+
+      function updateStats() {
+        var activeCount = 0;
+        var deptsMap = {};
+        for (var i = 0; i < doctors.length; i++) {
+          if (doctors[i].status === 'Active') activeCount++;
+          deptsMap[doctors[i].department] = true;
+        }
+        statTotal.textContent = String(doctors.length);
+        statActive.textContent = String(activeCount);
+        statInactive.textContent = String(doctors.length - activeCount);
+        statDepts.textContent = String(Object.keys(deptsMap).length);
+      }
+
+      function closeAllActionMenus() {
+        var menus = document.querySelectorAll('.doc-action-menu');
+        for (var i = 0; i < menus.length; i++) {
+          menus[i].hidden = true;
+        }
+      }
+
+      function renderDoctors() {
+        var q = searchInput.value.trim().toLowerCase();
+        var deptVal = deptFilter.value;
+        var statusVal = statusFilter.value;
+        var sortVal = sortSelect.value;
+
+        var filtered = doctors.filter(function (doc) {
+          var matchesSearch = !q || doc.name.toLowerCase().indexOf(q) !== -1 || doc.specialty.toLowerCase().indexOf(q) !== -1;
+          var matchesDept = deptVal === 'all' || doc.department === deptVal;
+          var matchesStatus = statusVal === 'all' || doc.status === statusVal;
+          return matchesSearch && matchesDept && matchesStatus;
+        });
+
+        filtered.sort(function (a, b) {
+          if (sortVal === 'za') return b.name.localeCompare(a.name);
+          if (sortVal === 'newest') return b.createdAt.localeCompare(a.createdAt);
+          if (sortVal === 'oldest') return a.createdAt.localeCompare(b.createdAt);
+          return a.name.localeCompare(b.name);
+        });
+
+        tbody.innerHTML = '';
+        mobileList.innerHTML = '';
+
+        if (filtered.length === 0) {
+          emptyState.hidden = false;
+          resultsSummary.textContent = 'Showing 0 of ' + doctors.length + ' doctors';
+          return;
+        }
+
+        emptyState.hidden = true;
+        resultsSummary.textContent = 'Showing 1 to ' + filtered.length + ' of ' + filtered.length + ' doctors';
+
+        for (var i = 0; i < filtered.length; i++) {
+          var d = filtered[i];
+          var badgeClass = d.status === 'Active'
+            ? 'bg-success-container text-on-success-container'
+            : 'bg-background border border-border text-secondary-text';
+          var toggleLabel = d.status === 'Active' ? 'Deactivate' : 'Activate';
+
+          // Desktop table row
+          var tr = document.createElement('tr');
+          tr.className = 'hover:bg-background/60 transition-colors duration-state-change';
+          tr.innerHTML =
+            '<td class="px-5 py-3.5">' +
+              '<div class="flex items-center gap-gutter-sm">' +
+                '<img src="' + d.photo + '" alt="' + d.name + '" class="h-10 w-10 rounded-full object-cover border border-border shrink-0">' +
+                '<div class="flex flex-col">' +
+                  '<span data-design-text-token="label-md" class="font-label text-label-md text-main-text whitespace-nowrap">' + d.name + '</span>' +
+                  '<span class="font-body text-body-sm text-secondary-text whitespace-nowrap">' + d.accountStatus + '</span>' +
+                '</div>' +
+              '</div>' +
+            '</td>' +
+            '<td class="px-3 py-3.5 font-body text-body-sm text-main-text">' + d.specialty + '</td>' +
+            '<td class="px-3 py-3.5 font-body text-body-sm text-secondary-text">' + d.department + '</td>' +
+            '<td class="px-3 py-3.5 font-body text-body-sm text-secondary-text">' + d.qualifications + '</td>' +
+            '<td class="px-3 py-3.5 font-body text-body-sm text-main-text tabular-nums whitespace-nowrap">' + d.experience + '</td>' +
+            '<td class="px-3 py-3.5 font-label text-label-md text-main-text tabular-nums whitespace-nowrap">৳' + d.fee.toLocaleString() + '</td>' +
+            '<td class="px-3 py-3.5">' +
+              '<span class="inline-flex items-center rounded-full px-2.5 py-1 font-label text-label-sm whitespace-nowrap ' + badgeClass + '">' + d.status + '</span>' +
+            '</td>' +
+            '<td class="px-5 py-3.5 text-right relative">' +
+              '<button type="button" data-menu-trigger="' + d.id + '" aria-label="Actions for ' + d.name + '" class="inline-flex items-center justify-center rounded p-1.5 text-secondary-text hover:bg-background hover:text-main-text">' +
+                '<span class="material-symbols-outlined text-title-md">more_vert</span>' +
+              '</button>' +
+              '<div data-menu-id="' + d.id + '" hidden class="doc-action-menu absolute right-6 top-11 z-20 w-44 rounded-md border border-border bg-surface py-1 shadow-lg text-left">' +
+                '<button type="button" data-action="view" data-id="' + d.id + '" class="flex w-full items-center gap-2 px-3 py-2 font-body text-body-sm text-main-text hover:bg-background">View Profile</button>' +
+                '<button type="button" data-action="edit" data-id="' + d.id + '" class="flex w-full items-center gap-2 px-3 py-2 font-body text-body-sm text-main-text hover:bg-background">Edit Doctor</button>' +
+                '<button type="button" data-action="toggle" data-id="' + d.id + '" class="flex w-full items-center gap-2 px-3 py-2 font-body text-body-sm text-medical-teal-dark hover:bg-medical-teal-tint">' + toggleLabel + '</button>' +
+              '</div>' +
+            '</td>';
+          tbody.appendChild(tr);
+
+          // Mobile card
+          var card = document.createElement('div');
+          card.className = 'p-gutter-md flex flex-col gap-gutter-sm';
+          card.innerHTML =
+            '<div class="flex items-start justify-between gap-gutter-sm">' +
+              '<div class="flex items-center gap-gutter-sm">' +
+                '<img src="' + d.photo + '" alt="' + d.name + '" class="h-12 w-12 rounded-full object-cover border border-border shrink-0">' +
+                '<div class="flex flex-col">' +
+                  '<span class="font-label text-label-md text-main-text">' + d.name + '</span>' +
+                  '<span class="font-body text-body-sm text-medical-teal-dark">' + d.specialty + '</span>' +
+                  '<span class="font-body text-body-sm text-secondary-text">' + d.qualifications + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<span class="inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-label-sm ' + badgeClass + '">' + d.status + '</span>' +
+            '</div>' +
+            '<div class="grid grid-cols-3 gap-gutter-xs border-t border-border pt-2 text-body-sm">' +
+              '<div><span class="text-secondary-text block">Department</span><span class="font-label text-main-text">' + d.department + '</span></div>' +
+              '<div><span class="text-secondary-text block">Experience</span><span class="font-label text-main-text">' + d.experience + '</span></div>' +
+              '<div><span class="text-secondary-text block">Fee</span><span class="font-label text-main-text tabular-nums">৳' + d.fee.toLocaleString() + '</span></div>' +
+            '</div>' +
+            '<div class="flex items-center justify-end gap-gutter-xs pt-1">' +
+              '<button type="button" data-action="view" data-id="' + d.id + '" class="rounded border border-border px-2.5 py-1 font-label text-label-sm text-main-text hover:bg-background">View</button>' +
+              '<button type="button" data-action="edit" data-id="' + d.id + '" class="rounded border border-border px-2.5 py-1 font-label text-label-sm text-primary-navy hover:bg-primary-tint">Edit</button>' +
+              '<button type="button" data-action="toggle" data-id="' + d.id + '" class="rounded border border-border px-2.5 py-1 font-label text-label-sm text-medical-teal-dark hover:bg-medical-teal-tint">' + toggleLabel + '</button>' +
+            '</div>';
+          mobileList.appendChild(card);
+        }
+      }
+
+      // Action menu delegation
+      document.addEventListener('click', function (e) {
+        var trigger = e.target.closest('button[data-menu-trigger]');
+        if (trigger) {
+          e.stopPropagation();
+          var targetId = trigger.getAttribute('data-menu-trigger');
+          var menu = document.querySelector('[data-menu-id="' + targetId + '"]');
+          var wasHidden = menu.hidden;
+          closeAllActionMenus();
+          menu.hidden = !wasHidden;
+          return;
+        }
+
+        var actionBtn = e.target.closest('button[data-action]');
+        if (actionBtn) {
+          closeAllActionMenus();
+          var id = actionBtn.getAttribute('data-id');
+          var action = actionBtn.getAttribute('data-action');
+          var doc = doctors.find(function (item) { return item.id === id; });
+          if (!doc) return;
+
+          if (action === 'view') {
+            document.getElementById('view-doc-photo').src = doc.photo;
+            document.getElementById('view-doc-photo').alt = doc.name;
+            document.getElementById('view-doc-name').textContent = doc.name;
+            document.getElementById('view-doc-specialty').textContent = doc.specialty;
+            document.getElementById('view-doc-dept').textContent = doc.department;
+            document.getElementById('view-doc-qual').textContent = doc.qualifications;
+            document.getElementById('view-doc-exp').textContent = doc.experience;
+            document.getElementById('view-doc-fee').textContent = '৳' + doc.fee.toLocaleString();
+            document.getElementById('view-doc-lang').textContent = doc.languages;
+            document.getElementById('view-doc-account-badge').textContent = doc.accountStatus;
+            var statusBadge = document.getElementById('view-doc-status-badge');
+            statusBadge.textContent = doc.status;
+            statusBadge.className = 'inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-label-sm ' +
+              (doc.status === 'Active' ? 'bg-success-container text-on-success-container' : 'bg-background border border-border text-secondary-text');
+            profileViewModal.hidden = false;
+          } else if (action === 'edit') {
+            openDrawer(doc);
+          } else if (action === 'toggle') {
+            pendingStatusId = doc.id;
+            var nextAction = doc.status === 'Active' ? 'deactivate' : 'activate';
+            statusModalDesc.textContent = 'Are you sure you want to ' + nextAction + ' ' + doc.name + '? Historical records will be preserved and future appointment availability will follow CareFlow backend rules.';
+            statusModal.hidden = false;
+          }
+          return;
+        }
+
+        closeAllActionMenus();
+      });
+
+      function openDrawer(doc) {
+        nameError.hidden = true;
+        specialtyError.hidden = true;
+        deptError.hidden = true;
+        feeError.hidden = true;
+
+        if (doc) {
+          editingId = doc.id;
+          drawerTitle.textContent = 'Edit Doctor';
+          saveBtnText.textContent = 'Save Changes';
+          photoPreview.src = doc.photo;
+          nameInput.value = doc.name;
+          specialtyInput.value = doc.specialty;
+          deptInput.value = doc.department;
+          qualInput.value = doc.qualifications;
+          feeInput.value = String(doc.fee);
+          expInput.value = doc.experience;
+          langInput.value = doc.languages;
+          statusInput.value = doc.status;
+          contactInput.value = doc.contact || '';
+          accountBadge.textContent = doc.accountStatus;
+        } else {
+          editingId = null;
+          drawerTitle.textContent = 'Add New Doctor';
+          saveBtnText.textContent = 'Create Doctor';
+          photoPreview.src = 'https://lh3.googleusercontent.com/aida/ALJJyrBupBmJIz58GoSOF6QjrmtJPCpPxgA38VovbDpVNN72CdBSAeGDOIuWxYPFNYlGOTFgw3I4bWDBhnGiERMimoXQhrE_i5AkTUVtEk7tLVpdJlHhiQmaJ01pTJXsgMz9XB9ytv50medM04IzNxA27bwV213pa2Kcrxa6wytO4Ww_aT6XRnOxU6-dIPy_ZPhMQOSfYOI1a_liJ22opzbJmfZJkkd9KxNCQysI6rFBGEBi8T5GUri7Q4vfXCb1';
+          nameInput.value = '';
+          specialtyInput.value = '';
+          deptInput.value = '';
+          qualInput.value = '';
+          feeInput.value = '';
+          expInput.value = '';
+          langInput.value = 'Bangla, English';
+          statusInput.value = 'Active';
+          contactInput.value = '';
+          accountBadge.textContent = 'New Invitation';
+        }
+        drawerBackdrop.hidden = false;
+        nameInput.focus();
+      }
+
+      document.getElementById('add-doctor-btn').addEventListener('click', function () { openDrawer(null); });
+      document.getElementById('close-doctor-drawer').addEventListener('click', function () { drawerBackdrop.hidden = true; });
+      document.getElementById('cancel-doctor-drawer').addEventListener('click', function () { drawerBackdrop.hidden = true; });
+
+      photoInput.addEventListener('change', function () {
+        if (this.files && this.files[0]) {
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            photoPreview.src = ev.target.result;
+          };
+          reader.readAsDataURL(this.files[0]);
+        }
+      });
+
+      doctorForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var valid = true;
+        if (!nameInput.value.trim()) { nameError.hidden = false; valid = false; } else { nameError.hidden = true; }
+        if (!specialtyInput.value.trim()) { specialtyError.hidden = false; valid = false; } else { specialtyError.hidden = true; }
+        if (!deptInput.value) { deptError.hidden = false; valid = false; } else { deptError.hidden = true; }
+        var feeVal = Number(feeInput.value);
+        if (feeInput.value === '' || isNaN(feeVal) || feeVal < 0) { feeError.hidden = false; valid = false; } else { feeError.hidden = true; }
+        if (!valid) return;
+
+        saveBtn.disabled = true;
+        saveBtnText.textContent = editingId ? 'Saving...' : 'Creating...';
+
+        setTimeout(function () {
+          if (editingId) {
+            var target = doctors.find(function (item) { return item.id === editingId; });
+            if (target) {
+              target.name = nameInput.value.trim();
+              target.photo = photoPreview.src;
+              target.specialty = specialtyInput.value.trim();
+              target.department = deptInput.value;
+              target.qualifications = qualInput.value.trim() || 'MBBS';
+              target.fee = feeVal;
+              target.experience = expInput.value.trim() || '5 years';
+              target.languages = langInput.value.trim() || 'Bangla, English';
+              target.status = statusInput.value;
+              target.contact = contactInput.value.trim();
+            }
+            showToast('Doctor profile updated successfully.');
+          } else {
+            doctors.unshift({
+              id: 'doc-' + Date.now(),
+              name: nameInput.value.trim(),
+              photo: photoPreview.src,
+              specialty: specialtyInput.value.trim(),
+              department: deptInput.value,
+              qualifications: qualInput.value.trim() || 'MBBS',
+              experience: expInput.value.trim() || '5 years',
+              fee: feeVal,
+              languages: langInput.value.trim() || 'Bangla, English',
+              status: statusInput.value,
+              accountStatus: contactInput.value.trim() ? 'Pending Invitation' : 'Linked & Active',
+              contact: contactInput.value.trim(),
+              createdAt: '2026-12-25'
+            });
+            showToast('Doctor profile created successfully.');
+          }
+          saveBtn.disabled = false;
+          drawerBackdrop.hidden = true;
+          updateStats();
+          renderDoctors();
+        }, 350);
+      });
+
+      document.getElementById('close-profile-view').addEventListener('click', function () { profileViewModal.hidden = true; });
+      document.getElementById('close-profile-view-btn').addEventListener('click', function () { profileViewModal.hidden = true; });
+
+      document.getElementById('cancel-status-modal').addEventListener('click', function () { statusModal.hidden = true; pendingStatusId = null; });
+      document.getElementById('confirm-status-btn').addEventListener('click', function () {
+        var doc = doctors.find(function (item) { return item.id === pendingStatusId; });
+        if (doc) {
+          doc.status = doc.status === 'Active' ? 'Inactive' : 'Active';
+          showToast(doc.name + ' is now ' + doc.status + '.');
+          updateStats();
+          renderDoctors();
+        }
+        statusModal.hidden = true;
+        pendingStatusId = null;
+      });
+
+      searchInput.addEventListener('input', renderDoctors);
+      deptFilter.addEventListener('change', renderDoctors);
+      statusFilter.addEventListener('change', renderDoctors);
+      sortSelect.addEventListener('change', renderDoctors);
+
+      function clearFilters() {
+        searchInput.value = '';
+        deptFilter.value = 'all';
+        statusFilter.value = 'all';
+        sortSelect.value = 'az';
+        renderDoctors();
+      }
+      document.getElementById('clear-filters-btn').addEventListener('click', clearFilters);
+      document.getElementById('empty-clear-btn').addEventListener('click', clearFilters);
+
+      // Sidebar & Header Dropdowns
+      var sidebar = document.getElementById('sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      var openMobileBtn = document.getElementById('open-mobile-sidebar');
+      var closeMobileBtn = document.getElementById('close-mobile-sidebar');
+      var collapseBtn = document.getElementById('collapse-sidebar-btn');
+
+      if (openMobileBtn) openMobileBtn.addEventListener('click', function () { sidebar.classList.remove('-translate-x-full'); backdrop.hidden = false; });
+      if (closeMobileBtn) closeMobileBtn.addEventListener('click', function () { sidebar.classList.add('-translate-x-full'); backdrop.hidden = true; });
+      if (backdrop) backdrop.addEventListener('click', function () { sidebar.classList.add('-translate-x-full'); backdrop.hidden = true; });
+
+      if (collapseBtn) {
+        collapseBtn.addEventListener('click', function () {
+          var collapsed = sidebar.classList.toggle('lg:w-20');
+          sidebar.classList.toggle('lg:w-64', !collapsed);
+          var labels = sidebar.querySelectorAll('.sidebar-label');
+          for (var i = 0; i < labels.length; i++) labels[i].hidden = collapsed;
+        });
+      }
+
+      var notifBtn = document.getElementById('notification-btn');
+      var notifMenu = document.getElementById('notification-dropdown');
+      var profileBtn = document.getElementById('profile-btn');
+      var profileMenu = document.getElementById('profile-dropdown');
+
+      notifBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var nextHidden = !notifMenu.hidden;
+        notifMenu.hidden = nextHidden;
+        notifBtn.setAttribute('aria-expanded', String(!nextHidden));
+        profileMenu.hidden = true;
+        profileBtn.setAttribute('aria-expanded', 'false');
+      });
+
+      profileBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var nextHidden = !profileMenu.hidden;
+        profileMenu.hidden = nextHidden;
+        profileBtn.setAttribute('aria-expanded', String(!nextHidden));
+        notifMenu.hidden = true;
+        notifBtn.setAttribute('aria-expanded', 'false');
+      });
+
+      document.addEventListener('click', function () {
+        notifMenu.hidden = true;
+        notifBtn.setAttribute('aria-expanded', 'false');
+        profileMenu.hidden = true;
+        profileBtn.setAttribute('aria-expanded', 'false');
+      });
+
+      updateStats();
+      renderDoctors();
+    })();
+  </script>
+
+
+
+</body></html>

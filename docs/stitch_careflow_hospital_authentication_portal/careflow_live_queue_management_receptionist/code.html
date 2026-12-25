@@ -1,0 +1,1062 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Queue Management — CareFlow Hospital Appointment Management</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-navy': '#173B57',
+        'on-primary-navy': '#FFFFFF',
+        'primary-hover': '#0C334E',
+        'primary-tint': '#E8F2FF',
+        'medical-teal': '#159A91',
+        'medical-teal-dark': '#006A64',
+        'medical-teal-tint': '#F2FFFC',
+        'background': '#F7F9FB',
+        'white': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#263746',
+        'main-text': '#263746',
+        'secondary-text': '#64707D',
+        'border': '#E7ECF0',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+        'success': '#006A64',
+        'on-success': '#FFFFFF',
+        'success-container': '#F2FFFC',
+        'on-success-container': '#003733',
+        'warning': '#795826',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEEDB',
+        'on-warning-container': '#442B00',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="bg-background text-main-text font-body antialiased">
+
+  <div class="flex min-h-[1024px] w-full bg-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" hidden class="fixed inset-0 z-30 bg-primary-navy/40 lg:hidden" aria-hidden="true"></div>
+
+    <!-- LEFT SIDEBAR (Receptionist-specific RBAC navigation) -->
+    <aside id="sidebar" aria-label="Receptionist Navigation" class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border bg-surface transition-transform duration-surface-enter ease-surface-enter -translate-x-full lg:static lg:translate-x-0 lg:shrink-0 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Sidebar Brand Header -->
+      <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-md">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal rounded">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-primary-navy text-white" aria-hidden="true">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10.5 4.5H13.5V10.5H19.5V13.5H13.5V19.5H10.5V13.5H4.5V10.5H10.5V4.5Z" fill="#159A91"></path>
+              <path d="M12 2.5C6.753 2.5 2.5 6.753 2.5 12C2.5 17.247 6.753 21.5 12 21.5C17.247 21.5 21.5 17.247 21.5 12" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy leading-tight truncate">CareFlow</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text truncate">Hospital Management</span>
+          </div>
+        </a>
+        <button id="close-mobile-sidebar" type="button" aria-label="Close navigation menu" class="inline-flex items-center justify-center rounded p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text lg:hidden">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+
+      <!-- Receptionist Navigation Links -->
+      <nav class="flex-1 overflow-y-auto px-gutter-md py-gutter-lg flex flex-col gap-gutter-lg">
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="sidebar-label px-gutter-sm font-label text-label-sm text-secondary-text tracking-wider uppercase">Reception Desk</span>
+          <a href="#dashboard" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Dashboard</span>
+          </a>
+          <a href="#appointments" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">event_note</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Appointments</span>
+          </a>
+          <a href="#patients" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">group</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Patients</span>
+          </a>
+          <a href="#live-queue" aria-current="page" class="relative flex items-center gap-gutter-sm rounded bg-medical-teal-tint px-gutter-sm py-2.5 font-label text-label-md text-medical-teal-dark">
+            <span class="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-medical-teal" aria-hidden="true"></span>
+            <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">queue</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Live Queue</span>
+          </a>
+          <a href="#billing" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">receipt_long</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Billing</span>
+          </a>
+        </div>
+
+        <!-- BOTTOM SECTION -->
+        <div class="mt-auto flex flex-col gap-gutter-xs border-t border-border pt-gutter-md">
+          <a href="#support" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">help</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Help &amp; Support</span>
+          </a>
+          <a href="#profile" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">account_circle</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Receptionist Profile</span>
+          </a>
+          <a href="../login/CareFlowLogin.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-error transition-colors duration-state-change hover:bg-error-container">
+            <span class="material-symbols-outlined text-title-md text-error" aria-hidden="true">logout</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Logout</span>
+          </a>
+        </div>
+      </nav>
+
+      <!-- Bottom Receptionist Profile Summary -->
+      <div class="border-t border-border p-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <img src="images/image_1.png" alt="Farhana Akter" class="h-9 w-9 shrink-0 rounded-full object-cover border border-border">
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-main-text truncate">Farhana Akter</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text truncate">Receptionist</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE COLUMN -->
+    <div class="flex flex-1 flex-col min-w-0">
+
+      <!-- TOP NAVIGATION BAR -->
+      <header class="sticky top-0 z-20 flex items-center justify-between gap-gutter-md border-b border-border bg-surface px-gutter-lg py-3">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <button id="open-mobile-sidebar" type="button" aria-label="Open navigation menu" class="inline-flex items-center justify-center rounded border border-border p-gutter-xs text-main-text hover:bg-background lg:hidden">
+            <span class="material-symbols-outlined text-title-md">menu</span>
+          </button>
+
+          <button id="collapse-sidebar-btn" type="button" aria-label="Toggle sidebar" class="hidden lg:inline-flex items-center justify-center rounded border border-border p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text">
+            <span class="material-symbols-outlined text-title-md">dock_to_right</span>
+          </button>
+
+          <div class="flex flex-col min-w-0">
+            <nav aria-label="Breadcrumb" class="flex items-center gap-1 font-label text-label-sm text-secondary-text">
+              <a href="#dashboard" class="hover:text-primary-navy">Dashboard</a>
+              <span aria-hidden="true">/</span>
+              <span class="text-primary-navy truncate">Live Queue</span>
+            </nav>
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-main-text truncate">Live Queue Management</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <!-- Real-Time Socket.IO Connection Indicator -->
+          <button id="connection-badge" type="button" title="Socket.IO real-time queue status" class="hidden md:inline-flex items-center gap-1.5 rounded-full border border-medical-teal/30 bg-medical-teal-tint px-3 py-1 font-label text-label-sm text-medical-teal-dark">
+            <span id="connection-dot" class="h-2 w-2 rounded-full bg-medical-teal" aria-hidden="true"></span>
+            <span id="connection-text">Live — Connected</span>
+          </button>
+
+          <div class="hidden sm:flex items-center gap-gutter-xs rounded border border-border bg-background px-gutter-sm py-1.5 text-secondary-text">
+            <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">calendar_today</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-main-text">25 Dec 2026 (Asia/Dhaka)</span>
+          </div>
+
+          <!-- Notification Bell -->
+          <div class="relative">
+            <button id="notification-btn" type="button" aria-label="View notifications" aria-expanded="false" class="relative inline-flex items-center justify-center rounded border border-border bg-surface p-2 text-main-text transition-colors duration-state-change hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal">
+              <span class="material-symbols-outlined text-title-md">notifications</span>
+              <span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-medical-teal" aria-hidden="true"></span>
+            </button>
+
+            <div id="notification-dropdown" hidden class="absolute right-0 mt-2 w-80 rounded-md border border-border bg-surface shadow-lg z-30">
+              <div class="flex items-center justify-between border-b border-border px-gutter-md py-3">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-main-text">Notifications</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-medical-teal-dark">2 new</span>
+              </div>
+              <div class="divide-y divide-border">
+                <div class="px-gutter-md py-3 hover:bg-background">
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-main-text">Dr. Sarah Ahmed called Serial 02 (APT-2026-00126).</p>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text">3 mins ago</span>
+                </div>
+                <div class="px-gutter-md py-3 hover:bg-background">
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-main-text">Serial 01 waiting duration exceeded 20 min threshold.</p>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text">9 mins ago</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Receptionist Profile Dropdown -->
+          <div class="relative">
+            <button id="profile-btn" type="button" aria-expanded="false" class="flex items-center gap-gutter-sm rounded border border-border bg-surface px-2.5 py-1.5 transition-colors duration-state-change hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal">
+              <img src="images/image_1.png" alt="Farhana Akter" class="h-7 w-7 rounded-full object-cover">
+              <div class="hidden md:flex flex-col items-start text-left">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-main-text leading-tight">Farhana Akter</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text leading-tight">Receptionist</span>
+              </div>
+              <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">expand_more</span>
+            </button>
+
+            <div id="profile-dropdown" hidden class="absolute right-0 mt-2 w-52 rounded-md border border-border bg-surface py-1 shadow-lg z-30">
+              <a href="#profile" class="flex items-center gap-gutter-sm px-gutter-md py-2 font-body text-body-sm text-main-text hover:bg-background">
+                <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">account_circle</span>
+                <span>Receptionist Profile</span>
+              </a>
+              <div class="my-1 border-t border-border"></div>
+              <a href="../login/CareFlowLogin.html" class="flex items-center gap-gutter-sm px-gutter-md py-2 font-body text-body-sm text-error hover:bg-error-container">
+                <span class="material-symbols-outlined text-title-md text-error" aria-hidden="true">logout</span>
+                <span>Logout</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN CONTENT -->
+      <main class="flex-1 p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
+
+        <!-- Stale Data Banner (shown when Socket.IO is Reconnecting or Offline) -->
+        <div id="stale-banner" hidden class="flex flex-wrap items-center justify-between gap-gutter-sm rounded border border-warning/40 bg-warning-container px-gutter-md py-3 text-on-warning-container">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-md text-warning" aria-hidden="true">wifi_off</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Real-time connection interrupted. Displaying last synced queue snapshot.</span>
+          </div>
+          <button id="reconnect-refresh-btn" type="button" class="rounded border border-warning/40 bg-surface px-3 py-1.5 font-label text-label-sm text-main-text hover:bg-background">
+            Reload via REST API
+          </button>
+        </div>
+
+        <!-- Status Feedback Banner (hidden by default) -->
+        <div id="queue-toast" role="status" hidden data-component-id="alert-success" data-component-type="alert" data-component-variant="success" class="flex items-center justify-between gap-gutter-sm rounded border border-success/30 bg-success-container px-gutter-md py-3 text-on-success-container">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-md text-success" aria-hidden="true">check_circle</span>
+            <span id="queue-toast-msg" data-design-text-token="body-md" class="font-body text-body-md">Patient checked in successfully.</span>
+          </div>
+          <button id="dismiss-toast" type="button" aria-label="Dismiss notification" class="text-on-success-container hover:opacity-75">
+            <span class="material-symbols-outlined text-title-md">close</span>
+          </button>
+        </div>
+
+        <!-- Page Header -->
+        <section class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text">Live Queue Management</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-secondary-text text-balance">
+              Monitor patient check-ins, doctor-wise serial queues, and waiting progress in real time.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <input id="header-date-picker" type="date" value="2026-12-25" aria-label="Queue date" class="rounded border border-border bg-surface px-3 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+            <button id="refresh-queue-btn" type="button" class="inline-flex items-center gap-1.5 rounded border border-border bg-surface px-3 py-2 font-label text-label-md text-main-text hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal">
+              <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">refresh</span>
+              <span>Refresh</span>
+            </button>
+            <!-- COMPONENT: button-with-icon (Medical Teal Primary Action) -->
+            <button id="open-checkin-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm rounded bg-medical-teal-dark px-gutter-md py-2.5 font-label text-label-lg text-on-primary-navy shadow-sm transition-colors duration-state-change hover:bg-medical-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal focus-visible:ring-offset-2">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">person_add</span>
+              <span data-design-text-token="label-lg">Check In Patient</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 4 Queue Overview Statistics Cards (Backend-derived) -->
+        <section aria-label="Queue overview statistics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+          <article class="flex items-center justify-between gap-gutter-md rounded-md border border-border bg-surface p-gutter-lg shadow-sm h-full">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-secondary-text truncate">Checked-in Today</span>
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text tabular-nums">34</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text truncate">Total queue entries</span>
+            </div>
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary-tint text-primary-navy">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">how_to_reg</span>
+            </div>
+          </article>
+
+          <article class="flex items-center justify-between gap-gutter-md rounded-md border border-border bg-surface p-gutter-lg shadow-sm h-full">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-secondary-text truncate">Waiting Patients</span>
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text tabular-nums">11</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text truncate">In active waiting queues</span>
+            </div>
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-warning-container text-on-warning-container">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">hourglass_top</span>
+            </div>
+          </article>
+
+          <article class="flex items-center justify-between gap-gutter-md rounded-md border border-border bg-surface p-gutter-lg shadow-sm h-full">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-secondary-text truncate">In Consultation</span>
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text tabular-nums">4</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text truncate">Currently with doctor</span>
+            </div>
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-medical-teal-tint text-medical-teal-dark">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">stethoscope</span>
+            </div>
+          </article>
+
+          <article class="flex items-center justify-between gap-gutter-md rounded-md border border-border bg-surface p-gutter-lg shadow-sm h-full">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-secondary-text truncate">Completed Visits</span>
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text tabular-nums">19</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text truncate">Finished today</span>
+            </div>
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-success-container text-on-success-container">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">task_alt</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- SECTION 5: Doctor-wise Queue Overview -->
+        <section aria-label="Doctor Queues" class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Doctor Queues</h2>
+            <button id="show-all-doctors-btn" type="button" class="font-label text-label-sm text-medical-teal-dark hover:underline">Show All Doctors</button>
+          </div>
+
+          <div id="doctor-queue-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <!-- Main Workspace Grid: Live Patient Queue (9 cols on 2xl) + Operational Summary (3 cols on 2xl) -->
+        <div class="grid grid-cols-1 2xl:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Live Queue Card -->
+          <section aria-label="Live Patient Queue" class="2xl:col-span-9 rounded-md border border-border bg-surface shadow-sm flex flex-col">
+
+            <!-- Filters & Search Toolbar -->
+            <div class="flex flex-col gap-gutter-sm border-b border-border p-gutter-lg">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div class="flex flex-col">
+                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Live Patient Queue</h2>
+                  <span id="queue-context-label" data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text">All Active Doctors • 25 Dec 2026 (Asia/Dhaka)</span>
+                </div>
+              </div>
+
+              <div class="relative w-full">
+                <label class="sr-only" for="queue-search">Search patient or appointment</label>
+                <span class="material-symbols-outlined text-title-md text-secondary-text absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+                <input id="queue-search" type="search" placeholder="Search patient or appointment..." class="w-full rounded border border-border bg-surface pl-10 pr-gutter-md py-2 font-body text-body-sm text-main-text placeholder:text-secondary-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+              </div>
+
+              <div class="flex flex-wrap items-center gap-gutter-xs">
+                <label class="sr-only" for="filter-dept">Department</label>
+                <select id="filter-dept" class="rounded border border-border bg-surface pl-3 pr-7 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                  <option value="all">All Departments</option>
+                  <option value="Cardiology">Cardiology</option>
+                  <option value="Neurology">Neurology</option>
+                  <option value="Pediatrics">Pediatrics</option>
+                  <option value="Orthopedics">Orthopedics</option>
+                </select>
+
+                <label class="sr-only" for="filter-doctor">Doctor</label>
+                <select id="filter-doctor" class="rounded border border-border bg-surface pl-3 pr-7 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                  <option value="all">All Doctors</option>
+                </select>
+
+                <label class="sr-only" for="filter-status">Queue Status</label>
+                <select id="filter-status" class="rounded border border-border bg-surface pl-3 pr-7 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                  <option value="all">All Status</option>
+                  <option value="Waiting">Waiting</option>
+                  <option value="Called">Called</option>
+                  <option value="In Consultation">In Consultation</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Skipped">Skipped</option>
+                  <option value="No Show">No Show</option>
+                </select>
+
+                <button id="clear-filters-btn" type="button" class="rounded border border-border bg-background px-gutter-sm py-2 font-label text-label-sm text-main-text transition-colors duration-state-change hover:bg-surface hover:text-primary-navy">
+                  Clear Filters
+                </button>
+              </div>
+            </div>
+
+            <!-- Desktop & Tablet Live Queue Table -->
+            <div class="hidden md:block w-full overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-border bg-background">
+                    <th scope="col" class="px-3 py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Serial</th>
+                    <th scope="col" class="px-2.5 py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Patient</th>
+                    <th scope="col" class="px-2.5 py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Appointment ID</th>
+                    <th scope="col" class="px-2.5 py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Doctor</th>
+                    <th scope="col" class="px-2.5 py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Check-in</th>
+                    <th scope="col" class="px-2.5 py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Wait Time</th>
+                    <th scope="col" class="px-2.5 py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Queue Status</th>
+                    <th scope="col" class="px-3 py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="queue-tbody" class="divide-y divide-border">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Card Layout (390px) -->
+            <div id="queue-mobile-list" class="md:hidden divide-y divide-border">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- Empty Queue State -->
+            <div id="queue-empty-state" hidden class="flex flex-col items-center justify-center gap-gutter-sm py-section px-gutter-lg text-center">
+              <span class="material-symbols-outlined text-headline-lg text-secondary-text" aria-hidden="true">queue</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-main-text">No queue entries found for the selected filters.</p>
+              <button id="empty-clear-btn" type="button" class="font-label text-label-md text-medical-teal-dark hover:underline">Clear Filters</button>
+            </div>
+
+            <!-- Footer -->
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md border-t border-border px-gutter-lg py-3">
+              <span id="queue-results-summary" data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text tabular-nums">
+                Showing 1 to 6 of 6 queue entries
+              </span>
+              <div class="flex items-center gap-1">
+                <button type="button" disabled class="rounded border border-border px-2.5 py-1 font-label text-label-sm text-secondary-text disabled:opacity-50">Previous</button>
+                <button type="button" aria-current="page" class="rounded bg-primary-navy px-2.5 py-1 font-label text-label-sm text-on-primary-navy">1</button>
+                <button type="button" disabled class="rounded border border-border px-2.5 py-1 font-label text-label-sm text-secondary-text disabled:opacity-50">Next</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECTION 13: Receptionist Queue Operations Summary (3 cols on 2xl) -->
+          <aside aria-label="Operations Summary" class="2xl:col-span-3 rounded-md border border-border bg-surface shadow-sm p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between border-b border-border pb-3">
+              <h2 data-design-text-token="title-md" class="font-headline text-title-md text-main-text">Operations Summary</h2>
+              <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">monitoring</span>
+            </div>
+
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="rounded border border-border bg-background p-3 flex flex-col gap-1">
+                <span class="font-label text-label-sm text-secondary-text">Longest Recorded Wait</span>
+                <div class="flex items-center justify-between">
+                  <span class="font-headline text-headline-md text-main-text tabular-nums">28 min</span>
+                  <span class="inline-flex items-center gap-1 rounded-full bg-warning-container px-2 py-0.5 font-label text-label-sm text-on-warning-container">
+                    <span class="material-symbols-outlined text-body-sm" aria-hidden="true">schedule</span>
+                    &gt; 20m threshold
+                  </span>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-2 pt-1">
+                <span class="font-label text-label-sm text-secondary-text uppercase tracking-wider">Waiting by Doctor</span>
+                <div class="flex items-center justify-between font-body text-body-sm">
+                  <span class="text-main-text">Dr. Sarah Ahmed</span>
+                  <span class="font-label text-primary-navy tabular-nums">4 waiting</span>
+                </div>
+                <div class="flex items-center justify-between font-body text-body-sm">
+                  <span class="text-main-text">Dr. Mahmud Hasan</span>
+                  <span class="font-label text-primary-navy tabular-nums">3 waiting</span>
+                </div>
+                <div class="flex items-center justify-between font-body text-body-sm">
+                  <span class="text-main-text">Dr. Nusrat Jahan</span>
+                  <span class="font-label text-primary-navy tabular-nums">4 waiting</span>
+                </div>
+                <div class="flex items-center justify-between font-body text-body-sm">
+                  <span class="text-main-text">Dr. Arif Rahman</span>
+                  <span class="font-label text-secondary-text tabular-nums">On Leave</span>
+                </div>
+              </div>
+
+              <div class="border-t border-border pt-3 flex flex-col gap-1.5 font-body text-body-sm">
+                <div class="flex items-center justify-between">
+                  <span class="text-secondary-text">Active Consultations:</span>
+                  <span class="font-label text-main-text tabular-nums">4</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-secondary-text">Completed Today:</span>
+                  <span class="font-label text-main-text tabular-nums">19</span>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- RIGHT-SIDE DRAWER: Patient Check-in Workflow -->
+  <div id="checkin-drawer-backdrop" hidden class="fixed inset-0 z-50 bg-primary-navy/50 flex justify-end">
+    <div role="dialog" aria-modal="true" aria-labelledby="checkin-drawer-title" class="w-full max-w-lg bg-surface h-full border-l border-border shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-md shrink-0">
+        <h2 id="checkin-drawer-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Patient Check-in</h2>
+        <button id="close-checkin-drawer" type="button" aria-label="Close check-in drawer" class="rounded p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-gutter-lg flex flex-col gap-gutter-lg">
+        <!-- Step A — Find Appointment -->
+        <section class="flex flex-col gap-gutter-sm">
+          <h3 class="font-headline text-title-md text-primary-navy border-b border-border pb-1.5">Step A — Find Appointment</h3>
+          <div class="relative">
+            <span class="material-symbols-outlined text-title-md text-secondary-text absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input id="checkin-search" type="search" placeholder="Search by Appointment ID, Patient ID, or name..." class="w-full rounded border border-border bg-surface pl-10 pr-3 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+          </div>
+          <div id="checkin-results" class="flex flex-col gap-2">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <!-- Step B — Verify Appointment -->
+        <section id="checkin-verify-panel" hidden class="flex flex-col gap-gutter-sm">
+          <h3 class="font-headline text-title-md text-primary-navy border-b border-border pb-1.5">Step B — Verify Appointment</h3>
+          <div id="checkin-verify-card" class="rounded border border-border bg-background p-gutter-md flex flex-col gap-2 font-body text-body-sm">
+            <!-- Populated by JS -->
+          </div>
+          <p id="checkin-eligibility-msg" hidden class="rounded border border-warning/40 bg-warning-container p-3 font-body text-body-sm text-on-warning-container"></p>
+        </section>
+
+        <!-- Step C — Assigned Serial Result -->
+        <section id="checkin-success-panel" hidden class="rounded border border-success/40 bg-success-container p-gutter-md flex flex-col items-center text-center gap-2 text-on-success-container">
+          <span class="material-symbols-outlined text-headline-lg text-success" aria-hidden="true">check_circle</span>
+          <span class="font-headline text-title-md">Check-in Confirmed</span>
+          <p id="checkin-success-detail" class="font-body text-body-sm"></p>
+          <div class="mt-1 rounded-md border border-success/30 bg-surface px-5 py-2.5">
+            <span class="block font-label text-label-sm text-secondary-text">Assigned Daily Serial</span>
+            <span id="checkin-assigned-serial" class="font-headline text-headline-lg text-primary-navy tabular-nums">05</span>
+          </div>
+        </section>
+      </div>
+
+      <div class="flex items-center justify-end gap-gutter-sm border-t border-border bg-background/50 px-gutter-lg py-gutter-md shrink-0">
+        <button id="cancel-checkin-btn" type="button" class="rounded border border-border bg-surface px-4 py-2 font-label text-label-sm text-main-text hover:bg-background">Close</button>
+        <button id="confirm-checkin-btn" type="button" disabled class="rounded bg-medical-teal-dark px-4 py-2 font-label text-label-sm text-white hover:bg-medical-teal disabled:opacity-50">Confirm Patient Check-in</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT-SIDE DRAWER: Queue Details -->
+  <div id="queue-details-backdrop" hidden class="fixed inset-0 z-50 bg-primary-navy/50 flex justify-end">
+    <div role="dialog" aria-modal="true" aria-labelledby="queue-details-title" class="w-full max-w-md bg-surface h-full border-l border-border shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-md shrink-0">
+        <h2 id="queue-details-title" class="font-headline text-headline-md text-main-text">Queue Details</h2>
+        <button id="close-queue-details" type="button" aria-label="Close queue details" class="rounded p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+      <div id="queue-details-body" class="flex-1 overflow-y-auto p-gutter-lg flex flex-col gap-gutter-md">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <script data-stitch-original-script="db170cd8ab4ec1a2===../../images/doctor_sarah_ahmed.jpg|||296301d244b72f38===../../images/doctor_mahmud_hasan.jpg|||f8cce58489450273===../../images/doctor_nusrat_jahan.jpg|||9711c4954ff9dc2b===../../images/doctor_arif_rahman.jpg|||db170cd8ab4ec1a2===../../images/doctor_sarah_ahmed.jpg|||db170cd8ab4ec1a2===../../images/doctor_sarah_ahmed.jpg|||db170cd8ab4ec1a2===../../images/doctor_sarah_ahmed.jpg|||db170cd8ab4ec1a2===../../images/doctor_sarah_ahmed.jpg|||296301d244b72f38===../../images/doctor_mahmud_hasan.jpg|||f8cce58489450273===../../images/doctor_nusrat_jahan.jpg|||db170cd8ab4ec1a2===../../images/doctor_sarah_ahmed.jpg">
+    (function () {
+      // Sidebar & Header
+      var sidebar = document.getElementById('sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      var openMobileBtn = document.getElementById('open-mobile-sidebar');
+      var closeMobileBtn = document.getElementById('close-mobile-sidebar');
+      var collapseBtn = document.getElementById('collapse-sidebar-btn');
+
+      if (openMobileBtn) openMobileBtn.addEventListener('click', function () {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.hidden = false;
+      });
+      function closeMobileSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.hidden = true;
+      }
+      if (closeMobileBtn) closeMobileBtn.addEventListener('click', closeMobileSidebar);
+      if (backdrop) backdrop.addEventListener('click', closeMobileSidebar);
+      if (collapseBtn) {
+        collapseBtn.addEventListener('click', function () {
+          var collapsed = sidebar.classList.toggle('w-20');
+          sidebar.classList.toggle('w-64', !collapsed);
+          var labels = sidebar.querySelectorAll('.sidebar-label');
+          for (var i = 0; i < labels.length; i++) labels[i].classList.toggle('hidden', collapsed);
+        });
+      }
+
+      var notifBtn = document.getElementById('notification-btn');
+      var notifDropdown = document.getElementById('notification-dropdown');
+      var profileBtn = document.getElementById('profile-btn');
+      var profileDropdown = document.getElementById('profile-dropdown');
+      function toggleDropdown(btn, menu, otherBtn, otherMenu) {
+        var nextHidden = !menu.hidden;
+        menu.hidden = nextHidden;
+        btn.setAttribute('aria-expanded', String(!nextHidden));
+        if (otherMenu && !otherMenu.hidden) { otherMenu.hidden = true; otherBtn.setAttribute('aria-expanded', 'false'); }
+      }
+      if (notifBtn) notifBtn.addEventListener('click', function (e) { e.stopPropagation(); toggleDropdown(notifBtn, notifDropdown, profileBtn, profileDropdown); });
+      if (profileBtn) profileBtn.addEventListener('click', function (e) { e.stopPropagation(); toggleDropdown(profileBtn, profileDropdown, notifBtn, notifDropdown); });
+      document.addEventListener('click', function () {
+        if (notifDropdown && !notifDropdown.hidden) { notifDropdown.hidden = true; notifBtn.setAttribute('aria-expanded', 'false'); }
+        if (profileDropdown && !profileDropdown.hidden) { profileDropdown.hidden = true; profileBtn.setAttribute('aria-expanded', 'false'); }
+        document.querySelectorAll('.queue-action-menu').forEach(function (m) { m.hidden = true; });
+      });
+
+      var toast = document.getElementById('queue-toast');
+      var toastMsg = document.getElementById('queue-toast-msg');
+      document.getElementById('dismiss-toast').addEventListener('click', function () { toast.hidden = true; });
+      function showToast(msg) { toastMsg.textContent = msg; toast.hidden = false; }
+
+      // Real-time connection state toggle demo
+      var connState = 'connected';
+      var connBadge = document.getElementById('connection-badge');
+      var connDot = document.getElementById('connection-dot');
+      var connText = document.getElementById('connection-text');
+      var staleBanner = document.getElementById('stale-banner');
+
+      connBadge.addEventListener('click', function () {
+        if (connState === 'connected') {
+          connState = 'reconnecting';
+          connBadge.className = 'hidden md:inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning-container px-3 py-1 font-label text-label-sm text-on-warning-container';
+          connDot.className = 'h-2 w-2 rounded-full bg-warning';
+          connText.textContent = 'Reconnecting...';
+          staleBanner.hidden = false;
+        } else {
+          connState = 'connected';
+          connBadge.className = 'hidden md:inline-flex items-center gap-1.5 rounded-full border border-medical-teal/30 bg-medical-teal-tint px-3 py-1 font-label text-label-sm text-medical-teal-dark';
+          connDot.className = 'h-2 w-2 rounded-full bg-medical-teal';
+          connText.textContent = 'Live — Connected';
+          staleBanner.hidden = true;
+        }
+      });
+      document.getElementById('reconnect-refresh-btn').addEventListener('click', function () {
+        connState = 'connected';
+        connBadge.className = 'hidden md:inline-flex items-center gap-1.5 rounded-full border border-medical-teal/30 bg-medical-teal-tint px-3 py-1 font-label text-label-sm text-medical-teal-dark';
+        connDot.className = 'h-2 w-2 rounded-full bg-medical-teal';
+        connText.textContent = 'Live — Connected';
+        staleBanner.hidden = true;
+        showToast('Live queue synchronized via REST API.');
+      });
+      document.getElementById('refresh-queue-btn').addEventListener('click', function () {
+        renderQueue();
+        showToast('Live queue refreshed.');
+      });
+
+      // Doctor Queue Overview Data
+      var doctorQueues = [
+        { id: 'doc_sarah', name: 'Dr. Sarah Ahmed', specialty: 'Cardiologist', department: 'Cardiology', photo: 'https://lh3.googleusercontent.com/aida/ALJJyrBupBmJIz58GoSOF6QjrmtJPCpPxgA38VovbDpVNN72CdBSAeGDOIuWxYPFNYlGOTFgw3I4bWDBhnGiERMimoXQhrE_i5AkTUVtEk7tLVpdJlHhiQmaJ01pTJXsgMz9XB9ytv50medM04IzNxA27bwV213pa2Kcrxa6wytO4Ww_aT6XRnOxU6-dIPy_ZPhMQOSfYOI1a_liJ22opzbJmfZJkkd9KxNCQysI6rFBGEBi8T5GUri7Q4vfXCb1', queueStatus: 'Active', waitingCount: 4, currentSerial: '02', nextSerial: '03' },
+        { id: 'doc_mahmud', name: 'Dr. Mahmud Hasan', specialty: 'Neurologist', department: 'Neurology', photo: 'https://lh3.googleusercontent.com/aida/ALJJyrAw8it95LAslre8HEppTnzOna5klJwU0cWgCwapFaQmVxKKKX7Loq5dB4U-cMn59TZQ0-VR42du1TJHpXE8S1JUV_aR-hnOBWq8sk-F-DyzhL32l-ZvQtWQ4aZzK6G6mx9Chdc_oaHayHGBQrltsALjiA2xJhcDvXTs6WD1fhrTDC2KJ6irxZwCLxJTny5F_8qBRbvAgq7EretioeoGWOYC8uXI1HK1lodC5y2-aHXzpWrIe0zJro83Lb2nIuU', queueStatus: 'Active', waitingCount: 3, currentSerial: '01', nextSerial: '02' },
+        { id: 'doc_nusrat', name: 'Dr. Nusrat Jahan', specialty: 'Pediatrician', department: 'Pediatrics', photo: 'https://lh3.googleusercontent.com/aida/ALJJyrB8ysmc1l_qQKeAxkUq63xlXDr_7Xf1yvfJPYzryPxq4OISVAI_qhPQd2dLoarRJCwJyERvwS5bADzMDcPM2mnF2qoTCqHOIQS98nG0SxvmzdU0sZgiSI6uFS4rHVmOA1JgNfO0bdn3j1NUQNIlZlfqMoNqtD3slTDa4E3SP7bcl2ESIE5qN8StAqw9WqyVQq84-aW5bA3T0zAtDDmCEjIsq1f5Zn9fw1KMNf4O_D99XamozEIpw6Cu-mJGiHQ', queueStatus: 'Active', waitingCount: 4, currentSerial: '01', nextSerial: '02' },
+        { id: 'doc_arif', name: 'Dr. Arif Rahman', specialty: 'Orthopedic Specialist', department: 'Orthopedics', photo: 'https://lh3.googleusercontent.com/aida/ALJJyrBeU3vUgXT-ckct14oXZS3IYpP2wYUQitUSyn0BggijjOFfxvJ_F5u__Gmw5KsAPWjG4puBI00Aqd3rRnbab5L-ww-9ze3AVZNbRJl1RTlzTwyAGjn9osCJd46MIVclzm6QvAkiaFFUR2ctIqx1CsjDm8HdFoYcqmG70IaFQNjNmg6paXPtXpdGFXi9YpebVIdaPwx-TodpY0DoKYRaVte3K8ihwWJMHULQuhmGEQGoPlUtq0a6LELkaQ6MWA', queueStatus: 'On Leave', waitingCount: 0, currentSerial: '—', nextSerial: '—' }
+      ];
+
+      // Queue Entries (Doctor-scoped serials)
+      var queueEntries = [
+        { serial: '01', patientName: 'Nadia Chowdhury', initials: 'NC', appointmentId: 'APT-2026-00124', doctorId: 'doc_sarah', doctorName: 'Dr. Sarah Ahmed', doctorPhoto: 'https://lh3.googleusercontent.com/aida/ALJJyrBupBmJIz58GoSOF6QjrmtJPCpPxgA38VovbDpVNN72CdBSAeGDOIuWxYPFNYlGOTFgw3I4bWDBhnGiERMimoXQhrE_i5AkTUVtEk7tLVpdJlHhiQmaJ01pTJXsgMz9XB9ytv50medM04IzNxA27bwV213pa2Kcrxa6wytO4Ww_aT6XRnOxU6-dIPy_ZPhMQOSfYOI1a_liJ22opzbJmfZJkkd9KxNCQysI6rFBGEBi8T5GUri7Q4vfXCb1', department: 'Cardiology', checkInTime: '08:50 AM', waitDuration: '10 min', status: 'Completed', calledAt: '09:00 AM', startedAt: '09:02 AM', completedAt: '09:19 AM' },
+        { serial: '02', patientName: 'Ayesha Rahman', initials: 'AR', appointmentId: 'APT-2026-00128', doctorId: 'doc_sarah', doctorName: 'Dr. Sarah Ahmed', doctorPhoto: 'https://lh3.googleusercontent.com/aida/ALJJyrBupBmJIz58GoSOF6QjrmtJPCpPxgA38VovbDpVNN72CdBSAeGDOIuWxYPFNYlGOTFgw3I4bWDBhnGiERMimoXQhrE_i5AkTUVtEk7tLVpdJlHhiQmaJ01pTJXsgMz9XB9ytv50medM04IzNxA27bwV213pa2Kcrxa6wytO4Ww_aT6XRnOxU6-dIPy_ZPhMQOSfYOI1a_liJ22opzbJmfZJkkd9KxNCQysI6rFBGEBi8T5GUri7Q4vfXCb1', department: 'Cardiology', checkInTime: '09:35 AM', waitDuration: '12 min', status: 'In Consultation', calledAt: '09:47 AM', startedAt: '09:48 AM', completedAt: null },
+        { serial: '03', patientName: 'Karim Uddin', initials: 'KU', appointmentId: 'APT-2026-00129', doctorId: 'doc_sarah', doctorName: 'Dr. Sarah Ahmed', doctorPhoto: 'https://lh3.googleusercontent.com/aida/ALJJyrBupBmJIz58GoSOF6QjrmtJPCpPxgA38VovbDpVNN72CdBSAeGDOIuWxYPFNYlGOTFgw3I4bWDBhnGiERMimoXQhrE_i5AkTUVtEk7tLVpdJlHhiQmaJ01pTJXsgMz9XB9ytv50medM04IzNxA27bwV213pa2Kcrxa6wytO4Ww_aT6XRnOxU6-dIPy_ZPhMQOSfYOI1a_liJ22opzbJmfZJkkd9KxNCQysI6rFBGEBi8T5GUri7Q4vfXCb1', department: 'Cardiology', checkInTime: '09:50 AM', waitDuration: '28 min', status: 'Called', calledAt: '10:18 AM', startedAt: null, completedAt: null },
+        { serial: '04', patientName: 'Farzana Yasmin', initials: 'FY', appointmentId: 'APT-2026-00130', doctorId: 'doc_sarah', doctorName: 'Dr. Sarah Ahmed', doctorPhoto: 'https://lh3.googleusercontent.com/aida/ALJJyrBupBmJIz58GoSOF6QjrmtJPCpPxgA38VovbDpVNN72CdBSAeGDOIuWxYPFNYlGOTFgw3I4bWDBhnGiERMimoXQhrE_i5AkTUVtEk7tLVpdJlHhiQmaJ01pTJXsgMz9XB9ytv50medM04IzNxA27bwV213pa2Kcrxa6wytO4Ww_aT6XRnOxU6-dIPy_ZPhMQOSfYOI1a_liJ22opzbJmfZJkkd9KxNCQysI6rFBGEBi8T5GUri7Q4vfXCb1', department: 'Cardiology', checkInTime: '10:05 AM', waitDuration: '15 min', status: 'Waiting', calledAt: null, startedAt: null, completedAt: null },
+        { serial: '01', patientName: 'Mahmudul Hasan', initials: 'MH', appointmentId: 'APT-2026-00127', doctorId: 'doc_mahmud', doctorName: 'Dr. Mahmud Hasan', doctorPhoto: 'https://lh3.googleusercontent.com/aida/ALJJyrAw8it95LAslre8HEppTnzOna5klJwU0cWgCwapFaQmVxKKKX7Loq5dB4U-cMn59TZQ0-VR42du1TJHpXE8S1JUV_aR-hnOBWq8sk-F-DyzhL32l-ZvQtWQ4aZzK6G6mx9Chdc_oaHayHGBQrltsALjiA2xJhcDvXTs6WD1fhrTDC2KJ6irxZwCLxJTny5F_8qBRbvAgq7EretioeoGWOYC8uXI1HK1lodC5y2-aHXzpWrIe0zJro83Lb2nIuU', department: 'Neurology', checkInTime: '09:40 AM', waitDuration: '5 min', status: 'Waiting', calledAt: null, startedAt: null, completedAt: null },
+        { serial: '01', patientName: 'Fatema Akter', initials: 'FA', appointmentId: 'APT-2026-00126', doctorId: 'doc_nusrat', doctorName: 'Dr. Nusrat Jahan', doctorPhoto: 'https://lh3.googleusercontent.com/aida/ALJJyrB8ysmc1l_qQKeAxkUq63xlXDr_7Xf1yvfJPYzryPxq4OISVAI_qhPQd2dLoarRJCwJyERvwS5bADzMDcPM2mnF2qoTCqHOIQS98nG0SxvmzdU0sZgiSI6uFS4rHVmOA1JgNfO0bdn3j1NUQNIlZlfqMoNqtD3slTDa4E3SP7bcl2ESIE5qN8StAqw9WqyVQq84-aW5bA3T0zAtDDmCEjIsq1f5Zn9fw1KMNf4O_D99XamozEIpw6Cu-mJGiHQ', department: 'Pediatrics', checkInTime: '09:35 AM', waitDuration: '25 min', status: 'Skipped', calledAt: '09:55 AM', startedAt: null, completedAt: null }
+      ];
+
+      // Appointments available for Step A check-in search
+      var checkInCandidates = [
+        { appointmentId: 'APT-2026-00131', patientId: 'PT-2026-0425', patientName: 'Sadia Afrin', doctorId: 'doc_sarah', doctorName: 'Dr. Sarah Ahmed', department: 'Cardiology', dateTime: '2026-12-25 • 10:40 AM', status: 'Confirmed', alreadyCheckedIn: false },
+        { appointmentId: 'APT-2026-00130', patientId: 'PT-2026-0422', patientName: 'Farzana Yasmin', doctorId: 'doc_sarah', doctorName: 'Dr. Sarah Ahmed', department: 'Cardiology', dateTime: '2026-12-25 • 10:20 AM', status: 'Checked In', alreadyCheckedIn: true, existingSerial: '04' },
+        { appointmentId: 'APT-2026-00123', patientId: 'PT-2026-0409', patientName: 'Kamrul Hasan', doctorId: 'doc_arif', doctorName: 'Dr. Arif Rahman', department: 'Orthopedics', dateTime: '2026-12-25 • 10:00 AM', status: 'Cancelled', alreadyCheckedIn: false }
+      ];
+
+      var selectedDoctorId = 'all';
+      var doctorCardsContainer = document.getElementById('doctor-queue-cards');
+      var filterDept = document.getElementById('filter-dept');
+      var filterDoctor = document.getElementById('filter-doctor');
+      var filterStatus = document.getElementById('filter-status');
+      var searchInput = document.getElementById('queue-search');
+      var tbody = document.getElementById('queue-tbody');
+      var mobileList = document.getElementById('queue-mobile-list');
+      var emptyState = document.getElementById('queue-empty-state');
+      var resultsSummary = document.getElementById('queue-results-summary');
+      var contextLabel = document.getElementById('queue-context-label');
+
+      function renderDoctorCards() {
+        doctorCardsContainer.innerHTML = '';
+        doctorQueues.forEach(function (d) {
+          var isSelected = selectedDoctorId === d.id;
+          var card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'text-left rounded-md border p-gutter-md shadow-sm flex flex-col gap-gutter-sm transition-colors duration-state-change ' +
+            (isSelected ? 'border-medical-teal bg-medical-teal-tint/40 ring-2 ring-medical-teal/20' : 'border-border bg-surface hover:bg-background/60');
+
+          var stBadge = d.queueStatus === 'Active'
+            ? 'bg-success-container text-on-success-container'
+            : 'bg-warning-container text-on-warning-container';
+
+          card.innerHTML =
+            '<div class="flex items-center gap-gutter-sm">' +
+              '<img src="' + d.photo + '" alt="' + d.name + '" class="h-11 w-11 rounded-full object-cover border border-border shrink-0">' +
+              '<div class="flex flex-col min-w-0">' +
+                '<span class="font-label text-label-md text-main-text truncate">' + d.name + '</span>' +
+                '<span class="font-body text-label-sm text-secondary-text truncate">' + d.specialty + ' • ' + d.department + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex items-center justify-between border-t border-border pt-2 font-body text-label-sm">' +
+              '<span class="inline-flex items-center rounded-full px-2 py-0.5 font-label ' + stBadge + '">' + d.queueStatus + '</span>' +
+              '<span class="font-label text-primary-navy tabular-nums">' + d.waitingCount + ' waiting</span>' +
+            '</div>' +
+            '<div class="flex items-center justify-between font-body text-label-sm text-secondary-text tabular-nums">' +
+              '<span>Current: <strong class="text-main-text">' + d.currentSerial + '</strong></span>' +
+              '<span>Next: <strong class="text-main-text">' + d.nextSerial + '</strong></span>' +
+            '</div>';
+
+          card.addEventListener('click', function () {
+            selectedDoctorId = (selectedDoctorId === d.id) ? 'all' : d.id;
+            filterDoctor.value = selectedDoctorId;
+            renderDoctorCards();
+            renderQueue();
+          });
+          doctorCardsContainer.appendChild(card);
+        });
+      }
+
+      function populateDoctorDropdown() {
+        var dept = filterDept.value;
+        filterDoctor.innerHTML = '<option value="all">All Doctors</option>';
+        doctorQueues.forEach(function (d) {
+          if (dept === 'all' || d.department === dept) {
+            var opt = document.createElement('option');
+            opt.value = d.id;
+            opt.textContent = d.name;
+            filterDoctor.appendChild(opt);
+          }
+        });
+        if (filterDoctor.querySelector('option[value="' + selectedDoctorId + '"]')) {
+          filterDoctor.value = selectedDoctorId;
+        }
+      }
+
+      function getQueueBadgeClass(st) {
+        switch (st) {
+          case 'Waiting': return 'bg-warning-container text-on-warning-container';
+          case 'Called': return 'bg-primary-tint text-primary-navy';
+          case 'In Consultation': return 'bg-medical-teal-dark text-white';
+          case 'Completed': return 'bg-success-container text-on-success-container';
+          case 'Skipped': return 'bg-background border border-border text-main-text';
+          case 'No Show': return 'bg-error-container text-error';
+          default: return 'bg-background border border-border text-main-text';
+        }
+      }
+
+      function getReceptionistActions(status) {
+        if (status === 'Waiting') return [{ action: 'noshow', label: 'Mark No Show' }];
+        if (status === 'Skipped') return [{ action: 'requeue', label: 'Requeue Skipped Patient' }];
+        return [];
+      }
+
+      function renderQueue() {
+        var q = searchInput.value.trim().toLowerCase();
+        var dept = filterDept.value;
+        var doc = filterDoctor.value;
+        var st = filterStatus.value;
+
+        var docLabel = 'All Active Doctors';
+        if (doc !== 'all') {
+          var foundDoc = doctorQueues.find(function (x) { return x.id === doc; });
+          if (foundDoc) docLabel = foundDoc.name + ' (' + foundDoc.department + ')';
+        }
+        contextLabel.textContent = docLabel + ' • ' + document.getElementById('header-date-picker').value + ' (Asia/Dhaka)';
+
+        var filtered = queueEntries.filter(function (item) {
+          var matchQ = !q || item.patientName.toLowerCase().indexOf(q) !== -1 || item.appointmentId.toLowerCase().indexOf(q) !== -1;
+          var matchDept = dept === 'all' || item.department === dept;
+          var matchDoc = doc === 'all' || item.doctorId === doc;
+          var matchSt = st === 'all' || item.status === st;
+          return matchQ && matchDept && matchDoc && matchSt;
+        });
+
+        tbody.innerHTML = '';
+        mobileList.innerHTML = '';
+
+        if (filtered.length === 0) {
+          emptyState.hidden = false;
+          resultsSummary.textContent = 'Showing 0 of ' + queueEntries.length + ' queue entries';
+          return;
+        }
+        emptyState.hidden = true;
+        resultsSummary.textContent = 'Showing 1 to ' + filtered.length + ' of ' + filtered.length + ' queue entries';
+
+        filtered.forEach(function (item) {
+          var badge = getQueueBadgeClass(item.status);
+          var actions = getReceptionistActions(item.status);
+          var menuHtml = '<button type="button" data-q-action="details" data-q-apt="' + item.appointmentId + '" class="flex w-full items-center px-3 py-2 font-body text-body-sm text-main-text hover:bg-background">View Queue Details</button>';
+          actions.forEach(function (act) {
+            menuHtml += '<button type="button" data-q-action="' + act.action + '" data-q-apt="' + item.appointmentId + '" class="flex w-full items-center px-3 py-2 font-body text-body-sm text-medical-teal-dark hover:bg-medical-teal-tint">' + act.label + '</button>';
+          });
+
+          var tr = document.createElement('tr');
+          tr.className = 'hover:bg-background/60 transition-colors duration-state-change cursor-pointer';
+          tr.setAttribute('data-q-row', item.appointmentId);
+          tr.innerHTML =
+            '<td class="px-3 py-3"><span class="inline-flex h-8 w-8 items-center justify-center rounded bg-primary-tint font-headline text-title-md text-primary-navy tabular-nums">' + item.serial + '</span></td>' +
+            '<td class="px-2.5 py-3"><div class="flex items-center gap-2"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-background border border-border font-label text-label-sm text-main-text">' + item.initials + '</span><span class="font-label text-label-md text-main-text whitespace-nowrap">' + item.patientName + '</span></div></td>' +
+            '<td class="px-2.5 py-3 font-label text-label-sm text-primary-navy tabular-nums whitespace-nowrap">' + item.appointmentId + '</td>' +
+            '<td class="px-2.5 py-3"><div class="flex items-center gap-2"><img src="' + item.doctorPhoto + '" alt="' + item.doctorName + '" class="h-7 w-7 rounded-full object-cover border border-border shrink-0"><span class="font-body text-body-sm text-main-text whitespace-nowrap">' + item.doctorName + '</span></div></td>' +
+            '<td class="px-2.5 py-3 font-body text-body-sm text-main-text tabular-nums whitespace-nowrap">' + item.checkInTime + '</td>' +
+            '<td class="px-2.5 py-3 font-label text-label-sm text-secondary-text tabular-nums whitespace-nowrap">' + item.waitDuration + '</td>' +
+            '<td class="px-2.5 py-3"><span class="inline-flex items-center rounded-full px-2.5 py-1 font-label text-label-sm whitespace-nowrap ' + badge + '">' + item.status + '</span></td>' +
+            '<td class="px-3 py-3 text-right relative"><button type="button" data-q-menu="' + item.appointmentId + '" aria-label="Actions for serial ' + item.serial + '" class="inline-flex items-center justify-center rounded p-1.5 text-secondary-text hover:bg-background hover:text-main-text"><span class="material-symbols-outlined text-title-md">more_vert</span></button><div data-q-menu-box="' + item.appointmentId + '" hidden class="queue-action-menu absolute right-5 top-11 z-20 w-48 rounded-md border border-border bg-surface py-1 shadow-lg text-left">' + menuHtml + '</div></td>';
+          tbody.appendChild(tr);
+
+          var card = document.createElement('div');
+          card.className = 'p-gutter-md flex flex-col gap-2';
+          card.innerHTML =
+            '<div class="flex items-center justify-between"><div class="flex items-center gap-2"><span class="inline-flex h-7 w-7 items-center justify-center rounded bg-primary-tint font-headline text-label-lg text-primary-navy tabular-nums">' + item.serial + '</span><span class="font-label text-label-md text-main-text">' + item.patientName + '</span></div><span class="inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-label-sm ' + badge + '">' + item.status + '</span></div>' +
+            '<div class="flex items-center justify-between font-body text-label-sm text-secondary-text"><span>' + item.appointmentId + ' • ' + item.doctorName + '</span><span class="tabular-nums">' + item.waitDuration + ' wait</span></div>' +
+            '<div class="flex flex-wrap gap-2 pt-1"><button type="button" data-q-action="details" data-q-apt="' + item.appointmentId + '" class="rounded border border-border px-2.5 py-1 font-label text-label-sm text-main-text">View Details</button>' +
+            (actions[0] ? '<button type="button" data-q-action="' + actions[0].action + '" data-q-apt="' + item.appointmentId + '" class="rounded border border-medical-teal/40 bg-medical-teal-tint px-2.5 py-1 font-label text-label-sm text-medical-teal-dark">' + actions[0].label + '</button>' : '') +
+            '</div>';
+          mobileList.appendChild(card);
+        });
+      }
+
+      // Queue Details Drawer
+      var detailsBackdrop = document.getElementById('queue-details-backdrop');
+      var detailsBody = document.getElementById('queue-details-body');
+      document.getElementById('close-queue-details').addEventListener('click', function () { detailsBackdrop.hidden = true; });
+
+      function openQueueDetails(aptId) {
+        var item = queueEntries.find(function (x) { return x.appointmentId === aptId; });
+        if (!item) return;
+        detailsBody.innerHTML =
+          '<div class="flex items-center justify-between rounded border border-border bg-background p-4"><div class="flex flex-col"><span class="font-label text-label-sm text-secondary-text">Daily Serial Number</span><span class="font-headline text-headline-lg text-primary-navy tabular-nums">' + item.serial + '</span></div><span class="inline-flex items-center rounded-full px-3 py-1 font-label text-label-sm ' + getQueueBadgeClass(item.status) + '">' + item.status + '</span></div>' +
+          '<div class="grid grid-cols-2 gap-3 font-body text-body-sm"><div><span class="text-secondary-text block">Patient</span><span class="font-label text-main-text">' + item.patientName + '</span></div><div><span class="text-secondary-text block">Appointment Ref</span><span class="font-label text-main-text tabular-nums">' + item.appointmentId + '</span></div><div><span class="text-secondary-text block">Doctor</span><span class="font-label text-main-text">' + item.doctorName + '</span></div><div><span class="text-secondary-text block">Department</span><span class="font-label text-main-text">' + item.department + '</span></div><div><span class="text-secondary-text block">Check-in Time</span><span class="font-label text-main-text tabular-nums">' + item.checkInTime + '</span></div><div><span class="text-secondary-text block">Waiting Duration</span><span class="font-label text-main-text tabular-nums">' + item.waitDuration + '</span></div></div>' +
+          '<div class="border-t border-border pt-3 flex flex-col gap-2"><span class="font-headline text-title-md text-primary-navy">Recorded Queue Timestamps</span><ul class="flex flex-col gap-1.5 font-body text-body-sm"><li>Checked in: <strong class="tabular-nums">' + item.checkInTime + '</strong></li>' +
+          (item.calledAt ? '<li>Called: <strong class="tabular-nums">' + item.calledAt + '</strong></li>' : '') +
+          (item.startedAt ? '<li>Consultation started: <strong class="tabular-nums">' + item.startedAt + '</strong></li>' : '') +
+          (item.completedAt ? '<li>Completed: <strong class="tabular-nums">' + item.completedAt + '</strong></li>' : '') +
+          '</ul></div>';
+        detailsBackdrop.hidden = false;
+      }
+
+      // Check-in Drawer Workflow
+      var checkinBackdrop = document.getElementById('checkin-drawer-backdrop');
+      var checkinSearch = document.getElementById('checkin-search');
+      var checkinResults = document.getElementById('checkin-results');
+      var verifyPanel = document.getElementById('checkin-verify-panel');
+      var verifyCard = document.getElementById('checkin-verify-card');
+      var eligMsg = document.getElementById('checkin-eligibility-msg');
+      var successPanel = document.getElementById('checkin-success-panel');
+      var confirmCheckinBtn = document.getElementById('confirm-checkin-btn');
+      var selectedCandidate = null;
+
+      function renderCheckInSearch() {
+        var q = checkinSearch.value.trim().toLowerCase();
+        checkinResults.innerHTML = '';
+        var matches = checkInCandidates.filter(function (c) {
+          return !q || c.appointmentId.toLowerCase().indexOf(q) !== -1 || c.patientName.toLowerCase().indexOf(q) !== -1 || c.patientId.toLowerCase().indexOf(q) !== -1;
+        });
+        if (matches.length === 0) {
+          checkinResults.innerHTML = '<p class="font-body text-body-sm text-secondary-text">No matching appointments found.</p>';
+          return;
+        }
+        matches.forEach(function (c) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'text-left rounded border border-border bg-surface p-3 hover:bg-background flex items-center justify-between gap-2';
+          btn.innerHTML = '<div><div class="font-label text-label-md text-main-text">' + c.patientName + ' <span class="text-secondary-text font-body">(' + c.appointmentId + ')</span></div><div class="font-body text-label-sm text-secondary-text">' + c.doctorName + ' • ' + c.dateTime + '</div></div><span class="font-label text-label-sm text-primary-navy">' + c.status + '</span>';
+          btn.addEventListener('click', function () {
+            selectedCandidate = c;
+            verifyPanel.hidden = false;
+            successPanel.hidden = true;
+            verifyCard.innerHTML =
+              '<div class="flex justify-between"><span class="text-secondary-text">Patient:</span><span class="font-label text-main-text">' + c.patientName + ' (' + c.patientId + ')</span></div>' +
+              '<div class="flex justify-between"><span class="text-secondary-text">Doctor:</span><span class="font-label text-main-text">' + c.doctorName + ' (' + c.department + ')</span></div>' +
+              '<div class="flex justify-between"><span class="text-secondary-text">Schedule:</span><span class="font-label text-main-text tabular-nums">' + c.dateTime + '</span></div>' +
+              '<div class="flex justify-between"><span class="text-secondary-text">Status:</span><span class="font-label text-main-text">' + c.status + '</span></div>';
+
+            if (c.alreadyCheckedIn) {
+              eligMsg.textContent = 'Already checked in. Existing queue entry Serial #' + c.existingSerial + ' is active (duplicate check-in prevented).';
+              eligMsg.hidden = false;
+              confirmCheckinBtn.disabled = true;
+            } else if (c.status !== 'Confirmed') {
+              eligMsg.textContent = 'Appointment status "' + c.status + '" is not eligible for check-in.';
+              eligMsg.hidden = false;
+              confirmCheckinBtn.disabled = true;
+            } else {
+              eligMsg.hidden = true;
+              confirmCheckinBtn.disabled = false;
+            }
+          });
+          checkinResults.appendChild(btn);
+        });
+      }
+
+      document.getElementById('open-checkin-btn').addEventListener('click', function () {
+        selectedCandidate = null;
+        verifyPanel.hidden = true;
+        successPanel.hidden = true;
+        confirmCheckinBtn.disabled = true;
+        checkinSearch.value = '';
+        renderCheckInSearch();
+        checkinBackdrop.hidden = false;
+      });
+      document.getElementById('close-checkin-drawer').addEventListener('click', function () { checkinBackdrop.hidden = true; });
+      document.getElementById('cancel-checkin-btn').addEventListener('click', function () { checkinBackdrop.hidden = true; });
+      checkinSearch.addEventListener('input', renderCheckInSearch);
+
+      confirmCheckinBtn.addEventListener('click', function () {
+        if (!selectedCandidate || selectedCandidate.status !== 'Confirmed') return;
+        confirmCheckinBtn.disabled = true;
+        var assignedSerial = '05';
+        selectedCandidate.status = 'Checked In';
+        selectedCandidate.alreadyCheckedIn = true;
+        selectedCandidate.existingSerial = assignedSerial;
+
+        queueEntries.push({
+          serial: assignedSerial,
+          patientName: selectedCandidate.patientName,
+          initials: selectedCandidate.patientName.split(' ').map(function (w) { return w[0]; }).join('').slice(0, 2),
+          appointmentId: selectedCandidate.appointmentId,
+          doctorId: selectedCandidate.doctorId,
+          doctorName: selectedCandidate.doctorName,
+          doctorPhoto: 'https://lh3.googleusercontent.com/aida/ALJJyrBupBmJIz58GoSOF6QjrmtJPCpPxgA38VovbDpVNN72CdBSAeGDOIuWxYPFNYlGOTFgw3I4bWDBhnGiERMimoXQhrE_i5AkTUVtEk7tLVpdJlHhiQmaJ01pTJXsgMz9XB9ytv50medM04IzNxA27bwV213pa2Kcrxa6wytO4Ww_aT6XRnOxU6-dIPy_ZPhMQOSfYOI1a_liJ22opzbJmfZJkkd9KxNCQysI6rFBGEBi8T5GUri7Q4vfXCb1',
+          department: selectedCandidate.department,
+          checkInTime: '01:27 PM',
+          waitDuration: '0 min',
+          status: 'Waiting',
+          calledAt: null,
+          startedAt: null,
+          completedAt: null
+        });
+
+        document.getElementById('checkin-assigned-serial').textContent = assignedSerial;
+        document.getElementById('checkin-success-detail').textContent = selectedCandidate.patientName + ' (' + selectedCandidate.appointmentId + ') checked in for ' + selectedCandidate.doctorName + '.';
+        successPanel.hidden = false;
+        renderQueue();
+        showToast(selectedCandidate.patientName + ' checked in — Serial ' + assignedSerial + ' assigned.');
+      });
+
+      // Delegated table & menu events
+      document.addEventListener('click', function (e) {
+        var trigger = e.target.closest('[data-q-menu]');
+        if (trigger) {
+          e.stopPropagation();
+          var id = trigger.getAttribute('data-q-menu');
+          var box = document.querySelector('[data-q-menu-box="' + id + '"]');
+          var wasHidden = box.hidden;
+          document.querySelectorAll('.queue-action-menu').forEach(function (m) { m.hidden = true; });
+          box.hidden = !wasHidden;
+          return;
+        }
+        var actBtn = e.target.closest('[data-q-action]');
+        if (actBtn) {
+          e.stopPropagation();
+          document.querySelectorAll('.queue-action-menu').forEach(function (m) { m.hidden = true; });
+          var act = actBtn.getAttribute('data-q-action');
+          var aptId = actBtn.getAttribute('data-q-apt');
+          if (act === 'details') openQueueDetails(aptId);
+          else if (act === 'noshow') {
+            var entry = queueEntries.find(function (x) { return x.appointmentId === aptId; });
+            if (entry) { entry.status = 'No Show'; renderQueue(); showToast(entry.patientName + ' marked as No Show.'); }
+          } else if (act === 'requeue') {
+            var rEntry = queueEntries.find(function (x) { return x.appointmentId === aptId; });
+            if (rEntry) { rEntry.status = 'Waiting'; renderQueue(); showToast(rEntry.patientName + ' requeued to Waiting.'); }
+          }
+          return;
+        }
+        var row = e.target.closest('[data-q-row]');
+        if (row) openQueueDetails(row.getAttribute('data-q-row'));
+      });
+
+      // Filters
+      document.getElementById('show-all-doctors-btn').addEventListener('click', function () {
+        selectedDoctorId = 'all';
+        filterDoctor.value = 'all';
+        renderDoctorCards();
+        renderQueue();
+      });
+      [searchInput, filterDept, filterDoctor, filterStatus].forEach(function (el) {
+        el.addEventListener('input', renderQueue);
+        el.addEventListener('change', function () {
+          if (el === filterDept) populateDoctorDropdown();
+          if (el === filterDoctor) selectedDoctorId = filterDoctor.value;
+          renderDoctorCards();
+          renderQueue();
+        });
+      });
+      function resetFilters() {
+        searchInput.value = '';
+        filterDept.value = 'all';
+        selectedDoctorId = 'all';
+        populateDoctorDropdown();
+        filterDoctor.value = 'all';
+        filterStatus.value = 'all';
+        renderDoctorCards();
+        renderQueue();
+      }
+      document.getElementById('clear-filters-btn').addEventListener('click', resetFilters);
+      document.getElementById('empty-clear-btn').addEventListener('click', resetFilters);
+
+      populateDoctorDropdown();
+      renderDoctorCards();
+      renderQueue();
+    })();
+  </script>
+
+
+</body></html>

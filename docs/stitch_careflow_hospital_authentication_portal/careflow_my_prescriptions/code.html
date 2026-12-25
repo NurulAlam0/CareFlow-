@@ -1,0 +1,927 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Prescriptions — CareFlow Hospital Appointment Management</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-navy': '#173B57',
+        'on-primary-navy': '#FFFFFF',
+        'primary-hover': '#0C334E',
+        'primary-tint': '#E8F2FF',
+        'medical-teal': '#159A91',
+        'medical-teal-dark': '#006A64',
+        'medical-teal-tint': '#F2FFFC',
+        'background': '#F7F9FB',
+        'white': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#263746',
+        'main-text': '#263746',
+        'secondary-text': '#64707D',
+        'border': '#E7ECF0',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+        'success': '#006A64',
+        'on-success': '#FFFFFF',
+        'success-container': '#F2FFFC',
+        'on-success-container': '#003733',
+        'warning': '#795826',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEEDB',
+        'on-warning-container': '#442B00',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #rx-document-preview, #rx-document-preview * {
+        visibility: visible;
+      }
+      #rx-document-preview {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        border: none !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-background text-main-text font-body antialiased">
+
+  <div class="flex min-h-[1024px] w-full bg-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" hidden class="fixed inset-0 z-30 bg-primary-navy/40 lg:hidden" aria-hidden="true"></div>
+
+    <!-- LEFT SIDEBAR (Patient Portal Shell from Screens 09–12) -->
+    <aside id="sidebar" aria-label="Patient Portal Navigation" class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border bg-surface transition-transform duration-surface-enter ease-surface-enter -translate-x-full lg:static lg:translate-x-0 lg:shrink-0 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-md">
+        <a href="PatientDashboard.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal rounded min-w-0">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-primary-navy text-white" aria-hidden="true">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10.5 4.5H13.5V10.5H19.5V13.5H13.5V19.5H10.5V13.5H4.5V10.5H10.5V4.5Z" fill="#159A91"></path>
+              <path d="M12 2.5C6.753 2.5 2.5 6.753 2.5 12C2.5 17.247 6.753 21.5 12 21.5C17.247 21.5 21.5 17.247 21.5 12" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy leading-tight truncate">CareFlow</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text truncate">Patient Portal</span>
+          </div>
+        </a>
+        <button id="close-mobile-sidebar" type="button" aria-label="Close navigation menu" class="inline-flex shrink-0 items-center justify-center rounded p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text lg:hidden">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto px-gutter-md py-gutter-lg flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="sidebar-label px-gutter-sm font-label text-label-sm text-secondary-text tracking-wider uppercase">Patient Portal</span>
+          <a href="PatientDashboard.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Dashboard</span>
+          </a>
+          <a href="BookAppointment.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">add_circle</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Book Appointment</span>
+          </a>
+          <a href="MyAppointments.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">event_note</span>
+            <span class="sidebar-label" data-design-text-token="label-md">My Appointments</span>
+          </a>
+          <a href="MyQueueStatus.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">queue</span>
+            <span class="sidebar-label" data-design-text-token="label-md">My Queue Status</span>
+          </a>
+          <a href="MyPrescriptions.html" aria-current="page" class="relative flex items-center gap-gutter-sm rounded bg-medical-teal-tint px-gutter-sm py-2.5 font-label text-label-md text-medical-teal-dark">
+            <span class="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-medical-teal" aria-hidden="true"></span>
+            <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">prescriptions</span>
+            <span class="sidebar-label" data-design-text-token="label-md">My Prescriptions</span>
+          </a>
+          <a href="PatientDashboard.html#my-bills" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">receipt_long</span>
+            <span class="sidebar-label" data-design-text-token="label-md">My Bills &amp; Payments</span>
+          </a>
+        </div>
+
+        <div class="mt-auto flex flex-col gap-gutter-xs border-t border-border pt-gutter-md">
+          <a href="#my-profile" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">account_circle</span>
+            <span class="sidebar-label" data-design-text-token="label-md">My Profile</span>
+          </a>
+          <a href="#notifications" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">notifications</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Notifications</span>
+          </a>
+          <a href="#support" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">help</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Help &amp; Support</span>
+          </a>
+          <a href="../login/CareFlowLogin.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-error transition-colors duration-state-change hover:bg-error-container">
+            <span class="material-symbols-outlined text-title-md text-error" aria-hidden="true">logout</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Logout</span>
+          </a>
+        </div>
+      </nav>
+
+      <div class="border-t border-border p-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-tint font-label text-label-md text-primary-navy border border-border">NC</div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-main-text truncate">Nadia Chowdhury</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text truncate">PAT-2026-0418</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE COLUMN -->
+    <div class="flex flex-1 flex-col min-w-0">
+
+      <!-- TOP NAVIGATION BAR -->
+      <header class="sticky top-0 z-20 flex items-center justify-between gap-gutter-md border-b border-border bg-surface px-gutter-lg py-3">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <button id="open-mobile-sidebar" type="button" aria-label="Open navigation menu" class="inline-flex items-center justify-center rounded border border-border p-gutter-xs text-main-text hover:bg-background lg:hidden">
+            <span class="material-symbols-outlined text-title-md">menu</span>
+          </button>
+
+          <button id="collapse-sidebar-btn" type="button" aria-label="Toggle sidebar width" class="hidden lg:inline-flex items-center justify-center rounded border border-border p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text">
+            <span class="material-symbols-outlined text-title-md">dock_to_right</span>
+          </button>
+
+          <div class="flex flex-col min-w-0">
+            <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 font-label text-label-sm text-secondary-text">
+              <a href="PatientDashboard.html" class="hover:text-primary-navy">Patient Portal</a>
+              <span aria-hidden="true">/</span>
+              <span class="text-primary-navy">My Prescriptions</span>
+            </nav>
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-main-text truncate">My Prescriptions</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <div class="hidden md:flex items-center gap-1.5 rounded border border-border bg-background px-3 py-1.5 font-label text-label-sm text-main-text">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">schedule</span>
+            <span data-design-text-token="label-sm">Asia/Dhaka</span>
+          </div>
+
+          <div class="relative">
+            <button id="notif-btn" type="button" aria-label="Notifications" aria-expanded="false" class="relative inline-flex items-center justify-center rounded border border-border bg-surface p-2 text-secondary-text hover:bg-background hover:text-main-text">
+              <span class="material-symbols-outlined text-title-md">notifications</span>
+              <span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-medical-teal" aria-hidden="true"></span>
+            </button>
+            <div id="notif-dropdown" hidden class="absolute right-0 mt-2 w-72 rounded-md border border-border bg-surface p-gutter-md shadow-lg z-30">
+              <span class="font-headline text-label-lg text-main-text block border-b border-border pb-2 mb-2">Notifications</span>
+              <p class="font-body text-body-sm text-secondary-text">Prescription RX-2026-00098 finalized by Dr. Sarah Ahmed.</p>
+            </div>
+          </div>
+
+          <div class="relative">
+            <button id="profile-menu-btn" type="button" aria-expanded="false" class="flex items-center gap-gutter-sm rounded border border-border bg-surface px-2 py-1.5 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal">
+              <div class="flex h-7 w-7 items-center justify-center rounded-full bg-primary-tint font-label text-label-sm text-primary-navy">NC</div>
+              <div class="hidden sm:flex flex-col text-left">
+                <span class="font-label text-label-sm text-main-text leading-tight">Nadia Chowdhury</span>
+                <span class="font-body text-label-sm text-secondary-text leading-tight">PAT-2026-0418</span>
+              </div>
+              <span class="material-symbols-outlined text-title-md text-secondary-text">expand_more</span>
+            </button>
+            <div id="profile-dropdown" hidden class="absolute right-0 mt-2 w-48 rounded-md border border-border bg-surface py-1 shadow-lg z-30">
+              <a href="PatientDashboard.html" class="flex items-center gap-2 px-3 py-2 font-body text-body-sm text-main-text hover:bg-background">
+                <span class="material-symbols-outlined text-title-md text-secondary-text">dashboard</span>
+                <span>Dashboard</span>
+              </a>
+              <a href="../login/CareFlowLogin.html" class="flex items-center gap-2 px-3 py-2 font-body text-body-sm text-error hover:bg-error-container">
+                <span class="material-symbols-outlined text-title-md text-error">logout</span>
+                <span>Logout</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN CONTENT AREA -->
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-[1440px] w-full mx-auto">
+
+        <!-- Live Feedback Toast -->
+        <div id="action-toast" hidden role="status" aria-live="polite" class="flex items-center justify-between gap-gutter-md rounded-md border border-medical-teal bg-medical-teal-tint px-gutter-md py-3">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-title-md text-medical-teal-dark" aria-hidden="true">check_circle</span>
+            <span id="toast-message" data-design-text-token="body-sm" class="font-body text-body-sm text-main-text"></span>
+          </div>
+          <button id="close-toast" type="button" aria-label="Dismiss notification" class="text-secondary-text hover:text-main-text">
+            <span class="material-symbols-outlined text-title-md">close</span>
+          </button>
+        </div>
+
+        <!-- SECTION 3: Page Header -->
+        <section class="flex flex-col md:flex-row md:items-center md:justify-between gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text">My Prescriptions</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-secondary-text text-pretty">
+              View and download prescriptions finalized by your doctors after your consultations.
+            </p>
+          </div>
+          <div class="inline-flex items-center gap-2 rounded-md border border-border bg-surface px-gutter-md py-2 text-secondary-text shrink-0">
+            <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">lock</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-main-text">Your medical documents are private and secure.</span>
+          </div>
+        </section>
+
+        <!-- SECTION 4: Prescription Overview Cards -->
+        <section aria-label="Prescription overview" class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md items-stretch">
+          <article class="flex items-center justify-between gap-gutter-sm rounded-md border border-border bg-surface p-gutter-md shadow-sm h-full">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text">Total Finalized Prescriptions</span>
+              <span id="kpi-total-rx" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text tabular-nums">4</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text">Signed by your doctors</span>
+            </div>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary-tint text-primary-navy">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">prescriptions</span>
+            </div>
+          </article>
+
+          <article class="flex items-center justify-between gap-gutter-sm rounded-md border border-border bg-surface p-gutter-md shadow-sm h-full">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text">Recent Prescription</span>
+              <span id="kpi-recent-rx" data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text tabular-nums">18 Dec 2026</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text tabular-nums">RX-2026-00098 • Cardiology</span>
+            </div>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-medical-teal-tint text-medical-teal-dark">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">clinical_notes</span>
+            </div>
+          </article>
+
+          <article class="flex items-center justify-between gap-gutter-sm rounded-md border border-border bg-surface p-gutter-md shadow-sm h-full">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text">Available Downloads</span>
+              <span id="kpi-downloads-rx" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text tabular-nums">4</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text">Ready as secure PDF</span>
+            </div>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-success-container text-on-success-container">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">picture_as_pdf</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- SECTION 5 & 6: Search/Filter Toolbar + Prescription List -->
+        <section aria-label="Finalized prescriptions" class="rounded-md border border-border bg-surface shadow-sm flex flex-col">
+
+          <!-- Search & Filter Toolbar -->
+          <div class="flex flex-col gap-gutter-sm border-b border-border p-gutter-lg">
+            <div class="flex flex-col lg:flex-row gap-gutter-sm">
+              <div class="relative flex-1">
+                <label class="sr-only" for="rx-search">Search by prescription reference or doctor name</label>
+                <span class="material-symbols-outlined text-title-md text-secondary-text absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+                <input id="rx-search" type="search" placeholder="Search by prescription reference or doctor name..." class="w-full rounded border border-border bg-surface pl-10 pr-3 py-2 font-body text-body-sm text-main-text placeholder:text-secondary-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+              </div>
+              <div class="flex flex-wrap items-center gap-gutter-xs">
+                <select id="filter-doctor" aria-label="Doctor" class="rounded border border-border bg-surface pl-3 pr-7 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                  <option value="all">All Doctors</option>
+                  <option value="Dr. Sarah Ahmed">Dr. Sarah Ahmed</option>
+                  <option value="Dr. Mahmud Hasan">Dr. Mahmud Hasan</option>
+                  <option value="Dr. Nusrat Jahan">Dr. Nusrat Jahan</option>
+                </select>
+                <select id="filter-dept" aria-label="Department" class="rounded border border-border bg-surface pl-3 pr-7 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                  <option value="all">All Departments</option>
+                  <option value="Cardiology">Cardiology</option>
+                  <option value="Neurology">Neurology</option>
+                  <option value="Pediatrics">Pediatrics</option>
+                </select>
+                <select id="filter-date" aria-label="Prescription Date" class="rounded border border-border bg-surface pl-3 pr-7 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                  <option value="all">All Dates</option>
+                  <option value="30d">Last 30 Days</option>
+                  <option value="90d">Last 90 Days</option>
+                </select>
+                <select id="sort-order" aria-label="Sort prescriptions" class="rounded border border-border bg-surface pl-3 pr-7 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                  <option value="newest">Newest First</option>
+                  <option value="oldest">Oldest First</option>
+                </select>
+                <button id="clear-filters-btn" type="button" class="rounded border border-border bg-background px-3 py-2 font-label text-label-sm text-main-text hover:bg-surface">Clear Filters</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Desktop & Tablet Table -->
+          <div class="hidden md:block w-full overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-border bg-background">
+                  <th scope="col" class="px-2.5 py-2.5 font-label text-label-sm text-secondary-text uppercase tracking-wider">Prescription Ref</th>
+                  <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-secondary-text uppercase tracking-wider">Doctor</th>
+                  <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-secondary-text uppercase tracking-wider">Department</th>
+                  <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-secondary-text uppercase tracking-wider">Appointment</th>
+                  <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-secondary-text uppercase tracking-wider">Date</th>
+                  <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-secondary-text uppercase tracking-wider">Version</th>
+                  <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-secondary-text uppercase tracking-wider">Status</th>
+                  <th scope="col" class="px-2.5 py-2.5 font-label text-label-sm text-secondary-text uppercase tracking-wider text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="rx-tbody" class="divide-y divide-border font-body text-body-sm">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Mobile Card List (390px) -->
+          <div id="rx-mobile-list" class="md:hidden divide-y divide-border">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Empty State -->
+          <div id="rx-empty-state" hidden class="flex flex-col items-center justify-center gap-gutter-sm py-section px-gutter-lg text-center">
+            <span class="material-symbols-outlined text-headline-lg text-secondary-text" aria-hidden="true">prescriptions</span>
+            <p class="font-body text-body-md text-main-text">No finalized prescriptions found matching your criteria.</p>
+            <button id="empty-clear-btn" type="button" class="font-label text-label-md text-medical-teal-dark hover:underline">Clear Filters</button>
+          </div>
+
+          <!-- Pagination Footer -->
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md border-t border-border px-gutter-lg py-3">
+            <div class="flex items-center gap-3">
+              <span id="rx-results-summary" data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text tabular-nums">Showing 1 to 4 of 4 prescriptions</span>
+              <select aria-label="Rows per page" class="rounded border border-border bg-surface px-2 py-1 font-label text-label-sm text-main-text">
+                <option value="10">10 / page</option>
+                <option value="20">20 / page</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" disabled class="rounded border border-border px-2.5 py-1 font-label text-label-sm text-secondary-text disabled:opacity-50">Previous</button>
+              <button type="button" aria-current="page" class="rounded bg-primary-navy px-2.5 py-1 font-label text-label-sm text-white">1</button>
+              <button type="button" disabled class="rounded border border-border px-2.5 py-1 font-label text-label-sm text-secondary-text disabled:opacity-50">Next</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 12: Recent Prescription Updates -->
+        <section aria-label="Recent Prescription Updates" class="rounded-md border border-border bg-surface p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Recent Prescription Updates</h2>
+            <a href="#notifications" class="font-label text-label-sm text-medical-teal-dark hover:underline">View Notifications</a>
+          </div>
+          <ul class="grid grid-cols-1 md:grid-cols-3 gap-gutter-sm">
+            <li class="rounded border border-border bg-background p-3 flex items-start gap-2.5">
+              <span class="material-symbols-outlined text-title-md text-medical-teal shrink-0 mt-0.5" aria-hidden="true">verified</span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-label text-label-sm text-main-text">Prescription RX-2026-00098 has been finalized.</span>
+                <span class="font-body text-label-sm text-secondary-text tabular-nums">18 Dec 2026, 11:32 AM • Dr. Sarah Ahmed</span>
+              </div>
+            </li>
+            <li class="rounded border border-border bg-background p-3 flex items-start gap-2.5">
+              <span class="material-symbols-outlined text-title-md text-primary-navy shrink-0 mt-0.5" aria-hidden="true">picture_as_pdf</span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-label text-label-sm text-main-text">Your prescription document is now available.</span>
+                <span class="font-body text-label-sm text-secondary-text tabular-nums">04 Dec 2026, 03:30 PM • RX-2026-00072</span>
+              </div>
+            </li>
+            <li class="rounded border border-border bg-background p-3 flex items-start gap-2.5">
+              <span class="material-symbols-outlined text-title-md text-medical-teal shrink-0 mt-0.5" aria-hidden="true">history</span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-label text-label-sm text-main-text">Updated prescription version v2 is available.</span>
+                <span class="font-body text-label-sm text-secondary-text tabular-nums">04 Dec 2026, 03:30 PM • RX-2026-00072</span>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- SECTION 7, 8, 9 & 10: PRESCRIPTION DETAILS & DOCUMENT PREVIEW DRAWER -->
+  <div id="rx-drawer-backdrop" hidden class="fixed inset-0 z-50 bg-primary-navy/50 flex justify-end">
+    <div role="dialog" aria-modal="true" aria-labelledby="rx-drawer-title" class="w-full max-w-3xl bg-background h-full border-l border-border shadow-2xl flex flex-col overflow-hidden">
+      <!-- Top Action Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-gutter-lg py-gutter-md shrink-0">
+        <div class="flex items-center gap-2">
+          <h2 id="rx-drawer-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Prescription Details</h2>
+          <span id="drawer-status-pill" class="inline-flex items-center gap-1 rounded-full bg-medical-teal-tint px-2.5 py-0.5 font-label text-label-sm text-medical-teal-dark">Final</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="drawer-download-btn" type="button" class="inline-flex items-center gap-1.5 rounded bg-medical-teal-dark px-3 py-1.5 font-label text-label-sm text-white hover:bg-medical-teal">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+            <span>Download PDF</span>
+          </button>
+          <button id="drawer-print-btn" type="button" class="inline-flex items-center gap-1.5 rounded border border-border bg-surface px-3 py-1.5 font-label text-label-sm text-main-text hover:bg-background">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">print</span>
+            <span>Print</span>
+          </button>
+          <button id="close-rx-drawer" type="button" aria-label="Close prescription details" class="rounded border border-border bg-surface p-1.5 text-secondary-text hover:bg-background">
+            <span class="material-symbols-outlined text-title-md">close</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Document + Version History -->
+      <div class="flex-1 overflow-y-auto p-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- White Document Preview -->
+        <article id="rx-document-preview" class="rounded-md border border-border bg-surface p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <!-- A. Hospital Header -->
+          <div class="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
+            <div class="flex items-center gap-2.5">
+              <div class="flex h-10 w-10 items-center justify-center rounded bg-primary-navy text-white" aria-hidden="true">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M10.5 4.5H13.5V10.5H19.5V13.5H13.5V19.5H10.5V13.5H4.5V10.5H10.5V4.5Z" fill="#159A91"></path>
+                  <path d="M12 2.5C6.753 2.5 2.5 6.753 2.5 12C2.5 17.247 6.753 21.5 12 21.5C17.247 21.5 21.5 17.247 21.5 12" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round"></path>
+                </svg>
+              </div>
+              <div class="flex flex-col">
+                <span class="font-headline text-title-md text-primary-navy">CareFlow Hospital</span>
+                <span class="font-label text-label-sm text-secondary-text">Outpatient Consultation Prescription</span>
+              </div>
+            </div>
+            <div class="flex flex-col sm:text-right font-body text-body-sm tabular-nums">
+              <span class="font-label text-label-md text-primary-navy" id="doc-rx-ref">RX-2026-00098</span>
+              <span class="text-secondary-text" id="doc-rx-date">18 Dec 2026 (Asia/Dhaka)</span>
+              <span class="font-label text-label-sm text-medical-teal-dark" id="doc-rx-version">Version v1 • Final</span>
+            </div>
+          </div>
+
+          <!-- B, C & D: Doctor, Patient, Related Appointment -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md border-b border-border pb-4">
+            <div class="flex items-start gap-3">
+              <img id="doc-doctor-photo" src="images/image_1.png" alt="Dr. Sarah Ahmed" class="h-12 w-12 rounded-md object-cover border border-border shrink-0">
+              <div class="flex flex-col font-body text-body-sm">
+                <span class="font-label text-label-sm text-secondary-text uppercase">Prescribing Doctor</span>
+                <span id="doc-doctor-name" class="font-label text-label-md text-main-text">Dr. Sarah Ahmed</span>
+                <span id="doc-doctor-spec" class="text-secondary-text">Cardiologist • Cardiology</span>
+                <span id="doc-doctor-qual" class="text-secondary-text">MBBS, MD (Cardiology)</span>
+              </div>
+            </div>
+            <div class="flex flex-col gap-1 font-body text-body-sm rounded border border-border bg-background p-3">
+              <span class="font-label text-label-sm text-secondary-text uppercase">Patient &amp; Consultation</span>
+              <span>Patient: <strong>Nadia Chowdhury</strong> (<span class="tabular-nums">PAT-2026-0418</span>)</span>
+              <span>Appointment: <strong id="doc-apt-ref" class="tabular-nums">APT-2026-00098</strong></span>
+              <span>Consultation Date: <strong id="doc-apt-date" class="tabular-nums">18 Dec 2026</strong></span>
+            </div>
+          </div>
+
+          <!-- Clinical Diagnosis -->
+          <div class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-secondary-text uppercase">Clinical Summary</span>
+            <p id="doc-diagnosis" class="font-body text-body-sm text-main-text"></p>
+          </div>
+
+          <!-- E. Medication Table -->
+          <div class="flex flex-col gap-2">
+            <span class="font-label text-label-sm text-secondary-text uppercase">Prescribed Medications</span>
+            <div class="overflow-x-auto rounded border border-border">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-border bg-background">
+                    <th class="px-3 py-2 font-label text-label-sm text-secondary-text">Medicine</th>
+                    <th class="px-3 py-2 font-label text-label-sm text-secondary-text">Strength</th>
+                    <th class="px-3 py-2 font-label text-label-sm text-secondary-text">Dosage</th>
+                    <th class="px-3 py-2 font-label text-label-sm text-secondary-text">Frequency</th>
+                    <th class="px-3 py-2 font-label text-label-sm text-secondary-text">Duration</th>
+                    <th class="px-3 py-2 font-label text-label-sm text-secondary-text">Instructions</th>
+                  </tr>
+                </thead>
+                <tbody id="doc-meds-tbody" class="divide-y divide-border font-body text-body-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Doctor Advice -->
+          <div class="rounded border border-border bg-background p-3 flex flex-col gap-1">
+            <span class="font-label text-label-sm text-secondary-text uppercase">Doctor&#39;s Advice</span>
+            <p id="doc-advice" class="font-body text-body-sm text-main-text"></p>
+          </div>
+
+          <!-- F. Signature & Finalization -->
+          <div class="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4 font-body text-body-sm">
+            <div class="flex flex-col">
+              <span class="font-label text-label-sm text-secondary-text">Finalization Status</span>
+              <span class="inline-flex items-center gap-1 font-label text-label-md text-medical-teal-dark">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">verified</span>
+                <span>Finalized &amp; Signed</span>
+              </span>
+            </div>
+            <div class="flex flex-col sm:text-right">
+              <span id="doc-signed-by" class="font-label text-label-md text-main-text">Dr. Sarah Ahmed</span>
+              <span id="doc-signed-at" class="text-secondary-text tabular-nums">Signed at 18 Dec 2026, 11:32 AM (Asia/Dhaka)</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- SECTION 10: Prescription History (when versioning exists) -->
+        <section id="rx-history-section" aria-label="Prescription History" class="rounded-md border border-border bg-surface p-gutter-md flex flex-col gap-2">
+          <h3 class="font-headline text-title-md text-main-text">Prescription History</h3>
+          <div id="rx-history-list" class="flex flex-col divide-y divide-border">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <script data-stitch-original-script="f8c59ab0a28d5c63===../../images/doctor_sarah_ahmed.jpg|||296301d244b72f38===../../images/doctor_mahmud_hasan.jpg|||f8cce58489450273===../../images/doctor_nusrat_jahan.jpg|||f8c59ab0a28d5c63===../../images/doctor_sarah_ahmed.jpg">
+    (function () {
+      // Sidebar & Header Dropdowns
+      var sidebar = document.getElementById('sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      var openBtn = document.getElementById('open-mobile-sidebar');
+      var closeBtn = document.getElementById('close-mobile-sidebar');
+      var collapseBtn = document.getElementById('collapse-sidebar-btn');
+
+      if (openBtn) openBtn.addEventListener('click', function () {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.hidden = false;
+      });
+      if (closeBtn) closeBtn.addEventListener('click', function () {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.hidden = true;
+      });
+      if (backdrop) backdrop.addEventListener('click', function () {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.hidden = true;
+      });
+      if (collapseBtn) collapseBtn.addEventListener('click', function () {
+        var collapsed = sidebar.classList.toggle('w-20');
+        sidebar.classList.toggle('w-64', !collapsed);
+        sidebar.querySelectorAll('.sidebar-label').forEach(function (el) { el.classList.toggle('hidden', collapsed); });
+      });
+
+      var notifBtn = document.getElementById('notif-btn');
+      var notifDropdown = document.getElementById('notif-dropdown');
+      var profileBtn = document.getElementById('profile-menu-btn');
+      var profileDropdown = document.getElementById('profile-dropdown');
+      if (notifBtn) notifBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        notifDropdown.hidden = !notifDropdown.hidden;
+        if (profileDropdown) profileDropdown.hidden = true;
+      });
+      if (profileBtn) profileBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        profileDropdown.hidden = !profileDropdown.hidden;
+        if (notifDropdown) notifDropdown.hidden = true;
+      });
+      document.addEventListener('click', function () {
+        if (notifDropdown) notifDropdown.hidden = true;
+        if (profileDropdown) profileDropdown.hidden = true;
+      });
+
+      // Toast
+      var toast = document.getElementById('action-toast');
+      var toastMsg = document.getElementById('toast-message');
+      document.getElementById('close-toast').addEventListener('click', function () { toast.hidden = true; });
+      function showToast(msg) {
+        toastMsg.textContent = msg;
+        toast.hidden = false;
+      }
+
+      // Fictional Finalized Prescriptions scoped to Nadia Chowdhury
+      var prescriptions = [
+        {
+          rxRef: 'RX-2026-00098',
+          doctor: 'Dr. Sarah Ahmed',
+          specialty: 'Cardiologist',
+          qual: 'MBBS, MD (Cardiology)',
+          photo: 'https://lh3.googleusercontent.com/aida/ALJJyrDih6jw1MxxgVesFMGPvdLCmfGuO2fazYUvetJHWbKu4aLIsT6hKIfItldpBDKGJquXh4ZBJBcfeHI7DPNDVWxG6ksbc87v9Rwjx7t0MGO0dQMtpZaECyBttgOTIyF1dcMGHCyc9-gBs-2YSWqdofUzvnzlghUmG1huUZ50fv4qAqTf-NvmJTOPlsuKBA-PD411IAu_xHA5jH22hQ2NyKRwbMdXqS7TzwfiJFKgEJCqt_5f7BQ6wJ-VVe3a',
+          dept: 'Cardiology',
+          aptRef: 'APT-2026-00098',
+          date: '2026-12-18',
+          displayDate: '18 Dec 2026',
+          signedAt: '18 Dec 2026, 11:32 AM',
+          version: 'v1',
+          status: 'Final',
+          diagnosis: 'Mild essential hypertension — routine follow-up evaluation.',
+          advice: 'Monitor blood pressure twice weekly, maintain low-sodium diet, and return for follow-up in 4 weeks.',
+          meds: [
+            { name: 'Amlodipine', strength: '5 mg', dosage: '1 tablet', freq: 'Once daily (Morning)', duration: '30 days', inst: 'After breakfast' },
+            { name: 'Atorvastatin', strength: '10 mg', dosage: '1 tablet', freq: 'Once daily (Night)', duration: '30 days', inst: 'After dinner' }
+          ],
+          versions: []
+        },
+        {
+          rxRef: 'RX-2026-00072',
+          doctor: 'Dr. Mahmud Hasan',
+          specialty: 'Neurologist',
+          qual: 'MBBS, FCPS (Neurology)',
+          photo: 'https://lh3.googleusercontent.com/aida/ALJJyrAw8it95LAslre8HEppTnzOna5klJwU0cWgCwapFaQmVxKKKX7Loq5dB4U-cMn59TZQ0-VR42du1TJHpXE8S1JUV_aR-hnOBWq8sk-F-DyzhL32l-ZvQtWQ4aZzK6G6mx9Chdc_oaHayHGBQrltsALjiA2xJhcDvXTs6WD1fhrTDC2KJ6irxZwCLxJTny5F_8qBRbvAgq7EretioeoGWOYC8uXI1HK1lodC5y2-aHXzpWrIe0zJro83Lb2nIuU',
+          dept: 'Neurology',
+          aptRef: 'APT-2026-00072',
+          date: '2026-12-04',
+          displayDate: '04 Dec 2026',
+          signedAt: '04 Dec 2026, 03:30 PM',
+          version: 'v2',
+          status: 'Final',
+          diagnosis: 'Tension-type headache — preventive regimen adjusted in v2.',
+          advice: 'Maintain regular sleep schedule, stay hydrated, and avoid prolonged screen strain.',
+          meds: [
+            { name: 'Naproxen', strength: '250 mg', dosage: '1 tablet', freq: 'As needed (max 2/day)', duration: '10 days', inst: 'With food' },
+            { name: 'Magnesium Glycinate', strength: '200 mg', dosage: '1 capsule', freq: 'Once daily (Night)', duration: '30 days', inst: 'Before sleep' }
+          ],
+          versions: [
+            { ver: 'v2', date: '04 Dec 2026, 03:30 PM', status: 'Current Finalized' },
+            { ver: 'v1', date: '04 Dec 2026, 03:18 PM', status: 'Previous Finalized' }
+          ]
+        },
+        {
+          rxRef: 'RX-2026-00061',
+          doctor: 'Dr. Nusrat Jahan',
+          specialty: 'Pediatrician',
+          qual: 'MBBS, DCH',
+          photo: 'https://lh3.googleusercontent.com/aida/ALJJyrB8ysmc1l_qQKeAxkUq63xlXDr_7Xf1yvfJPYzryPxq4OISVAI_qhPQd2dLoarRJCwJyERvwS5bADzMDcPM2mnF2qoTCqHOIQS98nG0SxvmzdU0sZgiSI6uFS4rHVmOA1JgNfO0bdn3j1NUQNIlZlfqMoNqtD3slTDa4E3SP7bcl2ESIE5qN8StAqw9WqyVQq84-aW5bA3T0zAtDDmCEjIsq1f5Zn9fw1KMNf4O_D99XamozEIpw6Cu-mJGiHQ',
+          dept: 'Pediatrics',
+          aptRef: 'APT-2026-00061',
+          date: '2026-11-28',
+          displayDate: '28 Nov 2026',
+          signedAt: '28 Nov 2026, 04:55 PM',
+          version: 'v1',
+          status: 'Final',
+          diagnosis: 'Seasonal upper respiratory tract symptoms — supportive care.',
+          advice: 'Ensure adequate fluid intake and rest. Contact clinic if fever persists beyond 48 hours.',
+          meds: [
+            { name: 'Paracetamol', strength: '500 mg', dosage: '1 tablet', freq: 'Every 6–8 hours if fever', duration: '5 days', inst: 'After meal' }
+          ],
+          versions: []
+        },
+        {
+          rxRef: 'RX-2026-00039',
+          doctor: 'Dr. Sarah Ahmed',
+          specialty: 'Cardiologist',
+          qual: 'MBBS, MD (Cardiology)',
+          photo: 'https://lh3.googleusercontent.com/aida/ALJJyrDih6jw1MxxgVesFMGPvdLCmfGuO2fazYUvetJHWbKu4aLIsT6hKIfItldpBDKGJquXh4ZBJBcfeHI7DPNDVWxG6ksbc87v9Rwjx7t0MGO0dQMtpZaECyBttgOTIyF1dcMGHCyc9-gBs-2YSWqdofUzvnzlghUmG1huUZ50fv4qAqTf-NvmJTOPlsuKBA-PD411IAu_xHA5jH22hQ2NyKRwbMdXqS7TzwfiJFKgEJCqt_5f7BQ6wJ-VVe3a',
+          dept: 'Cardiology',
+          aptRef: 'APT-2026-00039',
+          date: '2026-10-14',
+          displayDate: '14 Oct 2026',
+          signedAt: '14 Oct 2026, 10:45 AM',
+          version: 'v1',
+          status: 'Final',
+          diagnosis: 'Initial cardiovascular screening and baseline lipid panel review.',
+          advice: 'Continue brisk walking 30 minutes daily and repeat lipid profile in 3 months.',
+          meds: [
+            { name: 'Amlodipine', strength: '5 mg', dosage: '1 tablet', freq: 'Once daily (Morning)', duration: '30 days', inst: 'After breakfast' }
+          ],
+          versions: []
+        }
+      ];
+
+      var searchInput = document.getElementById('rx-search');
+      var filterDoctor = document.getElementById('filter-doctor');
+      var filterDept = document.getElementById('filter-dept');
+      var filterDate = document.getElementById('filter-date');
+      var sortOrder = document.getElementById('sort-order');
+
+      function renderList() {
+        var q = searchInput.value.trim().toLowerCase();
+        var doc = filterDoctor.value;
+        var dept = filterDept.value;
+        var dateRange = filterDate.value;
+        var sort = sortOrder.value;
+
+        var filtered = prescriptions.filter(function (rx) {
+          var matchQ = !q || rx.rxRef.toLowerCase().indexOf(q) !== -1 || rx.doctor.toLowerCase().indexOf(q) !== -1;
+          var matchDoc = doc === 'all' || rx.doctor === doc;
+          var matchDept = dept === 'all' || rx.dept === dept;
+          var matchDate = true;
+          if (dateRange === '30d') matchDate = rx.date >= '2026-11-25';
+          if (dateRange === '90d') matchDate = rx.date >= '2026-09-25';
+          return matchQ && matchDoc && matchDept && matchDate;
+        });
+
+        filtered.sort(function (a, b) {
+          return sort === 'newest' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date);
+        });
+
+        var tbody = document.getElementById('rx-tbody');
+        var mobileList = document.getElementById('rx-mobile-list');
+        var emptyState = document.getElementById('rx-empty-state');
+        var summary = document.getElementById('rx-results-summary');
+
+        tbody.innerHTML = '';
+        mobileList.innerHTML = '';
+
+        if (filtered.length === 0) {
+          emptyState.hidden = false;
+          summary.textContent = 'Showing 0 of ' + prescriptions.length + ' prescriptions';
+          return;
+        }
+        emptyState.hidden = true;
+        summary.textContent = 'Showing 1 to ' + filtered.length + ' of ' + filtered.length + ' prescriptions';
+
+        filtered.forEach(function (rx) {
+          var actionsHtml =
+            '<div class="inline-flex flex-wrap items-center justify-end gap-1">' +
+              '<button type="button" data-rx-view="' + rx.rxRef + '" class="rounded border border-border bg-surface px-2 py-1 font-label text-label-sm text-primary-navy hover:bg-background whitespace-nowrap">View Prescription</button>' +
+              '<button type="button" data-rx-download="' + rx.rxRef + '" class="rounded border border-border bg-surface px-2 py-1 font-label text-label-sm text-medical-teal-dark hover:bg-medical-teal-tint whitespace-nowrap">Download PDF</button>' +
+              '<button type="button" data-rx-print="' + rx.rxRef + '" class="rounded border border-border bg-surface px-2 py-1 font-label text-label-sm text-main-text hover:bg-background whitespace-nowrap">Print</button>' +
+            '</div>';
+
+          var tr = document.createElement('tr');
+          tr.className = 'hover:bg-background/60 transition-colors duration-state-change';
+          tr.innerHTML =
+            '<td class="px-2.5 py-2.5 font-label text-label-sm text-primary-navy tabular-nums whitespace-nowrap">' + rx.rxRef + '</td>' +
+            '<td class="px-2 py-2.5"><div class="flex items-center gap-2"><img src="' + rx.photo + '" alt="' + rx.doctor + '" class="h-7 w-7 rounded-full object-cover border border-border shrink-0"><div class="flex flex-col"><span class="font-label text-label-sm text-main-text whitespace-nowrap">' + rx.doctor + '</span><span class="font-body text-label-sm text-secondary-text whitespace-nowrap">' + rx.specialty + '</span></div></div></td>' +
+            '<td class="px-2 py-2.5 text-main-text whitespace-nowrap">' + rx.dept + '</td>' +
+            '<td class="px-2 py-2.5 tabular-nums whitespace-nowrap"><a href="MyAppointments.html" class="font-label text-label-sm text-medical-teal-dark hover:underline">' + rx.aptRef + '</a></td>' +
+            '<td class="px-2 py-2.5 font-label text-label-sm text-main-text tabular-nums whitespace-nowrap">' + rx.displayDate + '</td>' +
+            '<td class="px-2 py-2.5 font-label text-label-sm text-secondary-text tabular-nums whitespace-nowrap">' + rx.version + '</td>' +
+            '<td class="px-2 py-2.5"><span class="inline-flex items-center gap-1 rounded-full bg-medical-teal-tint px-2 py-0.5 font-label text-label-sm text-medical-teal-dark whitespace-nowrap"><span class="material-symbols-outlined text-body-sm" aria-hidden="true">verified</span>' + rx.status + '</span></td>' +
+            '<td class="px-2.5 py-2.5 text-right">' + actionsHtml + '</td>';
+          tbody.appendChild(tr);
+
+          var card = document.createElement('div');
+          card.className = 'p-gutter-md flex flex-col gap-2';
+          card.innerHTML =
+            '<div class="flex items-center justify-between">' +
+              '<span class="font-label text-label-sm text-primary-navy tabular-nums">' + rx.rxRef + ' • ' + rx.version + '</span>' +
+              '<span class="inline-flex items-center gap-1 rounded-full bg-medical-teal-tint px-2 py-0.5 font-label text-label-sm text-medical-teal-dark">' + rx.status + '</span>' +
+            '</div>' +
+            '<div class="flex items-center gap-2.5">' +
+              '<img src="' + rx.photo + '" alt="' + rx.doctor + '" class="h-10 w-10 rounded-full object-cover border border-border">' +
+              '<div class="flex flex-col">' +
+                '<span class="font-label text-label-md text-main-text">' + rx.doctor + '</span>' +
+                '<span class="font-body text-body-sm text-secondary-text">' + rx.dept + ' • ' + rx.displayDate + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="pt-1 flex flex-wrap gap-1.5">' + actionsHtml + '</div>';
+          mobileList.appendChild(card);
+        });
+      }
+
+      [searchInput, filterDoctor, filterDept, filterDate, sortOrder].forEach(function (el) {
+        el.addEventListener('input', renderList);
+        el.addEventListener('change', renderList);
+      });
+
+      function clearAll() {
+        searchInput.value = '';
+        filterDoctor.value = 'all';
+        filterDept.value = 'all';
+        filterDate.value = 'all';
+        sortOrder.value = 'newest';
+        renderList();
+      }
+      document.getElementById('clear-filters-btn').addEventListener('click', clearAll);
+      document.getElementById('empty-clear-btn').addEventListener('click', clearAll);
+
+      // Drawer & Document Preview
+      var drawerBackdrop = document.getElementById('rx-drawer-backdrop');
+      var activeRxRef = null;
+
+      function openRxDrawer(ref) {
+        var rx = prescriptions.find(function (x) { return x.rxRef === ref; });
+        if (!rx) return;
+        activeRxRef = rx.rxRef;
+
+        document.getElementById('doc-rx-ref').textContent = rx.rxRef;
+        document.getElementById('doc-rx-date').textContent = rx.displayDate + ' (Asia/Dhaka)';
+        document.getElementById('doc-rx-version').textContent = 'Version ' + rx.version + ' • ' + rx.status;
+        document.getElementById('doc-doctor-photo').src = rx.photo;
+        document.getElementById('doc-doctor-photo').alt = rx.doctor;
+        document.getElementById('doc-doctor-name').textContent = rx.doctor;
+        document.getElementById('doc-doctor-spec').textContent = rx.specialty + ' • ' + rx.dept;
+        document.getElementById('doc-doctor-qual').textContent = rx.qual;
+        document.getElementById('doc-apt-ref').textContent = rx.aptRef;
+        document.getElementById('doc-apt-date').textContent = rx.displayDate;
+        document.getElementById('doc-diagnosis').textContent = rx.diagnosis;
+        document.getElementById('doc-advice').textContent = rx.advice;
+        document.getElementById('doc-signed-by').textContent = rx.doctor;
+        document.getElementById('doc-signed-at').textContent = 'Signed at ' + rx.signedAt + ' (Asia/Dhaka)';
+
+        var medsTbody = document.getElementById('doc-meds-tbody');
+        medsTbody.innerHTML = '';
+        rx.meds.forEach(function (m) {
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td class="px-3 py-2 font-label text-label-sm text-main-text">' + m.name + '</td>' +
+            '<td class="px-3 py-2 text-secondary-text tabular-nums">' + m.strength + '</td>' +
+            '<td class="px-3 py-2 text-main-text">' + m.dosage + '</td>' +
+            '<td class="px-3 py-2 text-main-text">' + m.freq + '</td>' +
+            '<td class="px-3 py-2 text-main-text tabular-nums">' + m.duration + '</td>' +
+            '<td class="px-3 py-2 text-secondary-text">' + m.inst + '</td>';
+          medsTbody.appendChild(tr);
+        });
+
+        var histSection = document.getElementById('rx-history-section');
+        var histList = document.getElementById('rx-history-list');
+        if (rx.versions && rx.versions.length > 0) {
+          histSection.hidden = false;
+          histList.innerHTML = '';
+          rx.versions.forEach(function (v) {
+            var row = document.createElement('div');
+            row.className = 'py-2 flex items-center justify-between gap-2 font-body text-body-sm';
+            row.innerHTML =
+              '<div class="flex items-center gap-2"><span class="font-label text-label-sm text-primary-navy">' + v.ver + '</span><span class="text-secondary-text tabular-nums">' + v.date + '</span></div>' +
+              '<span class="font-label text-label-sm text-medical-teal-dark">' + v.status + '</span>';
+            histList.appendChild(row);
+          });
+        } else {
+          histSection.hidden = true;
+        }
+
+        drawerBackdrop.hidden = false;
+      }
+
+      document.getElementById('close-rx-drawer').addEventListener('click', function () { drawerBackdrop.hidden = true; });
+      document.getElementById('drawer-download-btn').addEventListener('click', function () {
+        showToast('Downloading authorized PDF for ' + activeRxRef + '...');
+      });
+      document.getElementById('drawer-print-btn').addEventListener('click', function () {
+        window.print();
+      });
+
+      document.addEventListener('click', function (e) {
+        var viewBtn = e.target.closest('[data-rx-view]');
+        var dlBtn = e.target.closest('[data-rx-download]');
+        var prBtn = e.target.closest('[data-rx-print]');
+        if (viewBtn) {
+          openRxDrawer(viewBtn.getAttribute('data-rx-view'));
+        } else if (dlBtn) {
+          showToast('Requesting secure PDF download for ' + dlBtn.getAttribute('data-rx-download') + '...');
+        } else if (prBtn) {
+          openRxDrawer(prBtn.getAttribute('data-rx-print'));
+          setTimeout(function () { window.print(); }, 150);
+        }
+      });
+
+      renderList();
+    })();
+  </script>
+
+
+</body></html>

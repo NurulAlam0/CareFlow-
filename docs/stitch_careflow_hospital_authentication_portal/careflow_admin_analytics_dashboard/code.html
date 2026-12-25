@@ -1,0 +1,1132 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hospital Analytics — CareFlow Hospital Appointment Management</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-navy': '#173B57',
+        'on-primary-navy': '#FFFFFF',
+        'primary-hover': '#0C334E',
+        'primary-tint': '#E8F2FF',
+        'medical-teal': '#159A91',
+        'medical-teal-dark': '#006A64',
+        'medical-teal-tint': '#F2FFFC',
+        'background': '#F7F9FB',
+        'white': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#263746',
+        'main-text': '#263746',
+        'secondary-text': '#64707D',
+        'border': '#E7ECF0',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+        'success': '#006A64',
+        'on-success': '#FFFFFF',
+        'success-container': '#F2FFFC',
+        'on-success-container': '#003733',
+        'warning': '#795826',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEEDB',
+        'on-warning-container': '#442B00',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="bg-background text-main-text font-body antialiased">
+
+  <div class="flex min-h-[1024px] w-full bg-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" hidden class="fixed inset-0 z-30 bg-primary-navy/40 lg:hidden" aria-hidden="true"></div>
+
+    <!-- LEFT SIDEBAR (Matches Screens 02–06 & 23–25 Admin Shell) -->
+    <aside id="sidebar" aria-label="Admin Navigation" class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border bg-surface transition-transform duration-surface-enter ease-surface-enter -translate-x-full lg:static lg:translate-x-0 lg:shrink-0 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Sidebar Brand Header -->
+      <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-md">
+        <a href="AdminDashboard.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal rounded min-w-0">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-primary-navy text-white" aria-hidden="true">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10.5 4.5H13.5V10.5H19.5V13.5H13.5V19.5H10.5V13.5H4.5V10.5H10.5V4.5Z" fill="#159A91"></path>
+              <path d="M12 2.5C6.753 2.5 2.5 6.753 2.5 12C2.5 17.247 6.753 21.5 12 21.5C17.247 21.5 21.5 17.247 21.5 12" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy leading-tight truncate">CareFlow</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text truncate">Hospital Management</span>
+          </div>
+        </a>
+        <button id="close-mobile-sidebar" type="button" aria-label="Close navigation menu" class="inline-flex shrink-0 items-center justify-center rounded p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text lg:hidden">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 overflow-y-auto px-gutter-md py-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- MAIN MENU -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="sidebar-label px-gutter-sm font-label text-label-sm text-secondary-text tracking-wider uppercase">Main Menu</span>
+          <a href="AdminDashboard.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Dashboard</span>
+          </a>
+          <a href="DepartmentManagement.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">apartment</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Departments</span>
+          </a>
+          <a href="DoctorManagement.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">stethoscope</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Doctors</span>
+          </a>
+          <a href="PatientManagement.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">group</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Patients</span>
+          </a>
+          <a href="DoctorScheduleManagement.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">calendar_clock</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Doctor Schedules</span>
+          </a>
+          <a href="AppointmentManagement.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">event_note</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Appointments</span>
+          </a>
+        </div>
+
+        <!-- OPERATIONS -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="sidebar-label px-gutter-sm font-label text-label-sm text-secondary-text tracking-wider uppercase">Operations</span>
+          <a href="LiveQueueOverview.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">queue</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Live Queue</span>
+          </a>
+          <a href="#prescriptions" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">prescriptions</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Prescriptions</span>
+          </a>
+          <a href="AdminBillingManagement.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">receipt_long</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Billing</span>
+          </a>
+        </div>
+
+        <!-- REPORTS -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="sidebar-label px-gutter-sm font-label text-label-sm text-secondary-text tracking-wider uppercase">Reports</span>
+          <a href="AdminAnalytics.html" aria-current="page" class="relative flex items-center gap-gutter-sm rounded bg-medical-teal-tint px-gutter-sm py-2.5 font-label text-label-md text-medical-teal-dark">
+            <span class="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-medical-teal" aria-hidden="true"></span>
+            <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">bar_chart</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Analytics</span>
+          </a>
+        </div>
+
+        <!-- BOTTOM SECTION -->
+        <div class="mt-auto flex flex-col gap-gutter-xs border-t border-border pt-gutter-md">
+          <a href="#settings" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">settings</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Settings</span>
+          </a>
+          <a href="#support" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">help</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Help &amp; Support</span>
+          </a>
+          <a href="../login/CareFlowLogin.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-error transition-colors duration-state-change hover:bg-error-container">
+            <span class="material-symbols-outlined text-title-md text-error" aria-hidden="true">logout</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Logout</span>
+          </a>
+        </div>
+      </nav>
+
+      <!-- Bottom User Profile Summary -->
+      <div class="border-t border-border p-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <img src="images/image_1.png" alt="Sarah Ahmed" class="h-9 w-9 shrink-0 rounded-full object-cover border border-border">
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-main-text truncate">Sarah Ahmed</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text truncate">Administrator</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE COLUMN -->
+    <div class="flex flex-1 flex-col min-w-0">
+
+      <!-- TOP NAVIGATION BAR -->
+      <header class="sticky top-0 z-20 flex items-center justify-between gap-gutter-md border-b border-border bg-surface px-gutter-lg py-3">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <button id="open-mobile-sidebar" type="button" aria-label="Open navigation menu" class="inline-flex items-center justify-center rounded border border-border p-gutter-xs text-main-text hover:bg-background lg:hidden">
+            <span class="material-symbols-outlined text-title-md">menu</span>
+          </button>
+
+          <button id="collapse-sidebar-btn" type="button" aria-label="Toggle sidebar" class="hidden lg:inline-flex items-center justify-center rounded border border-border p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text">
+            <span class="material-symbols-outlined text-title-md">dock_to_right</span>
+          </button>
+
+          <div class="flex flex-col min-w-0">
+            <nav aria-label="Breadcrumb" class="flex items-center gap-1 font-label text-label-sm text-secondary-text">
+              <a href="AdminDashboard.html" class="hidden sm:inline hover:text-primary-navy">Dashboard</a>
+              <span class="hidden sm:inline" aria-hidden="true">/</span>
+              <span class="text-primary-navy truncate">Analytics</span>
+            </nav>
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-main-text truncate">Hospital Analytics</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <div class="hidden md:flex items-center gap-gutter-xs rounded border border-border bg-background px-gutter-sm py-1.5 text-secondary-text">
+            <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">calendar_today</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-main-text tabular-nums">25 Dec 2026 (Asia/Dhaka)</span>
+          </div>
+
+          <!-- Notification Bell -->
+          <div class="relative">
+            <button id="notif-btn" type="button" aria-label="Notifications" aria-expanded="false" class="relative inline-flex items-center justify-center rounded border border-border bg-surface p-2 text-secondary-text hover:bg-background hover:text-main-text">
+              <span class="material-symbols-outlined text-title-md">notifications</span>
+              <span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-medical-teal" aria-hidden="true"></span>
+            </button>
+            <div id="notif-dropdown" hidden class="absolute right-0 mt-2 w-80 rounded-md border border-border bg-surface p-gutter-md shadow-lg z-30">
+              <div class="flex items-center justify-between border-b border-border pb-2 mb-2">
+                <span class="font-headline text-label-lg text-main-text">Analytics Alerts</span>
+                <span class="font-label text-label-sm text-medical-teal-dark">1 unread</span>
+              </div>
+              <ul class="flex flex-col gap-2 font-body text-body-sm">
+                <li class="rounded bg-background p-2.5">
+                  <p class="text-main-text">Monthly reporting snapshot updated through <strong>25 Dec 2026</strong>.</p>
+                  <span class="font-label text-label-sm text-secondary-text tabular-nums">14:20 BDT</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Admin Profile Dropdown -->
+          <div class="relative">
+            <button id="profile-menu-btn" type="button" aria-expanded="false" class="flex items-center gap-gutter-sm rounded border border-border bg-surface px-2 py-1.5 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal">
+              <img src="images/image_1.png" alt="Sarah Ahmed" class="h-7 w-7 rounded-full object-cover">
+              <div class="hidden sm:flex flex-col text-left">
+                <span class="font-label text-label-sm text-main-text leading-tight">Sarah Ahmed</span>
+                <span class="font-body text-label-sm text-secondary-text leading-tight">Administrator</span>
+              </div>
+              <span class="material-symbols-outlined text-title-md text-secondary-text">expand_more</span>
+            </button>
+            <div id="profile-dropdown" hidden class="absolute right-0 mt-2 w-48 rounded-md border border-border bg-surface py-1 shadow-lg z-30">
+              <a href="AdminDashboard.html" class="flex items-center gap-2 px-3 py-2 font-body text-body-sm text-main-text hover:bg-background">
+                <span class="material-symbols-outlined text-title-md text-secondary-text">dashboard</span>
+                <span>Admin Dashboard</span>
+              </a>
+              <a href="AdminBillingManagement.html" class="flex items-center gap-2 px-3 py-2 font-body text-body-sm text-main-text hover:bg-background">
+                <span class="material-symbols-outlined text-title-md text-secondary-text">receipt_long</span>
+                <span>Billing</span>
+              </a>
+              <a href="../login/CareFlowLogin.html" class="flex items-center gap-2 px-3 py-2 font-body text-body-sm text-error hover:bg-error-container">
+                <span class="material-symbols-outlined text-title-md text-error">logout</span>
+                <span>Logout</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN CONTENT -->
+      <main class="flex-1 p-gutter-md sm:p-gutter-lg pb-24 flex flex-col gap-gutter-lg max-w-[1440px] w-full mx-auto">
+
+        <!-- 3. PAGE HEADER & 11. REPORTING FILTERS -->
+        <section class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-gutter-md lg:flex-row lg:items-start lg:justify-between">
+            <div class="flex flex-col gap-1">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-md sm:text-headline-lg text-primary-navy">Hospital Analytics</h1>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-secondary-text text-pretty">Explore hospital performance, appointment trends, patient activity, doctor workload, queue operations, and financial performance.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+              <button id="refresh-analytics-btn" type="button" class="inline-flex items-center gap-1.5 rounded border border-border bg-surface px-3 py-2 font-label text-label-sm text-main-text hover:bg-background transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">refresh</span>
+                <span>Refresh Analytics</span>
+              </button>
+
+              <div class="relative">
+                <button id="export-report-btn" type="button" aria-expanded="false" class="inline-flex items-center gap-1.5 rounded bg-primary-navy px-3.5 py-2 font-label text-label-sm text-on-primary-navy hover:bg-primary-hover transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+                  <span>Export Report</span>
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">expand_more</span>
+                </button>
+                <div id="export-dropdown" hidden class="absolute right-0 mt-1.5 w-44 rounded-md border border-border bg-surface py-1 shadow-lg z-30">
+                  <button type="button" data-export-fmt="PDF" class="w-full text-left px-3 py-2 font-body text-body-sm text-main-text hover:bg-background">Export as PDF</button>
+                  <button type="button" data-export-fmt="CSV" class="w-full text-left px-3 py-2 font-body text-body-sm text-main-text hover:bg-background">Export as CSV</button>
+                  <button type="button" data-export-fmt="Excel" class="w-full text-left px-3 py-2 font-body text-body-sm text-main-text hover:bg-background">Export as Excel</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reporting Filters Bar -->
+          <div class="rounded-md border border-border bg-surface p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-sm">
+              <div>
+                <label for="reporting-period" class="block font-label text-label-sm text-secondary-text mb-1">Reporting Period</label>
+                <select id="reporting-period" class="w-full rounded border border-border bg-background px-3 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:ring-1 focus:ring-medical-teal">
+                  <option value="today">Today (25 Dec 2026)</option>
+                  <option value="week">This Week</option>
+                  <option value="month" selected>This Month (Dec 2026)</option>
+                  <option value="last_month">Last Month (Nov 2026)</option>
+                  <option value="quarter">This Quarter (Q4 2026)</option>
+                  <option value="year">This Year (2026)</option>
+                  <option value="custom">Custom Date Range</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="analytics-dept-filter" class="block font-label text-label-sm text-secondary-text mb-1">Department</label>
+                <select id="analytics-dept-filter" class="w-full rounded border border-border bg-background px-3 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:ring-1 focus:ring-medical-teal">
+                  <option value="all">All Departments</option>
+                  <option value="Cardiology">Cardiology</option>
+                  <option value="Neurology">Neurology</option>
+                  <option value="Pediatrics">Pediatrics</option>
+                  <option value="Orthopedics">Orthopedics</option>
+                  <option value="Dermatology">Dermatology</option>
+                  <option value="General Medicine">General Medicine</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="analytics-doc-filter" class="block font-label text-label-sm text-secondary-text mb-1">Doctor</label>
+                <select id="analytics-doc-filter" class="w-full rounded border border-border bg-background px-3 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:ring-1 focus:ring-medical-teal">
+                  <option value="all">All Doctors</option>
+                  <option value="Dr. Sarah Ahmed">Dr. Sarah Ahmed</option>
+                  <option value="Dr. Mahmud Hasan">Dr. Mahmud Hasan</option>
+                  <option value="Dr. Nusrat Jahan">Dr. Nusrat Jahan</option>
+                  <option value="Dr. Arif Rahman">Dr. Arif Rahman</option>
+                  <option value="Dr. Samira Islam">Dr. Samira Islam</option>
+                  <option value="Dr. Tanvir Hossain">Dr. Tanvir Hossain</option>
+                </select>
+              </div>
+
+              <div class="flex flex-col justify-end">
+                <div id="custom-date-wrap" hidden class="flex items-center gap-1.5 rounded border border-border bg-background px-2.5 py-1.5">
+                  <input id="custom-start" type="date" value="2026-12-01" aria-label="Custom start date" class="w-full border-0 bg-transparent p-0 font-label text-label-sm text-main-text focus:ring-0 tabular-nums">
+                  <span class="text-secondary-text text-label-sm">–</span>
+                  <input id="custom-end" type="date" value="2026-12-25" aria-label="Custom end date" class="w-full border-0 bg-transparent p-0 font-label text-label-sm text-main-text focus:ring-0 tabular-nums">
+                </div>
+                <div id="scope-pill" class="rounded border border-border bg-background px-3 py-2 font-label text-label-sm text-primary-navy truncate">
+                  Scope: 01 Dec – 25 Dec 2026 (Asia/Dhaka)
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. EXECUTIVE OVERVIEW — 6 KPI CARDS -->
+        <section aria-label="Executive Overview" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-gutter-md">
+          <div class="rounded-md border border-border bg-surface p-gutter-md flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-label text-label-sm text-secondary-text">Total Appointments</span>
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-primary-tint text-primary-navy">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">event_note</span>
+              </span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span id="kpi-appts" class="font-headline text-title-md sm:text-headline-md text-primary-navy tabular-nums">486</span>
+              <span id="kpi-appts-cmp" class="font-label text-label-sm text-success tabular-nums">+8.4% vs prev. 448</span>
+            </div>
+          </div>
+
+          <div class="rounded-md border border-border bg-surface p-gutter-md flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-label text-label-sm text-secondary-text">Unique Patients</span>
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-medical-teal-tint text-medical-teal-dark">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">group</span>
+              </span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span id="kpi-patients" class="font-headline text-title-md sm:text-headline-md text-main-text tabular-nums">312</span>
+              <span id="kpi-patients-cmp" class="font-label text-label-sm text-success tabular-nums">+5.8% vs prev. 295</span>
+            </div>
+          </div>
+
+          <div class="rounded-md border border-border bg-surface p-gutter-md flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-label text-label-sm text-secondary-text">Active Doctors</span>
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-primary-tint text-primary-navy">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">stethoscope</span>
+              </span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span id="kpi-doctors" class="font-headline text-title-md sm:text-headline-md text-main-text tabular-nums">14</span>
+              <span class="font-label text-label-sm text-secondary-text">Across 6 departments</span>
+            </div>
+          </div>
+
+          <div class="rounded-md border border-border bg-surface p-gutter-md flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-label text-label-sm text-secondary-text">Completed</span>
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-success-container text-success">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">task_alt</span>
+              </span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span id="kpi-completed" class="font-headline text-title-md sm:text-headline-md text-main-text tabular-nums">394</span>
+              <span id="kpi-completed-cmp" class="font-label text-label-sm text-success tabular-nums">81.1% completion rate</span>
+            </div>
+          </div>
+
+          <div class="rounded-md border border-border bg-surface p-gutter-md flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-label text-label-sm text-secondary-text">Collections</span>
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-success-container text-success">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">account_balance_wallet</span>
+              </span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span id="kpi-collections" class="font-headline text-title-md sm:text-headline-md text-medical-teal-dark tabular-nums">৳625,000</span>
+              <span id="kpi-collections-cmp" class="font-label text-label-sm text-success tabular-nums">+6.2% vs prev. ৳588.5k</span>
+            </div>
+          </div>
+
+          <div class="rounded-md border border-border bg-surface p-gutter-md flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-label text-label-sm text-secondary-text min-w-0 truncate">Outstanding</span>
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-warning-container text-warning">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">pending_actions</span>
+              </span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span id="kpi-outstanding" class="font-headline text-title-md sm:text-headline-md text-main-text tabular-nums">৳225,000</span>
+              <span class="font-label text-label-sm text-warning">Period invoice due</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 14. OPERATIONAL SUMMARY -->
+        <section aria-label="Operational Summary" class="rounded-md border border-border bg-surface p-gutter-md sm:p-gutter-lg flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">analytics</span>
+              <h2 data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy">Operational Summary</h2>
+            </div>
+            <span class="font-label text-label-sm text-secondary-text">Deterministic period observations</span>
+          </div>
+          <ul class="grid grid-cols-1 md:grid-cols-2 gap-2 font-body text-body-sm text-main-text">
+            <li class="flex items-center gap-2.5 rounded border border-border bg-background px-3 py-2">
+              <span class="h-2 w-2 rounded-full bg-medical-teal shrink-0"></span>
+              <span>Appointment volume increased by <strong>+8.4%</strong> (486 vs 448) compared with the previous period.</span>
+            </li>
+            <li class="flex items-center gap-2.5 rounded border border-border bg-background px-3 py-2">
+              <span class="h-2 w-2 rounded-full bg-primary-navy shrink-0"></span>
+              <span><strong>Cardiology</strong> recorded the highest appointment volume (118 appointments across 3 active doctors).</span>
+            </li>
+            <li class="flex items-center gap-2.5 rounded border border-border bg-background px-3 py-2">
+              <span class="h-2 w-2 rounded-full bg-warning shrink-0"></span>
+              <span><strong>6 queue entries</strong> exceeded the configured 30 min operational waiting threshold.</span>
+            </li>
+            <li class="flex items-center gap-2.5 rounded border border-border bg-background px-3 py-2">
+              <span class="h-2 w-2 rounded-full bg-medical-teal-dark shrink-0"></span>
+              <span>Verified payment collections reached <strong>৳625,000</strong> (73.5% of ৳850,000 period invoiced total).</span>
+            </li>
+          </ul>
+        </section>
+
+        <!-- 5. APPOINTMENT ANALYTICS -->
+        <section aria-label="Appointment Analytics" class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-primary-navy">Appointment Analytics</h2>
+            <span class="font-label text-label-sm text-secondary-text">Grouped by scheduled appointment date (Asia/Dhaka)</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+            <!-- A. Appointment Trends -->
+            <div class="lg:col-span-7 rounded-md border border-border bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <h3 class="font-headline text-title-md text-primary-navy">Appointment Trends</h3>
+                  <p class="font-body text-body-sm text-secondary-text">Total Booked, Completed, and Cancelled appointments</p>
+                </div>
+                <div class="inline-flex rounded border border-border bg-background p-0.5 self-start sm:self-auto" role="group" aria-label="Appointment trend granularity">
+                  <button type="button" data-appt-gran="daily" class="appt-gran-btn rounded-sm px-2.5 py-1 font-label text-label-sm text-secondary-text hover:text-main-text">Daily</button>
+                  <button type="button" data-appt-gran="weekly" class="appt-gran-btn rounded-sm px-2.5 py-1 font-label text-label-sm bg-surface text-primary-navy shadow-sm">Weekly</button>
+                  <button type="button" data-appt-gran="monthly" class="appt-gran-btn rounded-sm px-2.5 py-1 font-label text-label-sm text-secondary-text hover:text-main-text">Monthly</button>
+                </div>
+              </div>
+
+              <div class="rounded border border-border bg-background p-gutter-md">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <div class="flex flex-wrap items-center gap-3 font-label text-label-sm">
+                    <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-primary-navy"></span>Booked</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-medical-teal"></span>Completed</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-error"></span>Cancelled</span>
+                  </div>
+                  <span id="appt-chart-readout" class="font-label text-label-sm text-primary-navy tabular-nums">Dec W4: 132 Booked · 108 Completed</span>
+                </div>
+                <svg id="appt-svg" viewBox="0 0 600 180" class="w-full h-44 overflow-visible" role="img" aria-label="Appointment trends line chart">
+                  <line x1="40" y1="20" x2="580" y2="20" stroke="#E7ECF0" stroke-dasharray="3 3"></line>
+                  <line x1="40" y1="65" x2="580" y2="65" stroke="#E7ECF0" stroke-dasharray="3 3"></line>
+                  <line x1="40" y1="110" x2="580" y2="110" stroke="#E7ECF0" stroke-dasharray="3 3"></line>
+                  <line x1="40" y1="150" x2="580" y2="150" stroke="#E7ECF0"></line>
+                  <g id="appt-y-labels" class="fill-secondary-text text-[11px] font-label"></g>
+                  <path id="appt-line-booked" d fill="none" stroke="#173B57" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"></path>
+                  <path id="appt-line-completed" d fill="none" stroke="#159A91" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"></path>
+                  <path id="appt-line-cancelled" d fill="none" stroke="#BA1A1A" stroke-width="1.75" stroke-dasharray="4 3" stroke-linecap="round"></path>
+                  <g id="appt-x-labels" class="fill-secondary-text text-[11px] font-label"></g>
+                </svg>
+              </div>
+            </div>
+
+            <!-- B. Status Distribution & C. Appointment Type Distribution -->
+            <div class="lg:col-span-5 flex flex-col gap-gutter-md">
+              <div class="rounded-md border border-border bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="font-headline text-title-md text-primary-navy min-w-0 truncate">Appointment Status Distribution</h3>
+                  <span class="rounded-full border border-border bg-background px-2.5 py-0.5 font-label text-label-sm tabular-nums whitespace-nowrap shrink-0">486 total</span>
+                </div>
+                <div class="h-3.5 w-full overflow-hidden rounded-full bg-background flex border border-border" role="img" aria-label="Appointment status distribution">
+                  <div class="bg-medical-teal-dark h-full" style="width: 81.1%"></div>
+                  <div class="bg-primary-navy h-full" style="width: 10.7%"></div>
+                  <div class="bg-medical-teal h-full" style="width: 3.9%"></div>
+                  <div class="bg-error h-full" style="width: 3.7%"></div>
+                  <div class="bg-warning h-full" style="width: 0.6%"></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div class="flex items-center justify-between gap-1 rounded border border-border bg-background px-2 py-1.5 font-label text-xs">
+                    <span class="text-main-text min-w-0 truncate">Completed</span><span class="tabular-nums whitespace-nowrap shrink-0">394 (81.1%)</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-1 rounded border border-border bg-background px-2 py-1.5 font-label text-xs">
+                    <span class="text-main-text min-w-0 truncate">Booked</span><span class="tabular-nums whitespace-nowrap shrink-0">28 (5.8%)</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-1 rounded border border-border bg-background px-2 py-1.5 font-label text-xs">
+                    <span class="text-main-text min-w-0 truncate">Confirmed</span><span class="tabular-nums whitespace-nowrap shrink-0">24 (4.9%)</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-1 rounded border border-border bg-background px-2 py-1.5 font-label text-xs">
+                    <span class="text-main-text min-w-0 truncate">Checked In</span><span class="tabular-nums whitespace-nowrap shrink-0">14 (2.9%)</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-1 rounded border border-border bg-background px-2 py-1.5 font-label text-xs">
+                    <span class="text-main-text min-w-0 truncate">Cancelled</span><span class="tabular-nums whitespace-nowrap shrink-0">12 (2.5%)</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-1 rounded border border-border bg-background px-2 py-1.5 font-label text-xs">
+                    <span class="text-main-text min-w-0 truncate">No Show</span><span class="tabular-nums whitespace-nowrap shrink-0">6 (1.2%)</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-1 rounded border border-border bg-background px-2 py-1.5 font-label text-xs">
+                    <span class="text-main-text min-w-0 truncate">In Consultation</span><span class="tabular-nums whitespace-nowrap shrink-0">5 (1.0%)</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-1 rounded border border-border bg-background px-2 py-1.5 font-label text-xs">
+                    <span class="text-main-text min-w-0 truncate">Rescheduled</span><span class="tabular-nums whitespace-nowrap shrink-0">3 (0.6%)</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- C. Appointment Type Distribution -->
+              <div class="rounded-md border border-border bg-surface p-gutter-lg flex flex-col gap-3">
+                <h3 class="font-headline text-title-md text-primary-navy">Appointment Type Distribution</h3>
+                <div class="grid grid-cols-2 gap-gutter-sm">
+                  <div class="rounded border border-border bg-background p-3">
+                    <span class="font-label text-label-sm text-secondary-text block">In Person</span>
+                    <div class="flex items-baseline justify-between mt-1">
+                      <span class="font-headline text-headline-md text-primary-navy tabular-nums">364</span>
+                      <span class="font-label text-label-sm text-secondary-text tabular-nums">74.9%</span>
+                    </div>
+                  </div>
+                  <div class="rounded border border-border bg-background p-3">
+                    <span class="font-label text-label-sm text-secondary-text block">Follow Up</span>
+                    <div class="flex items-baseline justify-between mt-1">
+                      <span class="font-headline text-headline-md text-medical-teal-dark tabular-nums">122</span>
+                      <span class="font-label text-label-sm text-secondary-text tabular-nums">25.1%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. DEPARTMENT PERFORMANCE & 7. DOCTOR PERFORMANCE -->
+        <section class="grid grid-cols-1 2xl:grid-cols-12 gap-gutter-lg">
+
+          <!-- Department Performance -->
+          <div class="2xl:col-span-6 rounded-md border border-border bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy">Department Performance</h2>
+                <p class="font-body text-body-sm text-secondary-text">Derived from Department, Doctor, and Appointment records</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="dept-sort" aria-label="Sort departments" class="rounded border border-border bg-background px-2.5 py-1.5 font-label text-label-sm text-main-text">
+                  <option value="total">Highest Appointments</option>
+                  <option value="completed">Most Completed</option>
+                  <option value="cancelled">Most Cancelled</option>
+                  <option value="doctors">Most Active Doctors</option>
+                </select>
+                <a href="DepartmentManagement.html" class="font-label text-label-sm text-medical-teal-dark hover:underline whitespace-nowrap">View Departments</a>
+              </div>
+            </div>
+
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-border bg-background">
+                    <th class="px-2.5 py-2.5 font-label text-label-sm text-secondary-text">Department</th>
+                    <th class="px-2.5 py-2.5 font-label text-label-sm text-secondary-text text-right">Total</th>
+                    <th class="px-2.5 py-2.5 font-label text-label-sm text-secondary-text text-right">Completed</th>
+                    <th class="px-2.5 py-2.5 font-label text-label-sm text-secondary-text text-right">Cancelled</th>
+                    <th class="px-2.5 py-2.5 font-label text-label-sm text-secondary-text text-right">Doctors</th>
+                    <th class="px-2.5 py-2.5 font-label text-label-sm text-secondary-text text-right">Unique Pts</th>
+                  </tr>
+                </thead>
+                <tbody id="dept-perf-tbody" class="divide-y divide-border font-body text-body-sm"></tbody>
+              </table>
+            </div>
+
+            <div id="dept-perf-mobile" class="md:hidden flex flex-col gap-2"></div>
+          </div>
+
+          <!-- Doctor Performance -->
+          <div class="2xl:col-span-6 rounded-md border border-border bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy">Doctor Performance</h2>
+                <p class="font-body text-body-sm text-secondary-text">Workload and appointment completion grouped by doctor</p>
+              </div>
+              <a href="DoctorManagement.html" class="font-label text-label-sm text-medical-teal-dark hover:underline whitespace-nowrap">View Doctors</a>
+            </div>
+
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-border bg-background">
+                    <th class="px-2.5 py-2.5 font-label text-label-sm text-secondary-text">Doctor</th>
+                    <th class="px-2.5 py-2.5 font-label text-label-sm text-secondary-text text-right">Assigned</th>
+                    <th class="px-2.5 py-2.5 font-label text-label-sm text-secondary-text text-right">Completed</th>
+                    <th class="px-2.5 py-2.5 font-label text-label-sm text-secondary-text text-right">Cancelled</th>
+                    <th class="px-2.5 py-2.5 font-label text-label-sm text-secondary-text text-right">Upcoming</th>
+                    <th class="px-2.5 py-2.5 font-label text-label-sm text-secondary-text text-right">Rate</th>
+                  </tr>
+                </thead>
+                <tbody id="doc-perf-tbody" class="divide-y divide-border font-body text-body-sm"></tbody>
+              </table>
+            </div>
+
+            <div id="doc-perf-mobile" class="md:hidden flex flex-col gap-2"></div>
+          </div>
+        </section>
+
+        <!-- 8. PATIENT ANALYTICS & 9. QUEUE PERFORMANCE -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+
+          <!-- Patient Analytics -->
+          <div class="lg:col-span-5 rounded-md border border-border bg-surface p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy">Patient Analytics</h2>
+                <p class="font-body text-body-sm text-secondary-text">Registration activity and aggregate usage (PII-free)</p>
+              </div>
+              <a href="PatientManagement.html" class="font-label text-label-sm text-medical-teal-dark hover:underline whitespace-nowrap">View Patients</a>
+            </div>
+
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <div class="rounded border border-border bg-background p-3">
+                <span class="font-label text-label-sm text-secondary-text block">Total Registered</span>
+                <span class="font-headline text-headline-md text-primary-navy tabular-nums">1,420</span>
+              </div>
+              <div class="rounded border border-border bg-background p-3">
+                <span class="font-label text-label-sm text-secondary-text block">New in Period</span>
+                <span class="font-headline text-headline-md text-medical-teal-dark tabular-nums">48</span>
+              </div>
+              <div class="rounded border border-border bg-background p-3">
+                <span class="font-label text-label-sm text-secondary-text block">With Upcoming Appt</span>
+                <span class="font-headline text-headline-md text-main-text tabular-nums">64</span>
+              </div>
+              <div class="rounded border border-border bg-background p-3">
+                <span class="font-label text-label-sm text-secondary-text block">Unique Patients Seen</span>
+                <span class="font-headline text-headline-md text-main-text tabular-nums">268</span>
+              </div>
+            </div>
+
+            <!-- Registration Trend Bars -->
+            <div class="rounded border border-border bg-background p-3.5 flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-sm text-main-text">New Patient Registrations (Weekly)</span>
+                <span class="font-label text-label-sm text-secondary-text tabular-nums">48 total</span>
+              </div>
+              <div class="grid grid-cols-4 gap-2 items-end h-20 pt-2">
+                <div class="flex flex-col items-center gap-1">
+                  <div class="w-full rounded-t bg-primary-navy/80" style="height: 36px"></div>
+                  <span class="font-label text-label-sm text-secondary-text tabular-nums">W1 (10)</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                  <div class="w-full rounded-t bg-primary-navy/80" style="height: 44px"></div>
+                  <span class="font-label text-label-sm text-secondary-text tabular-nums">W2 (12)</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                  <div class="w-full rounded-t bg-primary-navy/80" style="height: 40px"></div>
+                  <span class="font-label text-label-sm text-secondary-text tabular-nums">W3 (11)</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                  <div class="w-full rounded-t bg-medical-teal" style="height: 54px"></div>
+                  <span class="font-label text-label-sm text-main-text tabular-nums">W4 (15)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Queue Performance -->
+          <div class="lg:col-span-7 rounded-md border border-border bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy">Queue Performance</h2>
+                <p class="font-body text-body-sm text-secondary-text">Derived from queueEntries timestamps (waiting &amp; consultation durations)</p>
+              </div>
+              <a href="LiveQueueOverview.html" class="font-label text-label-sm text-medical-teal-dark hover:underline whitespace-nowrap">View Live Queue</a>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm">
+              <div class="rounded border border-border bg-background p-3">
+                <span class="font-label text-label-sm text-secondary-text block">Avg Wait Time</span>
+                <span class="font-headline text-headline-md text-main-text tabular-nums">18 min</span>
+              </div>
+              <div class="rounded border border-border bg-background p-3">
+                <span class="font-label text-label-sm text-secondary-text block">Longest Wait</span>
+                <span class="font-headline text-headline-md text-warning tabular-nums">42 min</span>
+              </div>
+              <div class="rounded border border-border bg-background p-3">
+                <span class="font-label text-label-sm text-secondary-text block">Above Threshold</span>
+                <span class="font-headline text-headline-md text-error tabular-nums">6 entries</span>
+              </div>
+              <div class="rounded border border-border bg-background p-3">
+                <span class="font-label text-label-sm text-secondary-text block">Avg Consult Time</span>
+                <span class="font-headline text-headline-md text-medical-teal-dark tabular-nums">14 min</span>
+              </div>
+            </div>
+
+            <div class="hidden md:block overflow-x-auto rounded border border-border">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-border bg-background">
+                    <th class="px-2 py-2 font-label text-label-sm text-secondary-text">Doctor</th>
+                    <th class="px-2 py-2 font-label text-label-sm text-secondary-text text-right whitespace-nowrap">Checked-in</th>
+                    <th class="px-2 py-2 font-label text-label-sm text-secondary-text text-right">Done</th>
+                    <th class="px-2 py-2 font-label text-label-sm text-secondary-text text-right">Skipped</th>
+                    <th class="px-2 py-2 font-label text-label-sm text-secondary-text text-right whitespace-nowrap">No Show</th>
+                    <th class="px-2 py-2 font-label text-label-sm text-secondary-text text-right whitespace-nowrap">Avg Wait</th>
+                  </tr>
+                </thead>
+                <tbody id="queue-perf-tbody" class="divide-y divide-border font-body text-body-sm"></tbody>
+              </table>
+            </div>
+
+            <div id="queue-perf-mobile" class="md:hidden flex flex-col gap-2"></div>
+          </div>
+        </section>
+
+        <!-- 10. FINANCIAL ANALYTICS -->
+        <section aria-label="Financial Analytics" class="rounded-md border border-border bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-primary-navy">Financial Analytics</h2>
+              <p class="font-body text-body-sm text-secondary-text">Verified successful collections vs. period invoiced totals (BDT)</p>
+            </div>
+            <a href="AdminBillingManagement.html" class="font-label text-label-sm text-medical-teal-dark hover:underline whitespace-nowrap">View Billing</a>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+            <!-- Revenue Trend -->
+            <div class="lg:col-span-7 rounded border border-border bg-background p-gutter-md flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-md text-primary-navy">Collected Revenue Trend (Monthly · BDT)</span>
+                <span class="font-label text-label-sm text-medical-teal-dark tabular-nums">Dec: ৳625,000</span>
+              </div>
+              <svg viewBox="0 0 600 150" class="w-full h-36 overflow-visible" role="img" aria-label="Monthly collected revenue chart">
+                <line x1="45" y1="20" x2="580" y2="20" stroke="#E7ECF0" stroke-dasharray="3 3"></line>
+                <line x1="45" y1="75" x2="580" y2="75" stroke="#E7ECF0" stroke-dasharray="3 3"></line>
+                <line x1="45" y1="125" x2="580" y2="125" stroke="#E7ECF0"></line>
+                <text x="6" y="24" class="fill-secondary-text text-[11px] font-label">৳700k</text>
+                <text x="6" y="79" class="fill-secondary-text text-[11px] font-label">৳350k</text>
+                <text x="6" y="129" class="fill-secondary-text text-[11px] font-label">৳0</text>
+                <path d="M70,51 L170,44 L270,47 L370,38 L470,34 L570,31" fill="none" stroke="#159A91" stroke-width="2.5" stroke-linecap="round"></path>
+                <circle cx="70" cy="51" r="4" fill="#FFFFFF" stroke="#159A91" stroke-width="2"></circle>
+                <circle cx="170" cy="44" r="4" fill="#FFFFFF" stroke="#159A91" stroke-width="2"></circle>
+                <circle cx="270" cy="47" r="4" fill="#FFFFFF" stroke="#159A91" stroke-width="2"></circle>
+                <circle cx="370" cy="38" r="4" fill="#FFFFFF" stroke="#159A91" stroke-width="2"></circle>
+                <circle cx="470" cy="34" r="4" fill="#FFFFFF" stroke="#159A91" stroke-width="2"></circle>
+                <circle cx="570" cy="31" r="4" fill="#FFFFFF" stroke="#159A91" stroke-width="2"></circle>
+                <text x="70" y="143" text-anchor="middle" class="fill-secondary-text text-[11px] font-label">Jul</text>
+                <text x="170" y="143" text-anchor="middle" class="fill-secondary-text text-[11px] font-label">Aug</text>
+                <text x="270" y="143" text-anchor="middle" class="fill-secondary-text text-[11px] font-label">Sep</text>
+                <text x="370" y="143" text-anchor="middle" class="fill-secondary-text text-[11px] font-label">Oct</text>
+                <text x="470" y="143" text-anchor="middle" class="fill-secondary-text text-[11px] font-label">Nov</text>
+                <text x="570" y="143" text-anchor="middle" class="fill-secondary-text text-[11px] font-label">Dec</text>
+              </svg>
+            </div>
+
+            <!-- Billing, Payment Status & Method Summary -->
+            <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+              <div class="rounded border border-border bg-background p-3.5 flex flex-col gap-2">
+                <span class="font-label text-label-sm text-primary-navy">Payment Statuses</span>
+                <div class="flex justify-between text-body-sm"><span class="text-secondary-text">Successful</span><strong class="font-label text-medical-teal-dark tabular-nums">142</strong></div>
+                <div class="flex justify-between text-body-sm"><span class="text-secondary-text">Pending</span><strong class="font-label text-warning tabular-nums">11</strong></div>
+                <div class="flex justify-between text-body-sm"><span class="text-secondary-text">Failed</span><strong class="font-label text-error tabular-nums">6</strong></div>
+                <div class="flex justify-between text-body-sm"><span class="text-secondary-text">Refunded</span><strong class="font-label text-main-text tabular-nums">3</strong></div>
+              </div>
+
+              <div class="rounded border border-border bg-background p-3.5 flex flex-col gap-2">
+                <span class="font-label text-label-sm text-primary-navy">Collections by Method</span>
+                <div class="flex justify-between text-body-sm"><span class="text-secondary-text">Cash</span><strong class="font-label text-main-text tabular-nums">৳285,000</strong></div>
+                <div class="flex justify-between text-body-sm"><span class="text-secondary-text">Online Payment</span><strong class="font-label text-main-text tabular-nums">৳215,000</strong></div>
+                <div class="flex justify-between text-body-sm"><span class="text-secondary-text">Bank Transfer</span><strong class="font-label text-main-text tabular-nums">৳125,000</strong></div>
+                <div class="flex justify-between text-body-sm border-t border-border pt-1"><span class="font-label text-main-text">Total Collected</span><strong class="font-label text-medical-teal-dark tabular-nums">৳625,000</strong></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" hidden class="fixed bottom-4 right-4 z-50 rounded-md bg-primary-navy px-4 py-2.5 font-label text-label-sm text-on-primary-navy shadow-lg"></div>
+
+  <script data-stitch-original-script="f8c59ab0a28d5c63===../../images/doctor_sarah_ahmed.jpg|||6482c8c3c98c0d72===../../images/doctor_mahmud_hasan.jpg|||6d416657d55eec14===../../images/doctor_nusrat_jahan.jpg|||057034254e9bdf99===../../images/doctor_arif_rahman.jpg|||2e2affa9b83e6f76===../../images/doctor_samira_islam.jpg|||557a14264c11269d===../../images/doctor_tanvir_hossain.jpg">
+    (function () {
+      // Sidebar & Header Interactions
+      var sidebar = document.getElementById('sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      document.getElementById('open-mobile-sidebar').addEventListener('click', function () {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.hidden = false;
+      });
+      function closeMobileSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.hidden = true;
+      }
+      document.getElementById('close-mobile-sidebar').addEventListener('click', closeMobileSidebar);
+      backdrop.addEventListener('click', closeMobileSidebar);
+
+      document.getElementById('collapse-sidebar-btn').addEventListener('click', function () {
+        var collapsed = sidebar.classList.toggle('w-20');
+        sidebar.classList.toggle('w-64', !collapsed);
+        document.querySelectorAll('.sidebar-label').forEach(function (el) {
+          el.hidden = collapsed;
+        });
+      });
+
+      var notifBtn = document.getElementById('notif-btn');
+      var notifDrop = document.getElementById('notif-dropdown');
+      var profBtn = document.getElementById('profile-menu-btn');
+      var profDrop = document.getElementById('profile-dropdown');
+      var exportBtn = document.getElementById('export-report-btn');
+      var exportDrop = document.getElementById('export-dropdown');
+
+      notifBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        profDrop.hidden = true;
+        exportDrop.hidden = true;
+        notifDrop.hidden = !notifDrop.hidden;
+      });
+      profBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        notifDrop.hidden = true;
+        exportDrop.hidden = true;
+        profDrop.hidden = !profDrop.hidden;
+      });
+      exportBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        notifDrop.hidden = true;
+        profDrop.hidden = true;
+        exportDrop.hidden = !exportDrop.hidden;
+      });
+      document.addEventListener('click', function () {
+        notifDrop.hidden = true;
+        profDrop.hidden = true;
+        exportDrop.hidden = true;
+      });
+
+      function showToast(msg) {
+        var t = document.getElementById('toast');
+        t.textContent = msg;
+        t.hidden = false;
+        setTimeout(function () { t.hidden = true; }, 2600);
+      }
+
+      document.querySelectorAll('[data-export-fmt]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          exportDrop.hidden = true;
+          showToast('Exporting aggregate analytics report as ' + btn.getAttribute('data-export-fmt') + '...');
+        });
+      });
+
+      // Appointment Trends Chart
+      var apptSeries = {
+        daily: [
+          { label: '19 Dec', booked: 62, completed: 51, cancelled: 2 },
+          { label: '20 Dec', booked: 68, completed: 55, cancelled: 1 },
+          { label: '21 Dec', booked: 54, completed: 46, cancelled: 2 },
+          { label: '22 Dec', booked: 74, completed: 61, cancelled: 2 },
+          { label: '23 Dec', booked: 78, completed: 64, cancelled: 1 },
+          { label: '24 Dec', booked: 72, completed: 59, cancelled: 2 },
+          { label: '25 Dec', booked: 78, completed: 58, cancelled: 2 }
+        ],
+        weekly: [
+          { label: 'Dec W1', booked: 108, completed: 88, cancelled: 3 },
+          { label: 'Dec W2', booked: 121, completed: 97, cancelled: 3 },
+          { label: 'Dec W3', booked: 125, completed: 101, cancelled: 3 },
+          { label: 'Dec W4', booked: 132, completed: 108, cancelled: 3 }
+        ],
+        monthly: [
+          { label: 'Jul', booked: 390, completed: 312, cancelled: 14 },
+          { label: 'Aug', booked: 418, completed: 339, cancelled: 11 },
+          { label: 'Sep', booked: 405, completed: 328, cancelled: 13 },
+          { label: 'Oct', booked: 438, completed: 355, cancelled: 10 },
+          { label: 'Nov', booked: 448, completed: 364, cancelled: 11 },
+          { label: 'Dec', booked: 486, completed: 394, cancelled: 12 }
+        ]
+      };
+
+      function renderApptChart(gran) {
+        var data = apptSeries[gran];
+        var maxVal = Math.max.apply(null, data.map(function (d) { return d.booked; })) * 1.15;
+        var xStart = 50, xEnd = 570, yTop = 20, yBottom = 150;
+        var step = (xEnd - xStart) / Math.max(1, data.length - 1);
+
+        function buildPath(key) {
+          return data.map(function (d, i) {
+            var x = xStart + i * step;
+            var y = yBottom - (d[key] / maxVal) * (yBottom - yTop);
+            return (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
+          }).join(' ');
+        }
+
+        document.getElementById('appt-line-booked').setAttribute('d', buildPath('booked'));
+        document.getElementById('appt-line-completed').setAttribute('d', buildPath('completed'));
+        document.getElementById('appt-line-cancelled').setAttribute('d', buildPath('cancelled'));
+
+        document.getElementById('appt-y-labels').innerHTML = [0, 0.5, 1].map(function (r) {
+          var v = Math.round(maxVal * r);
+          var y = yBottom - r * (yBottom - yTop) + 4;
+          return '<text x="10" y="' + y.toFixed(1) + '">' + v + '</text>';
+        }).join('');
+
+        document.getElementById('appt-x-labels').innerHTML = data.map(function (d, i) {
+          var x = xStart + i * step;
+          return '<text x="' + x.toFixed(1) + '" y="168" text-anchor="middle">' + d.label + '</text>';
+        }).join('');
+
+        var last = data[data.length - 1];
+        document.getElementById('appt-chart-readout').textContent = last.label + ': ' + last.booked + ' Booked · ' + last.completed + ' Completed';
+      }
+
+      document.querySelectorAll('.appt-gran-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.appt-gran-btn').forEach(function (b) {
+            b.className = 'appt-gran-btn rounded-sm px-2.5 py-1 font-label text-label-sm text-secondary-text hover:text-main-text';
+          });
+          btn.className = 'appt-gran-btn rounded-sm px-2.5 py-1 font-label text-label-sm bg-surface text-primary-navy shadow-sm';
+          renderApptChart(btn.getAttribute('data-appt-gran'));
+        });
+      });
+
+      // Department & Doctor Performance Data
+      var departments = [
+        { name: 'Cardiology', total: 118, completed: 98, cancelled: 3, doctors: 3, uniquePts: 84 },
+        { name: 'Neurology', total: 94, completed: 76, cancelled: 2, doctors: 2, uniquePts: 66 },
+        { name: 'Pediatrics', total: 86, completed: 71, cancelled: 2, doctors: 3, uniquePts: 58 },
+        { name: 'Orthopedics', total: 78, completed: 62, cancelled: 3, doctors: 2, uniquePts: 49 },
+        { name: 'Dermatology', total: 62, completed: 51, cancelled: 1, doctors: 2, uniquePts: 34 },
+        { name: 'General Medicine', total: 48, completed: 36, cancelled: 1, doctors: 2, uniquePts: 21 }
+      ];
+
+      var doctors = [
+        { name: 'Dr. Sarah Ahmed', spec: 'Senior Consultant', dept: 'Cardiology', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDih6jw1MxxgVesFMGPvdLCmfGuO2fazYUvetJHWbKu4aLIsT6hKIfItldpBDKGJquXh4ZBJBcfeHI7DPNDVWxG6ksbc87v9Rwjx7t0MGO0dQMtpZaECyBttgOTIyF1dcMGHCyc9-gBs-2YSWqdofUzvnzlghUmG1huUZ50fv4qAqTf-NvmJTOPlsuKBA-PD411IAu_xHA5jH22hQ2NyKRwbMdXqS7TzwfiJFKgEJCqt_5f7BQ6wJ-VVe3a', assigned: 96, completed: 82, cancelled: 2, upcoming: 12, checkedIn: 84, qCompleted: 78, skipped: 3, noShow: 1, avgWait: '16 min' },
+        { name: 'Dr. Mahmud Hasan', spec: 'Consultant Neurologist', dept: 'Neurology', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCS_OdBskaXG6QP4DdkpmiPQVxBiPnSDmXLuWSSck431dRKuhKPW17ujxJ2RlrlmuasvAFnZ46JQm86Szamc3UGB3ap2EpEiPE2Xerxapr_1r4g3IqhOga3ZRQcI5dC-FhMFcHRgInBTp333d-aMso42xNYbvixmlIy2cVLvizruDQbyrEavhqIo3AdbDTs5iNegDkuzgP2m3UUusPupB4yjRwG0WAL3EJzSDfvbUnhyREEPow_6Uk5rdqj8J8', assigned: 84, completed: 68, cancelled: 2, upcoming: 10, checkedIn: 76, qCompleted: 66, skipped: 2, noShow: 2, avgWait: '22 min' },
+        { name: 'Dr. Nusrat Jahan', spec: 'Pediatric Specialist', dept: 'Pediatrics', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCAiWbgFun_susghbkrk3nuF5bsCuHnDsaU1_U8bqvqApNSpN9e3q6BFUFVWJ7nhBnGYayRiXAJvUA-C5De59r31d2kIZ8x0aBu_C75p85ZdyuqDttCBWLPBm7WWEOD-DcS64TJl4A5TpyHEIPmZVMXixEkVSUdkGJH_VAi2cHLz-KuOrE1SOpsWOfBcZy2v0lVTH8SXMRPFGoli5RNOvJ2G4DkuXTWuoHgjxPc-IjQ2ZBDjXETpC5cbzG3bJo', assigned: 78, completed: 65, cancelled: 1, upcoming: 9, checkedIn: 72, qCompleted: 64, skipped: 3, noShow: 1, avgWait: '15 min' },
+        { name: 'Dr. Arif Rahman', spec: 'Orthopedic Surgeon', dept: 'Orthopedics', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCN-37dxQyOl5ub2c7KxpNLWJ6b93zYJRO-ugB9m-xwLtwmy_AES0cW5QwUB9f5vuJnF6oGyx7ZHTzhNLGbSyQpDqRsE5szM6a0nbDaOK04Gh5c6eAPwLTAog4zaofbkeUgCJ4rCwFsS2OnHYfwaMQM-m8_S9yBgmddog9RFTKmJhs0xLq89Bns0jZXh2H7SmSMLXyv_dEd5W77TMq8qZtfc_yusDGqYGEuAEEILcbG1KYo3NhSj1WUSQLSBA', assigned: 72, completed: 58, cancelled: 3, upcoming: 8, checkedIn: 68, qCompleted: 57, skipped: 4, noShow: 2, avgWait: '20 min' },
+        { name: 'Dr. Samira Islam', spec: 'Consultant Dermatologist', dept: 'Dermatology', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBb2LPpzGUMz7lHSJfriKEK302BKei8BU-R5EOk-gWqh4MwiIDXeiQBUtBUcu6ZHOEHLSZfXFOoWnksqOiFa2zX26kNbnfYH5eLHEyZF-d87vPLWj0PGxXTGhyO2l1HgTzzWPKI5PNN5XkhKwNo1wgtmOsIqO8RiQ-l9TcBfaLUy4tm2g9VTvtzR-6bhVUKFsyh9tGWlXvdc2mSHhLeLUOLMKKst0jWRdo9H1d0X4GMWqTT1W1kMrw4DX1hRx4', assigned: 62, completed: 51, cancelled: 1, upcoming: 7, checkedIn: 59, qCompleted: 50, skipped: 1, noShow: 2, avgWait: '14 min' },
+        { name: 'Dr. Tanvir Hossain', spec: 'General Physician', dept: 'General Medicine', img: 'https://lh3.googleusercontent.com/aida/ALJJyrA8jAYXUhjrcYz4q6Rbtgd8dZhJyCcZfippeeV6nPmzed9g1nOp1CSzsvnHaa_HPRuMtM-aDoln0mXAYFg7CMVP8_4dUb2QjGo5mPYYmKmVEy7lhfDWI51bYWsIJ9vs7p0c9uX_isdFJkcmCv0FlZwI-TFtD_uuN8YYUd6QZ1HEFwPFYEQzB6UYZOPSVGCS08HGmq4_D8BeHfkCmjHTqRIC5t_2Mpc7FPV_CPNKCRpzpnmkZipg5sReUcPP0QM2', assigned: 48, completed: 36, cancelled: 1, upcoming: 6, checkedIn: 53, qCompleted: 47, skipped: 1, noShow: 1, avgWait: '17 min' }
+      ];
+
+      function renderTables() {
+        var deptFilter = document.getElementById('analytics-dept-filter').value;
+        var docFilter = document.getElementById('analytics-doc-filter').value;
+        var sortBy = document.getElementById('dept-sort').value;
+
+        var dList = departments.filter(function (d) { return deptFilter === 'all' || d.name === deptFilter; });
+        dList.sort(function (a, b) { return b[sortBy] - a[sortBy]; });
+
+        document.getElementById('dept-perf-tbody').innerHTML = dList.map(function (d) {
+          return '<tr class="hover:bg-background/60">' +
+            '<td class="px-2.5 py-2.5 font-label text-primary-navy whitespace-nowrap">' + d.name + '</td>' +
+            '<td class="px-2.5 py-2.5 text-right font-label tabular-nums">' + d.total + '</td>' +
+            '<td class="px-2.5 py-2.5 text-right text-medical-teal-dark tabular-nums">' + d.completed + '</td>' +
+            '<td class="px-2.5 py-2.5 text-right text-error tabular-nums">' + d.cancelled + '</td>' +
+            '<td class="px-2.5 py-2.5 text-right tabular-nums">' + d.doctors + '</td>' +
+            '<td class="px-2.5 py-2.5 text-right tabular-nums">' + d.uniquePts + '</td>' +
+          '</tr>';
+        }).join('');
+
+        document.getElementById('dept-perf-mobile').innerHTML = dList.map(function (d) {
+          return '<div class="rounded border border-border bg-background p-3 flex flex-col gap-1.5">' +
+            '<div class="flex justify-between font-label text-primary-navy"><span>' + d.name + '</span><span class="tabular-nums">' + d.total + ' appts</span></div>' +
+            '<div class="flex justify-between text-label-sm text-secondary-text tabular-nums"><span>Completed: ' + d.completed + '</span><span>Doctors: ' + d.doctors + '</span><span>Unique Pts: ' + d.uniquePts + '</span></div>' +
+          '</div>';
+        }).join('');
+
+        var docList = doctors.filter(function (doc) {
+          if (deptFilter !== 'all' && doc.dept !== deptFilter) return false;
+          if (docFilter !== 'all' && doc.name !== docFilter) return false;
+          return true;
+        });
+
+        document.getElementById('doc-perf-tbody').innerHTML = docList.map(function (doc) {
+          var rate = ((doc.completed / doc.assigned) * 100).toFixed(1) + '%';
+          return '<tr class="hover:bg-background/60">' +
+            '<td class="px-2.5 py-2.5"><div class="flex items-center gap-2"><img src="' + doc.img + '" alt="' + doc.name + '" class="h-7 w-7 rounded-full object-cover border border-border shrink-0"><div class="min-w-0"><div class="font-label text-main-text whitespace-nowrap">' + doc.name + '</div><div class="text-label-sm text-secondary-text whitespace-nowrap">' + doc.dept + '</div></div></div></td>' +
+            '<td class="px-2.5 py-2.5 text-right tabular-nums">' + doc.assigned + '</td>' +
+            '<td class="px-2.5 py-2.5 text-right text-medical-teal-dark tabular-nums">' + doc.completed + '</td>' +
+            '<td class="px-2.5 py-2.5 text-right text-error tabular-nums">' + doc.cancelled + '</td>' +
+            '<td class="px-2.5 py-2.5 text-right tabular-nums">' + doc.upcoming + '</td>' +
+            '<td class="px-2.5 py-2.5 text-right font-label text-primary-navy tabular-nums">' + rate + '</td>' +
+          '</tr>';
+        }).join('');
+
+        document.getElementById('doc-perf-mobile').innerHTML = docList.map(function (doc) {
+          var rate = ((doc.completed / doc.assigned) * 100).toFixed(1) + '%';
+          return '<div class="rounded border border-border bg-background p-3 flex items-center justify-between gap-2">' +
+            '<div class="flex items-center gap-2 min-w-0"><img src="' + doc.img + '" alt="' + doc.name + '" class="h-8 w-8 rounded-full object-cover border border-border shrink-0"><div class="min-w-0"><div class="font-label text-main-text truncate">' + doc.name + '</div><div class="text-label-sm text-secondary-text">' + doc.dept + ' · ' + doc.completed + '/' + doc.assigned + '</div></div></div>' +
+            '<span class="font-label text-label-sm text-primary-navy tabular-nums shrink-0">' + rate + '</span>' +
+          '</div>';
+        }).join('');
+
+        document.getElementById('queue-perf-tbody').innerHTML = docList.map(function (doc) {
+          return '<tr class="hover:bg-background/60">' +
+            '<td class="px-2 py-2"><div class="font-label text-main-text whitespace-nowrap">' + doc.name + '</div><div class="text-label-sm text-secondary-text whitespace-nowrap">' + doc.dept + '</div></td>' +
+            '<td class="px-2 py-2 text-right tabular-nums">' + doc.checkedIn + '</td>' +
+            '<td class="px-2 py-2 text-right text-medical-teal-dark tabular-nums">' + doc.qCompleted + '</td>' +
+            '<td class="px-2 py-2 text-right tabular-nums">' + doc.skipped + '</td>' +
+            '<td class="px-2 py-2 text-right tabular-nums">' + doc.noShow + '</td>' +
+            '<td class="px-2 py-2 text-right font-label text-primary-navy tabular-nums whitespace-nowrap">' + doc.avgWait + '</td>' +
+          '</tr>';
+        }).join('');
+
+        document.getElementById('queue-perf-mobile').innerHTML = docList.map(function (doc) {
+          return '<div class="rounded border border-border bg-background p-3 flex flex-col gap-1">' +
+            '<div class="flex items-center justify-between gap-2"><span class="font-label text-main-text truncate">' + doc.name + '</span><span class="font-label text-label-sm text-primary-navy tabular-nums shrink-0">' + doc.avgWait + '</span></div>' +
+            '<div class="flex items-center justify-between text-label-sm text-secondary-text tabular-nums"><span>' + doc.dept + '</span><span>In: ' + doc.checkedIn + ' · Done: ' + doc.qCompleted + ' · Skip: ' + doc.skipped + ' · NS: ' + doc.noShow + '</span></div>' +
+          '</div>';
+        }).join('');
+      }
+
+      // Period Switching
+      var periodKPIs = {
+        today: { appts: '24', apptsCmp: '+4.3% vs yesterday', pts: '22', ptsCmp: '+10.0% vs yesterday', comp: '18', compCmp: '75.0% completion', col: '৳52,000', colCmp: '+8.3% vs yesterday', out: '৳16,500', scope: 'Scope: 25 Dec 2026 (Asia/Dhaka)' },
+        week: { appts: '132', apptsCmp: '+5.6% vs prev. 125', pts: '98', ptsCmp: '+4.2% vs prev. 94', comp: '108', compCmp: '81.8% completion', col: '৳198,500', colCmp: '+11.5% vs prev. ৳178k', out: '৳65,500', scope: 'Scope: 19 Dec – 25 Dec 2026 (Asia/Dhaka)' },
+        month: { appts: '486', apptsCmp: '+8.4% vs prev. 448', pts: '312', ptsCmp: '+5.8% vs prev. 295', comp: '394', compCmp: '81.1% completion', col: '৳625,000', colCmp: '+6.2% vs prev. ৳588.5k', out: '৳225,000', scope: 'Scope: 01 Dec – 25 Dec 2026 (Asia/Dhaka)' },
+        last_month: { appts: '448', apptsCmp: '+2.1% vs Oct', pts: '295', ptsCmp: '+3.5% vs Oct', comp: '364', compCmp: '81.3% completion', col: '৳588,500', colCmp: '+1.1% vs Oct', out: '৳42,000', scope: 'Scope: 01 Nov – 30 Nov 2026 (Asia/Dhaka)' },
+        quarter: { appts: '1,372', apptsCmp: '+9.2% vs Q3', pts: '842', ptsCmp: '+7.4% vs Q3', comp: '1,113', compCmp: '81.1% completion', col: '৳1,811,000', colCmp: '+8.9% vs Q3', out: '৳267,000', scope: 'Scope: Q4 2026 (Oct – Dec · Asia/Dhaka)' },
+        year: { appts: '5,240', apptsCmp: '+14.2% vs 2025', pts: '1,420', ptsCmp: '+18.5% vs 2025', comp: '4,296', compCmp: '82.0% completion', col: '৳7,420,000', colCmp: '+9.4% vs 2025', out: '৳312,000', scope: 'Scope: Year 2026 (Asia/Dhaka)' },
+        custom: { appts: '310', apptsCmp: 'Custom range', pts: '214', ptsCmp: 'Custom range', comp: '252', compCmp: '81.3% completion', col: '৳390,000', colCmp: 'Custom range', out: '৳122,000', scope: 'Scope: Custom Range (Asia/Dhaka)' }
+      };
+
+      document.getElementById('reporting-period').addEventListener('change', function () {
+        var val = this.value;
+        document.getElementById('custom-date-wrap').hidden = (val !== 'custom');
+        document.getElementById('scope-pill').hidden = (val === 'custom');
+        var d = periodKPIs[val];
+        document.getElementById('kpi-appts').textContent = d.appts;
+        document.getElementById('kpi-appts-cmp').textContent = d.apptsCmp;
+        document.getElementById('kpi-patients').textContent = d.pts;
+        document.getElementById('kpi-patients-cmp').textContent = d.ptsCmp;
+        document.getElementById('kpi-completed').textContent = d.comp;
+        document.getElementById('kpi-completed-cmp').textContent = d.compCmp;
+        document.getElementById('kpi-collections').textContent = d.col;
+        document.getElementById('kpi-collections-cmp').textContent = d.colCmp;
+        document.getElementById('kpi-outstanding').textContent = d.out;
+        document.getElementById('scope-pill').textContent = d.scope;
+      });
+
+      document.getElementById('analytics-dept-filter').addEventListener('change', renderTables);
+      document.getElementById('analytics-doc-filter').addEventListener('change', renderTables);
+      document.getElementById('dept-sort').addEventListener('change', renderTables);
+      document.getElementById('refresh-analytics-btn').addEventListener('click', function () {
+        renderTables();
+        showToast('Hospital analytics refreshed.');
+      });
+
+      renderApptChart('weekly');
+      renderTables();
+    })();
+  </script>
+
+
+</body></html>

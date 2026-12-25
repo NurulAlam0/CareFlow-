@@ -1,0 +1,911 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Appointments — CareFlow Hospital Appointment Management</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-navy': '#173B57',
+        'on-primary-navy': '#FFFFFF',
+        'primary-hover': '#0C334E',
+        'primary-tint': '#E8F2FF',
+        'medical-teal': '#159A91',
+        'medical-teal-dark': '#006A64',
+        'medical-teal-tint': '#F2FFFC',
+        'background': '#F7F9FB',
+        'white': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#263746',
+        'main-text': '#263746',
+        'secondary-text': '#64707D',
+        'border': '#E7ECF0',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+        'success': '#006A64',
+        'on-success': '#FFFFFF',
+        'success-container': '#F2FFFC',
+        'on-success-container': '#003733',
+        'warning': '#795826',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEEDB',
+        'on-warning-container': '#442B00',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="bg-background text-main-text font-body antialiased">
+
+  <div class="flex min-h-[1024px] w-full bg-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" hidden class="fixed inset-0 z-30 bg-primary-navy/40 lg:hidden" aria-hidden="true"></div>
+
+    <!-- LEFT SIDEBAR (Patient Portal Shell from Screens 09 & 10) -->
+    <aside id="sidebar" aria-label="Patient Portal Navigation" class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border bg-surface transition-transform duration-surface-enter ease-surface-enter -translate-x-full lg:static lg:translate-x-0 lg:shrink-0 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-md">
+        <a href="PatientDashboard.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal rounded min-w-0">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-primary-navy text-white" aria-hidden="true">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10.5 4.5H13.5V10.5H19.5V13.5H13.5V19.5H10.5V13.5H4.5V10.5H10.5V4.5Z" fill="#159A91"></path>
+              <path d="M12 2.5C6.753 2.5 2.5 6.753 2.5 12C2.5 17.247 6.753 21.5 12 21.5C17.247 21.5 21.5 17.247 21.5 12" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy leading-tight truncate">CareFlow</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text truncate">Patient Portal</span>
+          </div>
+        </a>
+        <button id="close-mobile-sidebar" type="button" aria-label="Close navigation menu" class="inline-flex shrink-0 items-center justify-center rounded p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text lg:hidden">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto px-gutter-md py-gutter-lg flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="sidebar-label px-gutter-sm font-label text-label-sm text-secondary-text tracking-wider uppercase">Patient Portal</span>
+          <a href="PatientDashboard.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Dashboard</span>
+          </a>
+          <a href="BookAppointment.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">add_circle</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Book Appointment</span>
+          </a>
+          <a href="MyAppointments.html" aria-current="page" class="relative flex items-center gap-gutter-sm rounded bg-medical-teal-tint px-gutter-sm py-2.5 font-label text-label-md text-medical-teal-dark">
+            <span class="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-medical-teal" aria-hidden="true"></span>
+            <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">event_note</span>
+            <span class="sidebar-label" data-design-text-token="label-md">My Appointments</span>
+          </a>
+          <a href="PatientDashboard.html#my-queue" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">queue</span>
+            <span class="sidebar-label" data-design-text-token="label-md">My Queue Status</span>
+          </a>
+          <a href="PatientDashboard.html#my-prescriptions" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">prescriptions</span>
+            <span class="sidebar-label" data-design-text-token="label-md">My Prescriptions</span>
+          </a>
+          <a href="PatientDashboard.html#my-bills" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">receipt_long</span>
+            <span class="sidebar-label" data-design-text-token="label-md">My Bills &amp; Payments</span>
+          </a>
+        </div>
+
+        <div class="mt-auto flex flex-col gap-gutter-xs border-t border-border pt-gutter-md">
+          <a href="#my-profile" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">account_circle</span>
+            <span class="sidebar-label" data-design-text-token="label-md">My Profile</span>
+          </a>
+          <a href="#notifications" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">notifications</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Notifications</span>
+          </a>
+          <a href="#support" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">help</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Help &amp; Support</span>
+          </a>
+          <a href="../login/CareFlowLogin.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-error transition-colors duration-state-change hover:bg-error-container">
+            <span class="material-symbols-outlined text-title-md text-error" aria-hidden="true">logout</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Logout</span>
+          </a>
+        </div>
+      </nav>
+
+      <div class="border-t border-border p-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-tint font-label text-label-md text-primary-navy border border-border">NC</div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-main-text truncate">Nadia Chowdhury</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text truncate">PAT-2026-0418</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE COLUMN -->
+    <div class="flex flex-1 flex-col min-w-0">
+
+      <!-- TOP NAVIGATION BAR -->
+      <header class="sticky top-0 z-20 flex items-center justify-between gap-gutter-md border-b border-border bg-surface px-gutter-lg py-3">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <button id="open-mobile-sidebar" type="button" aria-label="Open navigation menu" class="inline-flex items-center justify-center rounded border border-border p-gutter-xs text-main-text hover:bg-background lg:hidden">
+            <span class="material-symbols-outlined text-title-md">menu</span>
+          </button>
+
+          <button id="collapse-sidebar-btn" type="button" aria-label="Toggle sidebar width" class="hidden lg:inline-flex items-center justify-center rounded border border-border p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text">
+            <span class="material-symbols-outlined text-title-md">dock_to_right</span>
+          </button>
+
+          <div class="flex flex-col min-w-0">
+            <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 font-label text-label-sm text-secondary-text">
+              <a href="PatientDashboard.html" class="hover:text-primary-navy">Patient Portal</a>
+              <span aria-hidden="true">/</span>
+              <span class="text-primary-navy">My Appointments</span>
+            </nav>
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-main-text truncate">My Appointments</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <div class="hidden md:flex items-center gap-1.5 rounded border border-border bg-background px-3 py-1.5 font-label text-label-sm text-main-text">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">schedule</span>
+            <span data-design-text-token="label-sm">Asia/Dhaka</span>
+          </div>
+
+          <div class="relative">
+            <button id="notif-btn" type="button" aria-label="Notifications" aria-expanded="false" class="relative inline-flex items-center justify-center rounded border border-border bg-surface p-2 text-secondary-text hover:bg-background hover:text-main-text">
+              <span class="material-symbols-outlined text-title-md">notifications</span>
+              <span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-medical-teal" aria-hidden="true"></span>
+            </button>
+            <div id="notif-dropdown" hidden class="absolute right-0 mt-2 w-72 rounded-md border border-border bg-surface p-gutter-md shadow-lg z-30">
+              <span class="font-headline text-label-lg text-main-text block border-b border-border pb-2 mb-2">Notifications</span>
+              <p class="font-body text-body-sm text-secondary-text">Appointment APT-2026-00124 confirmed for 28 Dec 2026.</p>
+            </div>
+          </div>
+
+          <div class="relative">
+            <button id="profile-menu-btn" type="button" aria-expanded="false" class="flex items-center gap-gutter-sm rounded border border-border bg-surface px-2 py-1.5 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal">
+              <div class="flex h-7 w-7 items-center justify-center rounded-full bg-primary-tint font-label text-label-sm text-primary-navy">NC</div>
+              <div class="hidden sm:flex flex-col text-left">
+                <span class="font-label text-label-sm text-main-text leading-tight">Nadia Chowdhury</span>
+                <span class="font-body text-label-sm text-secondary-text leading-tight">PAT-2026-0418</span>
+              </div>
+              <span class="material-symbols-outlined text-title-md text-secondary-text">expand_more</span>
+            </button>
+            <div id="profile-dropdown" hidden class="absolute right-0 mt-2 w-48 rounded-md border border-border bg-surface py-1 shadow-lg z-30">
+              <a href="PatientDashboard.html" class="flex items-center gap-2 px-3 py-2 font-body text-body-sm text-main-text hover:bg-background">
+                <span class="material-symbols-outlined text-title-md text-secondary-text">dashboard</span>
+                <span>Dashboard</span>
+              </a>
+              <a href="../login/CareFlowLogin.html" class="flex items-center gap-2 px-3 py-2 font-body text-body-sm text-error hover:bg-error-container">
+                <span class="material-symbols-outlined text-title-md text-error">logout</span>
+                <span>Logout</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN CONTENT AREA -->
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-[1440px] w-full mx-auto">
+
+        <!-- Live Feedback Toast -->
+        <div id="action-toast" hidden role="status" aria-live="polite" class="flex items-center justify-between gap-gutter-md rounded-md border border-medical-teal bg-medical-teal-tint px-gutter-md py-3">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-title-md text-medical-teal-dark" aria-hidden="true">check_circle</span>
+            <span id="toast-message" data-design-text-token="body-sm" class="font-body text-body-sm text-main-text"></span>
+          </div>
+          <button id="close-toast" type="button" aria-label="Dismiss notification" class="text-secondary-text hover:text-main-text">
+            <span class="material-symbols-outlined text-title-md">close</span>
+          </button>
+        </div>
+
+        <!-- SECTION 3: Page Header -->
+        <section class="flex flex-col md:flex-row md:items-center md:justify-between gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text">My Appointments</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-secondary-text text-pretty">
+              View your upcoming visits, track appointment status, and manage your hospital bookings.
+            </p>
+          </div>
+          <a href="BookAppointment.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm rounded bg-medical-teal-dark px-gutter-lg py-2.5 font-label text-label-lg text-white shadow-sm transition-colors duration-state-change hover:bg-medical-teal shrink-0">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg">Book New Appointment</span>
+          </a>
+        </section>
+
+        <!-- SECTION 4: Appointment Overview Statistics -->
+        <section aria-label="Appointment overview statistics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-sm lg:gap-gutter-md items-stretch">
+          <article class="flex items-center justify-between gap-2 rounded-md border border-border bg-surface p-3.5 shadow-sm h-full">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text leading-tight">Total Appointments</span>
+              <span id="kpi-total" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text tabular-nums">6</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text leading-tight">All recorded visits</span>
+            </div>
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-tint text-primary-navy">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_month</span>
+            </div>
+          </article>
+
+          <article class="flex items-center justify-between gap-2 rounded-md border border-border bg-surface p-3.5 shadow-sm h-full">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text leading-tight">Upcoming Appointments</span>
+              <span id="kpi-upcoming" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text tabular-nums">2</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text leading-tight">Active scheduled visits</span>
+            </div>
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-medical-teal-tint text-medical-teal-dark">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">event_upcoming</span>
+            </div>
+          </article>
+
+          <article class="flex items-center justify-between gap-2 rounded-md border border-border bg-surface p-3.5 shadow-sm h-full">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text leading-tight">Completed Appointments</span>
+              <span id="kpi-completed" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text tabular-nums">3</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text leading-tight">Finished consultations</span>
+            </div>
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-success-container text-on-success-container">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">task_alt</span>
+            </div>
+          </article>
+
+          <article class="flex items-center justify-between gap-2 rounded-md border border-border bg-surface p-3.5 shadow-sm h-full">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text leading-tight">Cancelled Appointments</span>
+              <span id="kpi-cancelled" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text tabular-nums">1</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text leading-tight">Cancelled bookings</span>
+            </div>
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-error-container text-error">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">event_busy</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- SECTION 5, 6 & 7: Tabs + Filter Toolbar + Appointment List -->
+        <section aria-label="My Appointments List" class="rounded-md border border-border bg-surface shadow-sm flex flex-col">
+
+          <!-- Navigation Tabs -->
+          <div class="flex items-center gap-gutter-md overflow-x-auto border-b border-border px-gutter-lg pt-2" role="tablist" aria-label="Appointment categories">
+            <button type="button" role="tab" aria-selected="true" data-tab="all" class="apt-tab border-b-2 border-medical-teal pb-3 pt-2 font-label text-label-md text-medical-teal-dark whitespace-nowrap">All Appointments</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="Upcoming" class="apt-tab border-b-2 border-transparent pb-3 pt-2 font-label text-label-md text-secondary-text hover:text-main-text whitespace-nowrap">Upcoming</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="Past" class="apt-tab border-b-2 border-transparent pb-3 pt-2 font-label text-label-md text-secondary-text hover:text-main-text whitespace-nowrap">Past</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="Cancelled" class="apt-tab border-b-2 border-transparent pb-3 pt-2 font-label text-label-md text-secondary-text hover:text-main-text whitespace-nowrap">Cancelled</button>
+          </div>
+
+          <!-- Search & Filter Toolbar -->
+          <div class="flex flex-col gap-gutter-sm border-b border-border p-gutter-lg">
+            <div class="flex flex-col lg:flex-row gap-gutter-sm">
+              <div class="relative flex-1">
+                <label class="sr-only" for="apt-search">Search by appointment reference or doctor name</label>
+                <span class="material-symbols-outlined text-title-md text-secondary-text absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+                <input id="apt-search" type="search" placeholder="Search by appointment reference or doctor name..." class="w-full rounded border border-border bg-surface pl-10 pr-3 py-2 font-body text-body-sm text-main-text placeholder:text-secondary-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+              </div>
+              <div class="flex flex-wrap items-center gap-gutter-xs">
+                <select id="filter-dept" aria-label="Department" class="rounded border border-border bg-surface pl-3 pr-7 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                  <option value="all">All Departments</option>
+                  <option value="Cardiology">Cardiology</option>
+                  <option value="Neurology">Neurology</option>
+                  <option value="Orthopedics">Orthopedics</option>
+                  <option value="Pediatrics">Pediatrics</option>
+                </select>
+                <select id="filter-status" aria-label="Appointment Status" class="rounded border border-border bg-surface pl-3 pr-7 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                  <option value="all">All Status</option>
+                  <option value="Booked">Booked</option>
+                  <option value="Confirmed">Confirmed</option>
+                  <option value="Checked In">Checked In</option>
+                  <option value="In Consultation">In Consultation</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Cancelled">Cancelled</option>
+                  <option value="No Show">No Show</option>
+                  <option value="Rescheduled">Rescheduled</option>
+                </select>
+                <select id="filter-type" aria-label="Appointment Type" class="rounded border border-border bg-surface pl-3 pr-7 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                  <option value="all">All Types</option>
+                  <option value="In Person">In Person</option>
+                  <option value="Follow Up">Follow Up</option>
+                </select>
+                <select id="sort-order" aria-label="Sort by date" class="rounded border border-border bg-surface pl-3 pr-7 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                  <option value="newest">Newest First</option>
+                  <option value="oldest">Oldest First</option>
+                </select>
+                <button id="clear-filters-btn" type="button" class="rounded border border-border bg-background px-3 py-2 font-label text-label-sm text-main-text hover:bg-surface">Clear Filters</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Desktop & Tablet Table -->
+          <div class="hidden md:block w-full overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-border bg-background">
+                  <th scope="col" class="px-2.5 py-2.5 font-label text-label-sm text-secondary-text uppercase tracking-wider">Reference</th>
+                  <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-secondary-text uppercase tracking-wider">Doctor</th>
+                  <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-secondary-text uppercase tracking-wider">Department</th>
+                  <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-secondary-text uppercase tracking-wider">Date &amp; Time</th>
+                  <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-secondary-text uppercase tracking-wider">Type</th>
+                  <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-secondary-text uppercase tracking-wider">Fee</th>
+                  <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-secondary-text uppercase tracking-wider">Status</th>
+                  <th scope="col" class="px-2.5 py-2.5 font-label text-label-sm text-secondary-text uppercase tracking-wider text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="apt-tbody" class="divide-y divide-border font-body text-body-sm">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Mobile Card List (390px) -->
+          <div id="apt-mobile-list" class="md:hidden divide-y divide-border">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Empty State -->
+          <div id="apt-empty-state" hidden class="flex flex-col items-center justify-center gap-gutter-sm py-section px-gutter-lg text-center">
+            <span class="material-symbols-outlined text-headline-lg text-secondary-text" aria-hidden="true">event_busy</span>
+            <p class="font-body text-body-md text-main-text">No appointments found matching your criteria.</p>
+            <button id="empty-clear-btn" type="button" class="font-label text-label-md text-medical-teal-dark hover:underline">Clear Filters</button>
+          </div>
+
+          <!-- Pagination Footer -->
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md border-t border-border px-gutter-lg py-3">
+            <div class="flex items-center gap-3">
+              <span id="apt-results-summary" data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text tabular-nums">Showing 1 to 6 of 6 appointments</span>
+              <select aria-label="Rows per page" class="rounded border border-border bg-surface px-2 py-1 font-label text-label-sm text-main-text">
+                <option value="10">10 / page</option>
+                <option value="20">20 / page</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" disabled class="rounded border border-border px-2.5 py-1 font-label text-label-sm text-secondary-text disabled:opacity-50">Previous</button>
+              <button type="button" aria-current="page" class="rounded bg-primary-navy px-2.5 py-1 font-label text-label-sm text-white">1</button>
+              <button type="button" disabled class="rounded border border-border px-2.5 py-1 font-label text-label-sm text-secondary-text disabled:opacity-50">Next</button>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- SECTION 8: RIGHT-SIDE APPOINTMENT DETAILS DRAWER -->
+  <div id="details-drawer-backdrop" hidden class="fixed inset-0 z-50 bg-primary-navy/50 flex justify-end">
+    <div role="dialog" aria-modal="true" aria-labelledby="details-drawer-title" class="w-full max-w-lg bg-surface h-full border-l border-border shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-md shrink-0">
+        <h2 id="details-drawer-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Appointment Details</h2>
+        <button id="close-details-drawer" type="button" aria-label="Close details drawer" class="rounded p-1 text-secondary-text hover:bg-background">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+
+      <div id="details-drawer-body" class="flex-1 overflow-y-auto p-gutter-lg flex flex-col gap-gutter-md">
+        <!-- Populated by JS -->
+      </div>
+
+      <div id="details-drawer-footer" class="border-t border-border px-gutter-lg py-gutter-md flex flex-wrap items-center justify-end gap-gutter-sm shrink-0 bg-background">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 9: RESCHEDULE APPOINTMENT MODAL -->
+  <div id="reschedule-modal-backdrop" hidden class="fixed inset-0 z-50 bg-primary-navy/50 flex items-center justify-center p-gutter-md">
+    <div role="dialog" aria-modal="true" aria-labelledby="reschedule-modal-title" class="w-full max-w-lg rounded-md border border-border bg-surface p-gutter-lg shadow-xl flex flex-col gap-gutter-md max-h-[921px] overflow-y-auto" data-stitch-vh="max-h-[921px]===max-h-[90vh]">
+      <div class="flex items-center justify-between border-b border-border pb-3">
+        <h3 id="reschedule-modal-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Reschedule Your Appointment</h3>
+        <button id="close-reschedule-modal" type="button" aria-label="Close modal" class="rounded p-1 text-secondary-text hover:bg-background">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+
+      <div id="reschedule-current-box" class="rounded border border-border bg-background p-3 flex flex-col gap-1 font-body text-body-sm"></div>
+
+      <!-- 409 SLOT_TAKEN Conflict Alert -->
+      <div id="reschedule-conflict-alert" hidden role="alert" class="rounded border border-error bg-error-container p-3 flex flex-col gap-1.5">
+        <span class="font-label text-label-md text-error">This Time Slot Is No Longer Available</span>
+        <p class="font-body text-body-sm text-on-error-container">Please refresh availability and select another time.</p>
+        <div class="flex gap-2 pt-1">
+          <button id="reschedule-refresh-slots" type="button" class="rounded bg-error px-3 py-1 font-label text-label-sm text-white">Refresh Available Slots</button>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label for="reschedule-date" class="font-label text-label-md text-main-text">New Appointment Date (Asia/Dhaka)</label>
+        <input id="reschedule-date" type="date" min="2026-12-25" value="2026-12-29" class="rounded border border-border bg-surface px-3 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <span class="font-label text-label-md text-main-text">Available Time Slots</span>
+        <div id="reschedule-slots-grid" class="grid grid-cols-3 gap-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+        <button id="test-reschedule-conflict" type="button" class="rounded border border-border bg-background px-3 py-2 font-label text-label-sm text-secondary-text hover:text-main-text">Test 409 Conflict</button>
+        <div class="flex items-center gap-2">
+          <button id="cancel-reschedule-btn" type="button" class="rounded border border-border bg-surface px-gutter-md py-2 font-label text-label-md text-main-text hover:bg-background">Cancel</button>
+          <button id="confirm-reschedule-btn" type="button" disabled class="rounded bg-medical-teal-dark px-gutter-md py-2 font-label text-label-md text-white hover:bg-medical-teal disabled:opacity-40 disabled:cursor-not-allowed">Confirm Reschedule</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 10: CANCEL APPOINTMENT MODAL -->
+  <div id="cancel-modal-backdrop" hidden class="fixed inset-0 z-50 bg-primary-navy/50 flex items-center justify-center p-gutter-md">
+    <div role="dialog" aria-modal="true" aria-labelledby="cancel-modal-title" class="w-full max-w-md rounded-md border border-border bg-surface p-gutter-lg shadow-xl flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between border-b border-border pb-3">
+        <h3 id="cancel-modal-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Cancel Appointment?</h3>
+        <button id="close-cancel-modal" type="button" aria-label="Close modal" class="rounded p-1 text-secondary-text hover:bg-background">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+      <div id="cancel-summary-box" class="rounded border border-border bg-background p-3 font-body text-body-sm text-main-text"></div>
+      <p class="font-body text-body-sm text-main-text">Are you sure you want to cancel this appointment?</p>
+      <div class="flex flex-col gap-1">
+        <label for="cancel-reason-input" class="font-label text-label-sm text-main-text">Cancellation Reason (Optional)</label>
+        <input id="cancel-reason-input" type="text" placeholder="e.g., Schedule conflict" class="rounded border border-border bg-surface px-3 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+      </div>
+      <p class="font-body text-label-sm text-secondary-text">Cancellation is processed according to CareFlow hospital policy. The reserved slot will be released upon confirmation.</p>
+      <div class="flex items-center justify-end gap-gutter-sm pt-2">
+        <button id="keep-apt-btn" type="button" class="rounded border border-border bg-surface px-gutter-md py-2 font-label text-label-md text-main-text hover:bg-background">Keep Appointment</button>
+        <button id="confirm-cancel-btn" type="button" class="rounded bg-error px-gutter-md py-2 font-label text-label-md text-white hover:opacity-90">Confirm Cancellation</button>
+      </div>
+    </div>
+  </div>
+
+  <script data-stitch-original-script="f8c59ab0a28d5c63===../../images/doctor_sarah_ahmed.jpg|||f8c59ab0a28d5c63===../../images/doctor_sarah_ahmed.jpg|||f8c59ab0a28d5c63===../../images/doctor_sarah_ahmed.jpg|||296301d244b72f38===../../images/doctor_mahmud_hasan.jpg|||f8cce58489450273===../../images/doctor_nusrat_jahan.jpg|||057034254e9bdf99===../../images/doctor_arif_rahman.jpg">
+    (function () {
+      // Sidebar & Header Dropdowns
+      var sidebar = document.getElementById('sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      var openBtn = document.getElementById('open-mobile-sidebar');
+      var closeBtn = document.getElementById('close-mobile-sidebar');
+      var collapseBtn = document.getElementById('collapse-sidebar-btn');
+
+      if (openBtn) openBtn.addEventListener('click', function () {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.hidden = false;
+      });
+      if (closeBtn) closeBtn.addEventListener('click', function () {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.hidden = true;
+      });
+      if (backdrop) backdrop.addEventListener('click', function () {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.hidden = true;
+      });
+      if (collapseBtn) collapseBtn.addEventListener('click', function () {
+        var collapsed = sidebar.classList.toggle('w-20');
+        sidebar.classList.toggle('w-64', !collapsed);
+        sidebar.querySelectorAll('.sidebar-label').forEach(function (el) { el.classList.toggle('hidden', collapsed); });
+      });
+
+      var notifBtn = document.getElementById('notif-btn');
+      var notifDropdown = document.getElementById('notif-dropdown');
+      var profileBtn = document.getElementById('profile-menu-btn');
+      var profileDropdown = document.getElementById('profile-dropdown');
+      if (notifBtn) notifBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        notifDropdown.hidden = !notifDropdown.hidden;
+        if (profileDropdown) profileDropdown.hidden = true;
+      });
+      if (profileBtn) profileBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        profileDropdown.hidden = !profileDropdown.hidden;
+        if (notifDropdown) notifDropdown.hidden = true;
+      });
+      document.addEventListener('click', function () {
+        if (notifDropdown) notifDropdown.hidden = true;
+        if (profileDropdown) profileDropdown.hidden = true;
+      });
+
+      // Toast
+      var toast = document.getElementById('action-toast');
+      var toastMsg = document.getElementById('toast-message');
+      document.getElementById('close-toast').addEventListener('click', function () { toast.hidden = true; });
+      function showToast(msg) {
+        toastMsg.textContent = msg;
+        toast.hidden = false;
+      }
+
+      // Fictional Preview Appointments (scoped strictly to Nadia Chowdhury)
+      var appointments = [
+        { ref: 'APT-2026-00124', doctor: 'Dr. Sarah Ahmed', specialty: 'Cardiologist', photo: 'https://lh3.googleusercontent.com/aida/ALJJyrDih6jw1MxxgVesFMGPvdLCmfGuO2fazYUvetJHWbKu4aLIsT6hKIfItldpBDKGJquXh4ZBJBcfeHI7DPNDVWxG6ksbc87v9Rwjx7t0MGO0dQMtpZaECyBttgOTIyF1dcMGHCyc9-gBs-2YSWqdofUzvnzlghUmG1huUZ50fv4qAqTf-NvmJTOPlsuKBA-PD411IAu_xHA5jH22hQ2NyKRwbMdXqS7TzwfiJFKgEJCqt_5f7BQ6wJ-VVe3a', dept: 'Cardiology', date: '2026-12-28', displayDate: '28 Dec 2026', time: '10:30 AM', type: 'In Person', fee: 1500, status: 'Confirmed', category: 'Upcoming', bookedAt: '24 Dec 2026, 02:15 PM', confirmedAt: '24 Dec 2026, 02:16 PM' },
+        { ref: 'APT-2026-00121', doctor: 'Dr. Sarah Ahmed', specialty: 'Cardiologist', photo: 'https://lh3.googleusercontent.com/aida/ALJJyrDih6jw1MxxgVesFMGPvdLCmfGuO2fazYUvetJHWbKu4aLIsT6hKIfItldpBDKGJquXh4ZBJBcfeHI7DPNDVWxG6ksbc87v9Rwjx7t0MGO0dQMtpZaECyBttgOTIyF1dcMGHCyc9-gBs-2YSWqdofUzvnzlghUmG1huUZ50fv4qAqTf-NvmJTOPlsuKBA-PD411IAu_xHA5jH22hQ2NyKRwbMdXqS7TzwfiJFKgEJCqt_5f7BQ6wJ-VVe3a', dept: 'Cardiology', date: '2026-12-25', displayDate: '25 Dec 2026', time: '10:00 AM', type: 'In Person', fee: 1500, status: 'Checked In', category: 'Upcoming', bookedAt: '22 Dec 2026, 11:00 AM', confirmedAt: '22 Dec 2026, 11:05 AM', checkedInAt: '25 Dec 2026, 09:42 AM' },
+        { ref: 'APT-2026-00098', doctor: 'Dr. Sarah Ahmed', specialty: 'Cardiologist', photo: 'https://lh3.googleusercontent.com/aida/ALJJyrDih6jw1MxxgVesFMGPvdLCmfGuO2fazYUvetJHWbKu4aLIsT6hKIfItldpBDKGJquXh4ZBJBcfeHI7DPNDVWxG6ksbc87v9Rwjx7t0MGO0dQMtpZaECyBttgOTIyF1dcMGHCyc9-gBs-2YSWqdofUzvnzlghUmG1huUZ50fv4qAqTf-NvmJTOPlsuKBA-PD411IAu_xHA5jH22hQ2NyKRwbMdXqS7TzwfiJFKgEJCqt_5f7BQ6wJ-VVe3a', dept: 'Cardiology', date: '2026-12-18', displayDate: '18 Dec 2026', time: '11:00 AM', type: 'In Person', fee: 1500, status: 'Completed', category: 'Past', bookedAt: '15 Dec 2026, 04:10 PM', confirmedAt: '15 Dec 2026, 04:12 PM', checkedInAt: '18 Dec 2026, 10:48 AM', completedAt: '18 Dec 2026, 11:25 AM' },
+        { ref: 'APT-2026-00072', doctor: 'Dr. Mahmud Hasan', specialty: 'Neurologist', photo: 'https://lh3.googleusercontent.com/aida/ALJJyrAw8it95LAslre8HEppTnzOna5klJwU0cWgCwapFaQmVxKKKX7Loq5dB4U-cMn59TZQ0-VR42du1TJHpXE8S1JUV_aR-hnOBWq8sk-F-DyzhL32l-ZvQtWQ4aZzK6G6mx9Chdc_oaHayHGBQrltsALjiA2xJhcDvXTs6WD1fhrTDC2KJ6irxZwCLxJTny5F_8qBRbvAgq7EretioeoGWOYC8uXI1HK1lodC5y2-aHXzpWrIe0zJro83Lb2nIuU', dept: 'Neurology', date: '2026-12-04', displayDate: '04 Dec 2026', time: '03:00 PM', type: 'Follow Up', fee: 1000, status: 'Completed', category: 'Past', bookedAt: '01 Dec 2026, 09:30 AM', confirmedAt: '01 Dec 2026, 09:31 AM', checkedInAt: '04 Dec 2026, 02:45 PM', completedAt: '04 Dec 2026, 03:20 PM' },
+        { ref: 'APT-2026-00061', doctor: 'Dr. Nusrat Jahan', specialty: 'Pediatrician', photo: 'https://lh3.googleusercontent.com/aida/ALJJyrB8ysmc1l_qQKeAxkUq63xlXDr_7Xf1yvfJPYzryPxq4OISVAI_qhPQd2dLoarRJCwJyERvwS5bADzMDcPM2mnF2qoTCqHOIQS98nG0SxvmzdU0sZgiSI6uFS4rHVmOA1JgNfO0bdn3j1NUQNIlZlfqMoNqtD3slTDa4E3SP7bcl2ESIE5qN8StAqw9WqyVQq84-aW5bA3T0zAtDDmCEjIsq1f5Zn9fw1KMNf4O_D99XamozEIpw6Cu-mJGiHQ', dept: 'Pediatrics', date: '2026-11-28', displayDate: '28 Nov 2026', time: '04:30 PM', type: 'In Person', fee: 1200, status: 'Completed', category: 'Past', bookedAt: '25 Nov 2026, 01:00 PM', confirmedAt: '25 Nov 2026, 01:05 PM', checkedInAt: '28 Nov 2026, 04:15 PM', completedAt: '28 Nov 2026, 04:50 PM' },
+        { ref: 'APT-2026-00054', doctor: 'Dr. Arif Rahman', specialty: 'Orthopedic Specialist', photo: 'https://lh3.googleusercontent.com/aida/ALJJyrCN-37dxQyOl5ub2c7KxpNLWJ6b93zYJRO-ugB9m-xwLtwmy_AES0cW5QwUB9f5vuJnF6oGyx7ZHTzhNLGbSyQpDqRsE5szM6a0nbDaOK04Gh5c6eAPwLTAog4zaofbkeUgCJ4rCwFsS2OnHYfwaMQM-m8_S9yBgmddog9RFTKmJhs0xLq89Bns0jZXh2H7SmSMLXyv_dEd5W77TMq8qZtfc_yusDGqYGEuAEEILcbG1KYo3NhSj1WUSQLSBA', dept: 'Orthopedics', date: '2026-11-20', displayDate: '20 Nov 2026', time: '09:30 AM', type: 'In Person', fee: 1500, status: 'Cancelled', category: 'Cancelled', bookedAt: '18 Nov 2026, 10:15 AM', cancelledAt: '19 Nov 2026, 05:40 PM', cancellationReason: 'Patient requested cancellation due to travel.' }
+      ];
+
+      var activeTab = 'all';
+      var searchInput = document.getElementById('apt-search');
+      var filterDept = document.getElementById('filter-dept');
+      var filterStatus = document.getElementById('filter-status');
+      var filterType = document.getElementById('filter-type');
+      var sortOrder = document.getElementById('sort-order');
+
+      function getStatusBadge(st) {
+        switch (st) {
+          case 'Booked': return { cls: 'bg-primary-tint text-primary-navy', icon: 'event' };
+          case 'Confirmed': return { cls: 'bg-success-container text-on-success-container', icon: 'verified' };
+          case 'Checked In': return { cls: 'bg-warning-container text-on-warning-container', icon: 'how_to_reg' };
+          case 'In Consultation': return { cls: 'bg-medical-teal-dark text-white', icon: 'stethoscope' };
+          case 'Completed': return { cls: 'bg-success-container text-on-success-container', icon: 'task_alt' };
+          case 'Cancelled': return { cls: 'bg-error-container text-error', icon: 'cancel' };
+          case 'No Show': return { cls: 'bg-error-container text-error', icon: 'person_off' };
+          case 'Rescheduled': return { cls: 'bg-primary-tint text-primary-navy', icon: 'update' };
+          default: return { cls: 'bg-background border border-border text-main-text', icon: 'info' };
+        }
+      }
+
+      function canModify(apt) {
+        return apt.status === 'Booked' || apt.status === 'Confirmed';
+      }
+
+      function updateKPIs() {
+        document.getElementById('kpi-total').textContent = String(appointments.length);
+        document.getElementById('kpi-upcoming').textContent = String(appointments.filter(function (a) { return a.category === 'Upcoming'; }).length);
+        document.getElementById('kpi-completed').textContent = String(appointments.filter(function (a) { return a.status === 'Completed'; }).length);
+        document.getElementById('kpi-cancelled').textContent = String(appointments.filter(function (a) { return a.status === 'Cancelled'; }).length);
+      }
+
+      function renderList() {
+        var q = searchInput.value.trim().toLowerCase();
+        var dept = filterDept.value;
+        var st = filterStatus.value;
+        var tp = filterType.value;
+        var sort = sortOrder.value;
+
+        var filtered = appointments.filter(function (a) {
+          var matchTab = activeTab === 'all' || a.category === activeTab;
+          var matchQ = !q || a.ref.toLowerCase().indexOf(q) !== -1 || a.doctor.toLowerCase().indexOf(q) !== -1;
+          var matchDept = dept === 'all' || a.dept === dept;
+          var matchSt = st === 'all' || a.status === st;
+          var matchType = tp === 'all' || a.type === tp;
+          return matchTab && matchQ && matchDept && matchSt && matchType;
+        });
+
+        filtered.sort(function (a, b) {
+          return sort === 'newest' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date);
+        });
+
+        var tbody = document.getElementById('apt-tbody');
+        var mobileList = document.getElementById('apt-mobile-list');
+        var emptyState = document.getElementById('apt-empty-state');
+        var summary = document.getElementById('apt-results-summary');
+
+        tbody.innerHTML = '';
+        mobileList.innerHTML = '';
+
+        if (filtered.length === 0) {
+          emptyState.hidden = false;
+          summary.textContent = 'Showing 0 of ' + appointments.length + ' appointments';
+          return;
+        }
+        emptyState.hidden = true;
+        summary.textContent = 'Showing 1 to ' + filtered.length + ' of ' + filtered.length + ' appointments';
+
+        filtered.forEach(function (a) {
+          var meta = getStatusBadge(a.status);
+          var modifiable = canModify(a);
+          var actionsHtml =
+            '<div class="inline-flex flex-wrap items-center justify-end gap-1">' +
+              '<button type="button" data-apt-view="' + a.ref + '" class="rounded border border-border bg-surface px-2 py-1 font-label text-label-sm text-primary-navy hover:bg-background whitespace-nowrap">View Details</button>' +
+              (modifiable ? '<button type="button" data-apt-reschedule="' + a.ref + '" class="rounded border border-border bg-surface px-2 py-1 font-label text-label-sm text-main-text hover:bg-background whitespace-nowrap">Reschedule</button>' : '') +
+              (modifiable ? '<button type="button" data-apt-cancel="' + a.ref + '" class="rounded border border-error bg-surface px-2 py-1 font-label text-label-sm text-error hover:bg-error-container whitespace-nowrap">Cancel</button>' : '') +
+            '</div>';
+
+          var tr = document.createElement('tr');
+          tr.className = 'hover:bg-background/60 transition-colors duration-state-change cursor-pointer';
+          tr.setAttribute('data-apt-row', a.ref);
+          tr.innerHTML =
+            '<td class="px-2.5 py-2.5 font-label text-label-sm text-primary-navy tabular-nums whitespace-nowrap">' + a.ref + '</td>' +
+            '<td class="px-2 py-2.5"><div class="flex items-center gap-2"><img src="' + a.photo + '" alt="' + a.doctor + '" class="h-7 w-7 rounded-full object-cover border border-border shrink-0"><div class="flex flex-col"><span class="font-label text-label-sm text-main-text whitespace-nowrap">' + a.doctor + '</span><span class="font-body text-label-sm text-secondary-text whitespace-nowrap">' + a.specialty + '</span></div></div></td>' +
+            '<td class="px-2 py-2.5 text-main-text whitespace-nowrap">' + a.dept + '</td>' +
+            '<td class="px-2 py-2.5 tabular-nums whitespace-nowrap"><div class="flex flex-col"><span class="font-label text-label-sm text-main-text">' + a.displayDate + '</span><span class="font-body text-label-sm text-secondary-text">' + a.time + '</span></div></td>' +
+            '<td class="px-2 py-2.5 text-secondary-text whitespace-nowrap">' + a.type + '</td>' +
+            '<td class="px-2 py-2.5 font-label text-label-sm text-main-text tabular-nums whitespace-nowrap">৳ ' + a.fee.toLocaleString() + '</td>' +
+            '<td class="px-2 py-2.5"><span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-label text-label-sm whitespace-nowrap ' + meta.cls + '"><span class="material-symbols-outlined text-body-sm" aria-hidden="true">' + meta.icon + '</span>' + a.status + '</span></td>' +
+            '<td class="px-2.5 py-2.5 text-right">' + actionsHtml + '</td>';
+          tbody.appendChild(tr);
+
+          var card = document.createElement('div');
+          card.className = 'p-gutter-md flex flex-col gap-2';
+          card.innerHTML =
+            '<div class="flex items-center justify-between">' +
+              '<span class="font-label text-label-sm text-primary-navy tabular-nums">' + a.ref + '</span>' +
+              '<span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-label text-label-sm ' + meta.cls + '">' + a.status + '</span>' +
+            '</div>' +
+            '<div class="flex items-center gap-2.5">' +
+              '<img src="' + a.photo + '" alt="' + a.doctor + '" class="h-10 w-10 rounded-full object-cover border border-border">' +
+              '<div class="flex flex-col">' +
+                '<span class="font-label text-label-md text-main-text">' + a.doctor + '</span>' +
+                '<span class="font-body text-body-sm text-secondary-text">' + a.dept + ' • ' + a.displayDate + ' • ' + a.time + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="pt-1 flex flex-wrap gap-1.5">' + actionsHtml + '</div>';
+          mobileList.appendChild(card);
+        });
+      }
+
+      // Tabs
+      document.querySelectorAll('.apt-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          activeTab = tab.getAttribute('data-tab');
+          document.querySelectorAll('.apt-tab').forEach(function (t) {
+            var isAct = t === tab;
+            t.setAttribute('aria-selected', String(isAct));
+            t.className = isAct
+              ? 'apt-tab border-b-2 border-medical-teal pb-3 pt-2 font-label text-label-md text-medical-teal-dark whitespace-nowrap'
+              : 'apt-tab border-b-2 border-transparent pb-3 pt-2 font-label text-label-md text-secondary-text hover:text-main-text whitespace-nowrap';
+          });
+          renderList();
+        });
+      });
+
+      [searchInput, filterDept, filterStatus, filterType, sortOrder].forEach(function (el) {
+        el.addEventListener('input', renderList);
+        el.addEventListener('change', renderList);
+      });
+
+      function clearAll() {
+        searchInput.value = '';
+        filterDept.value = 'all';
+        filterStatus.value = 'all';
+        filterType.value = 'all';
+        sortOrder.value = 'newest';
+        renderList();
+      }
+      document.getElementById('clear-filters-btn').addEventListener('click', clearAll);
+      document.getElementById('empty-clear-btn').addEventListener('click', clearAll);
+
+      // Details Drawer
+      var drawerBackdrop = document.getElementById('details-drawer-backdrop');
+      var drawerBody = document.getElementById('details-drawer-body');
+      var drawerFooter = document.getElementById('details-drawer-footer');
+
+      function openDetailsDrawer(ref) {
+        var apt = appointments.find(function (x) { return x.ref === ref; });
+        if (!apt) return;
+        var meta = getStatusBadge(apt.status);
+
+        var timelineHtml = '<li class="text-main-text">Booked — <span class="text-secondary-text">' + apt.bookedAt + '</span></li>';
+        if (apt.confirmedAt) timelineHtml += '<li class="text-main-text">Confirmed — <span class="text-secondary-text">' + apt.confirmedAt + '</span></li>';
+        if (apt.checkedInAt) timelineHtml += '<li class="text-main-text">Checked In — <span class="text-secondary-text">' + apt.checkedInAt + '</span></li>';
+        if (apt.completedAt) timelineHtml += '<li class="text-medical-teal-dark font-label">Completed — <span class="text-secondary-text font-body">' + apt.completedAt + '</span></li>';
+        if (apt.cancelledAt) timelineHtml += '<li class="text-error font-label">Cancelled — <span class="text-secondary-text font-body">' + apt.cancelledAt + (apt.cancellationReason ? ' (' + apt.cancellationReason + ')' : '') + '</span></li>';
+
+        drawerBody.innerHTML =
+          '<div class="rounded border border-border bg-background p-3 flex items-center justify-between">' +
+            '<div class="flex flex-col"><span class="font-label text-label-sm text-secondary-text">Reference</span><span class="font-headline text-title-md text-primary-navy tabular-nums">' + apt.ref + '</span></div>' +
+            '<span class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-label text-label-sm ' + meta.cls + '">' + apt.status + '</span>' +
+          '</div>' +
+          '<div class="flex items-center gap-3 rounded border border-border p-3">' +
+            '<img src="' + apt.photo + '" alt="' + apt.doctor + '" class="h-12 w-12 rounded-full object-cover border border-border">' +
+            '<div class="flex flex-col"><span class="font-label text-label-md text-main-text">' + apt.doctor + '</span><span class="font-body text-body-sm text-secondary-text">' + apt.specialty + ' • ' + apt.dept + '</span></div>' +
+          '</div>' +
+          '<div class="rounded border border-border p-3 flex flex-col gap-1 font-body text-body-sm tabular-nums">' +
+            '<span class="font-label text-label-sm text-secondary-text uppercase">Booking Information</span>' +
+            '<span>Date &amp; Time: <strong>' + apt.displayDate + ' • ' + apt.time + ' (Asia/Dhaka)</strong></span>' +
+            '<span>Type: <strong>' + apt.type + '</strong></span>' +
+            '<span>Consultation Fee: <strong>৳ ' + apt.fee.toLocaleString() + ' BDT</strong></span>' +
+          '</div>' +
+          '<div class="rounded border border-border p-3 flex flex-col gap-1 font-body text-body-sm">' +
+            '<span class="font-label text-label-sm text-secondary-text uppercase">Patient Information</span>' +
+            '<span>Name: <strong>Nadia Chowdhury</strong> • Ref: <strong>PAT-2026-0418</strong></span>' +
+            '<span>Contact: <strong>na***@careflow.bd</strong></span>' +
+          '</div>' +
+          '<div class="rounded border border-border p-3 flex flex-col gap-1.5 font-body text-body-sm">' +
+            '<span class="font-label text-label-sm text-secondary-text uppercase">Appointment Timeline</span>' +
+            '<ul class="list-disc pl-5 flex flex-col gap-1 tabular-nums">' + timelineHtml + '</ul>' +
+          '</div>';
+
+        drawerFooter.innerHTML =
+          (canModify(apt) ? '<button type="button" data-apt-reschedule="' + apt.ref + '" class="rounded bg-primary-navy px-3 py-2 font-label text-label-sm text-white hover:bg-primary-hover">Reschedule Appointment</button>' : '') +
+          (canModify(apt) ? '<button type="button" data-apt-cancel="' + apt.ref + '" class="rounded border border-error bg-surface px-3 py-2 font-label text-label-sm text-error hover:bg-error-container">Cancel Appointment</button>' : '') +
+          '<button type="button" id="footer-close-drawer" class="rounded border border-border bg-surface px-3 py-2 font-label text-label-sm text-main-text hover:bg-background">Close</button>';
+
+        drawerBackdrop.hidden = false;
+        document.getElementById('footer-close-drawer').addEventListener('click', function () { drawerBackdrop.hidden = true; });
+      }
+      document.getElementById('close-details-drawer').addEventListener('click', function () { drawerBackdrop.hidden = true; });
+
+      // Reschedule Modal
+      var resBackdrop = document.getElementById('reschedule-modal-backdrop');
+      var resSlotsGrid = document.getElementById('reschedule-slots-grid');
+      var confirmResBtn = document.getElementById('confirm-reschedule-btn');
+      var selectedResSlot = null;
+      var targetResApt = null;
+
+      var resSlots = [
+        { time: '09:20 AM', avail: true },
+        { time: '10:00 AM', avail: false },
+        { time: '11:20 AM', avail: true },
+        { time: '02:00 PM', avail: true },
+        { time: '02:40 PM', avail: true },
+        { time: '04:00 PM', avail: false }
+      ];
+
+      function renderResSlots() {
+        resSlotsGrid.innerHTML = '';
+        resSlots.forEach(function (s) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = !s.avail;
+          var isSel = selectedResSlot === s.time;
+          btn.textContent = s.time;
+          btn.className = 'rounded border py-2 font-label text-label-sm tabular-nums ' +
+            (isSel ? 'border-medical-teal-dark bg-medical-teal-dark text-white' :
+             s.avail ? 'border-medical-teal bg-surface text-main-text hover:bg-medical-teal-tint/40' :
+                       'border-border bg-background text-secondary-text opacity-50 cursor-not-allowed');
+          if (s.avail) {
+            btn.addEventListener('click', function () {
+              selectedResSlot = s.time;
+              confirmResBtn.disabled = false;
+              renderResSlots();
+            });
+          }
+          resSlotsGrid.appendChild(btn);
+        });
+      }
+
+      function openRescheduleModal(ref) {
+        targetResApt = appointments.find(function (x) { return x.ref === ref; });
+        if (!targetResApt) return;
+        selectedResSlot = null;
+        confirmResBtn.disabled = true;
+        document.getElementById('reschedule-conflict-alert').hidden = true;
+        document.getElementById('reschedule-current-box').innerHTML =
+          '<span>Current: <strong>' + targetResApt.ref + '</strong> • ' + targetResApt.doctor + ' (' + targetResApt.dept + ')</span>' +
+          '<span class="text-secondary-text tabular-nums">' + targetResApt.displayDate + ' at ' + targetResApt.time + ' • Status: ' + targetResApt.status + '</span>';
+        renderResSlots();
+        drawerBackdrop.hidden = true;
+        resBackdrop.hidden = false;
+      }
+
+      document.getElementById('close-reschedule-modal').addEventListener('click', function () { resBackdrop.hidden = true; });
+      document.getElementById('cancel-reschedule-btn').addEventListener('click', function () { resBackdrop.hidden = true; });
+      document.getElementById('test-reschedule-conflict').addEventListener('click', function () {
+        document.getElementById('reschedule-conflict-alert').hidden = false;
+      });
+      document.getElementById('reschedule-refresh-slots').addEventListener('click', function () {
+        document.getElementById('reschedule-conflict-alert').hidden = true;
+        selectedResSlot = null;
+        confirmResBtn.disabled = true;
+        renderResSlots();
+      });
+      confirmResBtn.addEventListener('click', function () {
+        if (!targetResApt || !selectedResSlot) return;
+        targetResApt.displayDate = '29 Dec 2026';
+        targetResApt.date = '2026-12-29';
+        targetResApt.time = selectedResSlot;
+        targetResApt.status = 'Rescheduled';
+        resBackdrop.hidden = true;
+        renderList();
+        showToast('Appointment ' + targetResApt.ref + ' rescheduled to 29 Dec 2026 at ' + selectedResSlot + '.');
+      });
+
+      // Cancel Modal
+      var cancelBackdrop = document.getElementById('cancel-modal-backdrop');
+      var targetCancelApt = null;
+
+      function openCancelModal(ref) {
+        targetCancelApt = appointments.find(function (x) { return x.ref === ref; });
+        if (!targetCancelApt) return;
+        document.getElementById('cancel-reason-input').value = '';
+        document.getElementById('cancel-summary-box').innerHTML =
+          '<strong>' + targetCancelApt.ref + '</strong> • ' + targetCancelApt.doctor + ' (' + targetCancelApt.dept + ')<br>' +
+          '<span class="text-secondary-text tabular-nums">' + targetCancelApt.displayDate + ' • ' + targetCancelApt.time + '</span>';
+        drawerBackdrop.hidden = true;
+        cancelBackdrop.hidden = false;
+      }
+
+      document.getElementById('close-cancel-modal').addEventListener('click', function () { cancelBackdrop.hidden = true; });
+      document.getElementById('keep-apt-btn').addEventListener('click', function () { cancelBackdrop.hidden = true; });
+      document.getElementById('confirm-cancel-btn').addEventListener('click', function () {
+        if (!targetCancelApt) return;
+        targetCancelApt.status = 'Cancelled';
+        targetCancelApt.category = 'Cancelled';
+        targetCancelApt.cancelledAt = '25 Dec 2026, 01:45 PM';
+        targetCancelApt.cancellationReason = document.getElementById('cancel-reason-input').value.trim() || 'Cancelled by patient';
+        cancelBackdrop.hidden = true;
+        updateKPIs();
+        renderList();
+        showToast('Your appointment has been cancelled successfully.');
+      });
+
+      document.addEventListener('click', function (e) {
+        var viewBtn = e.target.closest('[data-apt-view]');
+        if (viewBtn) { openDetailsDrawer(viewBtn.getAttribute('data-apt-view')); return; }
+        var resBtn = e.target.closest('[data-apt-reschedule]');
+        if (resBtn) { openRescheduleModal(resBtn.getAttribute('data-apt-reschedule')); return; }
+        var canBtn = e.target.closest('[data-apt-cancel]');
+        if (canBtn) { openCancelModal(canBtn.getAttribute('data-apt-cancel')); return; }
+        var row = e.target.closest('[data-apt-row]');
+        if (row && !e.target.closest('button')) { openDetailsDrawer(row.getAttribute('data-apt-row')); }
+      });
+
+      updateKPIs();
+      renderList();
+    })();
+  </script>
+
+
+</body></html>

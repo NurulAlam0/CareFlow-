@@ -1,0 +1,1525 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Billing Management &amp; Overview — CareFlow Hospital Appointment Management</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-navy': '#173B57',
+        'on-primary-navy': '#FFFFFF',
+        'primary-hover': '#0C334E',
+        'primary-tint': '#E8F2FF',
+        'medical-teal': '#159A91',
+        'medical-teal-dark': '#006A64',
+        'medical-teal-tint': '#F2FFFC',
+        'background': '#F7F9FB',
+        'white': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#263746',
+        'main-text': '#263746',
+        'secondary-text': '#64707D',
+        'border': '#E7ECF0',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+        'success': '#006A64',
+        'on-success': '#FFFFFF',
+        'success-container': '#F2FFFC',
+        'on-success-container': '#003733',
+        'warning': '#795826',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEEDB',
+        'on-warning-container': '#442B00',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="bg-background text-main-text font-body antialiased">
+
+  <div class="flex min-h-[1024px] w-full bg-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" hidden class="fixed inset-0 z-30 bg-primary-navy/40 lg:hidden" aria-hidden="true"></div>
+
+    <!-- LEFT SIDEBAR (Matches Screens 02–06 & 23–24 Admin Shell) -->
+    <aside id="sidebar" aria-label="Admin Navigation" class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border bg-surface transition-transform duration-surface-enter ease-surface-enter -translate-x-full lg:static lg:translate-x-0 lg:shrink-0 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Sidebar Brand Header -->
+      <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-md">
+        <a href="AdminDashboard.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal rounded min-w-0">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-primary-navy text-white" aria-hidden="true">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10.5 4.5H13.5V10.5H19.5V13.5H13.5V19.5H10.5V13.5H4.5V10.5H10.5V4.5Z" fill="#159A91"></path>
+              <path d="M12 2.5C6.753 2.5 2.5 6.753 2.5 12C2.5 17.247 6.753 21.5 12 21.5C17.247 21.5 21.5 17.247 21.5 12" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy leading-tight truncate">CareFlow</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text truncate">Hospital Management</span>
+          </div>
+        </a>
+        <button id="close-mobile-sidebar" type="button" aria-label="Close navigation menu" class="inline-flex shrink-0 items-center justify-center rounded p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text lg:hidden">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 overflow-y-auto px-gutter-md py-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- MAIN MENU -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="sidebar-label px-gutter-sm font-label text-label-sm text-secondary-text tracking-wider uppercase">Main Menu</span>
+          <a href="AdminDashboard.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Dashboard</span>
+          </a>
+          <a href="DepartmentManagement.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">apartment</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Departments</span>
+          </a>
+          <a href="DoctorManagement.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">stethoscope</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Doctors</span>
+          </a>
+          <a href="PatientManagement.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">group</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Patients</span>
+          </a>
+          <a href="DoctorScheduleManagement.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">calendar_clock</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Doctor Schedules</span>
+          </a>
+          <a href="AppointmentManagement.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">event_note</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Appointments</span>
+          </a>
+        </div>
+
+        <!-- OPERATIONS -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="sidebar-label px-gutter-sm font-label text-label-sm text-secondary-text tracking-wider uppercase">Operations</span>
+          <a href="LiveQueueOverview.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">queue</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Live Queue</span>
+          </a>
+          <a href="#prescriptions" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">prescriptions</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Prescriptions</span>
+          </a>
+          <a href="AdminBillingManagement.html" aria-current="page" class="relative flex items-center gap-gutter-sm rounded bg-medical-teal-tint px-gutter-sm py-2.5 font-label text-label-md text-medical-teal-dark">
+            <span class="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-medical-teal" aria-hidden="true"></span>
+            <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">receipt_long</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Billing</span>
+          </a>
+        </div>
+
+        <!-- REPORTS -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="sidebar-label px-gutter-sm font-label text-label-sm text-secondary-text tracking-wider uppercase">Reports</span>
+          <a href="#analytics" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">bar_chart</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Analytics</span>
+          </a>
+        </div>
+
+        <!-- BOTTOM SECTION -->
+        <div class="mt-auto flex flex-col gap-gutter-xs border-t border-border pt-gutter-md">
+          <a href="#settings" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">settings</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Settings</span>
+          </a>
+          <a href="#support" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">help</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Help &amp; Support</span>
+          </a>
+          <a href="../login/CareFlowLogin.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-error transition-colors duration-state-change hover:bg-error-container">
+            <span class="material-symbols-outlined text-title-md text-error" aria-hidden="true">logout</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Logout</span>
+          </a>
+        </div>
+      </nav>
+
+      <!-- Bottom User Profile Summary -->
+      <div class="border-t border-border p-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <img src="images/image_1.png" alt="Sarah Ahmed" class="h-9 w-9 shrink-0 rounded-full object-cover border border-border">
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-main-text truncate">Sarah Ahmed</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text truncate">Administrator</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE COLUMN -->
+    <div class="flex flex-1 flex-col min-w-0">
+
+      <!-- TOP NAVIGATION BAR -->
+      <header class="sticky top-0 z-20 flex items-center justify-between gap-gutter-md border-b border-border bg-surface px-gutter-lg py-3">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <button id="open-mobile-sidebar" type="button" aria-label="Open navigation menu" class="inline-flex items-center justify-center rounded border border-border p-gutter-xs text-main-text hover:bg-background lg:hidden">
+            <span class="material-symbols-outlined text-title-md">menu</span>
+          </button>
+
+          <button id="collapse-sidebar-btn" type="button" aria-label="Toggle sidebar" class="hidden lg:inline-flex items-center justify-center rounded border border-border p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text">
+            <span class="material-symbols-outlined text-title-md">dock_to_right</span>
+          </button>
+
+          <div class="flex flex-col min-w-0">
+            <nav aria-label="Breadcrumb" class="flex items-center gap-1 font-label text-label-sm text-secondary-text">
+              <a href="AdminDashboard.html" class="hidden sm:inline hover:text-primary-navy">Dashboard</a>
+              <span class="hidden sm:inline" aria-hidden="true">/</span>
+              <span class="text-primary-navy truncate">Billing</span>
+            </nav>
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-main-text truncate">Billing Management</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <div class="hidden md:flex items-center gap-gutter-xs rounded border border-border bg-background px-gutter-sm py-1.5 text-secondary-text">
+            <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">calendar_today</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-main-text tabular-nums">25 Dec 2026 (Asia/Dhaka)</span>
+          </div>
+
+          <!-- Notification Bell -->
+          <div class="relative">
+            <button id="notif-btn" type="button" aria-label="Notifications" aria-expanded="false" class="relative inline-flex items-center justify-center rounded border border-border bg-surface p-2 text-secondary-text hover:bg-background hover:text-main-text">
+              <span class="material-symbols-outlined text-title-md">notifications</span>
+              <span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-medical-teal" aria-hidden="true"></span>
+            </button>
+            <div id="notif-dropdown" hidden class="absolute right-0 mt-2 w-80 rounded-md border border-border bg-surface p-gutter-md shadow-lg z-30">
+              <div class="flex items-center justify-between border-b border-border pb-2 mb-2">
+                <span class="font-headline text-label-lg text-main-text">Billing Notifications</span>
+                <span class="font-label text-label-sm text-medical-teal-dark">2 unread</span>
+              </div>
+              <ul class="flex flex-col gap-2 font-body text-body-sm">
+                <li class="rounded bg-background p-2.5">
+                  <p class="text-main-text">Payment <strong>PAY-2026-00148</strong> (৳4,500) verified for INV-2026-00082.</p>
+                  <span class="font-label text-label-sm text-secondary-text tabular-nums">14:08 BDT</span>
+                </li>
+                <li class="rounded bg-background p-2.5">
+                  <p class="text-main-text">Refund <strong>REF-2026-00011</strong> (৳2,000) processed for INV-2026-00074.</p>
+                  <span class="font-label text-label-sm text-secondary-text tabular-nums">11:42 BDT</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Admin Profile Dropdown -->
+          <div class="relative">
+            <button id="profile-menu-btn" type="button" aria-expanded="false" class="flex items-center gap-gutter-sm rounded border border-border bg-surface px-2 py-1.5 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal">
+              <img src="images/image_1.png" alt="Sarah Ahmed" class="h-7 w-7 rounded-full object-cover">
+              <div class="hidden sm:flex flex-col text-left">
+                <span class="font-label text-label-sm text-main-text leading-tight">Sarah Ahmed</span>
+                <span class="font-body text-label-sm text-secondary-text leading-tight">Administrator</span>
+              </div>
+              <span class="material-symbols-outlined text-title-md text-secondary-text">expand_more</span>
+            </button>
+            <div id="profile-dropdown" hidden class="absolute right-0 mt-2 w-48 rounded-md border border-border bg-surface py-1 shadow-lg z-30">
+              <a href="AdminDashboard.html" class="flex items-center gap-2 px-3 py-2 font-body text-body-sm text-main-text hover:bg-background">
+                <span class="material-symbols-outlined text-title-md text-secondary-text">dashboard</span>
+                <span>Admin Dashboard</span>
+              </a>
+              <a href="LiveQueueOverview.html" class="flex items-center gap-2 px-3 py-2 font-body text-body-sm text-main-text hover:bg-background">
+                <span class="material-symbols-outlined text-title-md text-secondary-text">queue</span>
+                <span>Live Queue</span>
+              </a>
+              <a href="../login/CareFlowLogin.html" class="flex items-center gap-2 px-3 py-2 font-body text-body-sm text-error hover:bg-error-container">
+                <span class="material-symbols-outlined text-title-md text-error">logout</span>
+                <span>Logout</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN CONTENT -->
+      <main class="flex-1 p-gutter-md sm:p-gutter-lg pb-24 flex flex-col gap-gutter-lg max-w-[1440px] w-full mx-auto">
+
+        <!-- 3. PAGE HEADER & PERIOD CONTROLS -->
+        <section class="flex flex-col gap-gutter-md lg:flex-row lg:items-center lg:justify-between">
+          <div class="flex flex-col gap-1">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-md sm:text-headline-lg text-primary-navy">Billing Management &amp; Overview</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-secondary-text text-pretty">Monitor hospital revenue, manage invoices, track payments, and review outstanding balances.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <div class="inline-flex rounded border border-border bg-surface p-0.5" role="group" aria-label="Reporting period filter">
+              <button type="button" data-period="today" class="period-btn rounded-sm px-2.5 py-1.5 font-label text-label-sm text-secondary-text hover:text-main-text">Today</button>
+              <button type="button" data-period="week" class="period-btn rounded-sm px-2.5 py-1.5 font-label text-label-sm text-secondary-text hover:text-main-text">This Week</button>
+              <button type="button" data-period="month" class="period-btn rounded-sm px-2.5 py-1.5 font-label text-label-sm bg-primary-navy text-on-primary-navy">This Month</button>
+              <button type="button" data-period="custom" class="period-btn rounded-sm px-2.5 py-1.5 font-label text-label-sm text-secondary-text hover:text-main-text">Custom Range</button>
+            </div>
+
+            <div id="custom-range-box" hidden class="flex items-center gap-1.5 rounded border border-border bg-surface px-2.5 py-1">
+              <input id="range-start" type="date" value="2026-12-01" aria-label="Start date" class="border-0 bg-transparent p-0 font-label text-label-sm text-main-text focus:ring-0 tabular-nums">
+              <span class="text-secondary-text text-label-sm">to</span>
+              <input id="range-end" type="date" value="2026-12-25" aria-label="End date" class="border-0 bg-transparent p-0 font-label text-label-sm text-main-text focus:ring-0 tabular-nums">
+            </div>
+
+            <button id="refresh-data-btn" type="button" class="inline-flex items-center gap-1.5 rounded border border-border bg-surface px-3 py-2 font-label text-label-sm text-main-text hover:bg-background transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">refresh</span>
+              <span>Refresh Data</span>
+            </button>
+
+            <button id="open-create-invoice-btn" type="button" class="inline-flex items-center gap-1.5 rounded bg-medical-teal-dark px-3.5 py-2 font-label text-label-sm text-white hover:bg-primary-navy transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+              <span>Create Invoice</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 4. FINANCIAL OVERVIEW SUMMARY CARDS (6 KPI Cards) -->
+        <section aria-label="Financial Overview Summary" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-gutter-md">
+          <div class="rounded-md border border-border bg-surface p-gutter-md flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text">Total Invoiced</span>
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-primary-tint text-primary-navy">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
+              </span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span id="kpi-invoiced" data-design-text-token="headline-md" class="font-headline text-title-md sm:text-headline-md text-primary-navy tabular-nums">৳850,000</span>
+              <span id="kpi-invoiced-sub" class="font-label text-label-sm text-secondary-text">161 active invoices</span>
+            </div>
+          </div>
+
+          <div class="rounded-md border border-border bg-surface p-gutter-md flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text">Total Collected</span>
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-success-container text-success">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">account_balance_wallet</span>
+              </span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span id="kpi-collected" data-design-text-token="headline-md" class="font-headline text-title-md sm:text-headline-md text-medical-teal-dark tabular-nums">৳625,000</span>
+              <span id="kpi-collected-sub" class="font-label text-label-sm text-success">73.5% collection rate</span>
+            </div>
+          </div>
+
+          <div class="rounded-md border border-border bg-surface p-gutter-md flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text">Outstanding</span>
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-warning-container text-warning">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">pending_actions</span>
+              </span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span id="kpi-outstanding" data-design-text-token="headline-md" class="font-headline text-title-md sm:text-headline-md text-main-text tabular-nums">৳225,000</span>
+              <span id="kpi-outstanding-sub" class="font-label text-label-sm text-warning">27 due invoices</span>
+            </div>
+          </div>
+
+          <div class="rounded-md border border-border bg-surface p-gutter-md flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text">Paid Invoices</span>
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-success-container text-success">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+              </span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span id="kpi-paid-count" data-design-text-token="headline-md" class="font-headline text-title-md sm:text-headline-md text-main-text tabular-nums">124</span>
+              <span class="font-label text-label-sm text-secondary-text">Settled in full</span>
+            </div>
+          </div>
+
+          <div class="rounded-md border border-border bg-surface p-gutter-md flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text">Partially Paid</span>
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-primary-tint text-primary-navy">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">hourglass_bottom</span>
+              </span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span id="kpi-partial-count" data-design-text-token="headline-md" class="font-headline text-title-md sm:text-headline-md text-main-text tabular-nums">18</span>
+              <span class="font-label text-label-sm text-secondary-text">Balance remaining</span>
+            </div>
+          </div>
+
+          <div class="rounded-md border border-border bg-surface p-gutter-md flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text">Refunded Amount</span>
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-error-container text-error">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">currency_exchange</span>
+              </span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span id="kpi-refunded" data-design-text-token="headline-md" class="font-headline text-title-md sm:text-headline-md text-main-text tabular-nums">৳12,500</span>
+              <span class="font-label text-label-sm text-secondary-text">Verified refunds</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. REVENUE OVERVIEW & 6. INVOICE STATUS DISTRIBUTION -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+
+          <!-- Revenue Overview Chart -->
+          <div class="lg:col-span-7 rounded-md border border-border bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <h2 data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy">Revenue Overview</h2>
+                <p class="font-body text-body-sm text-secondary-text">Actual collected revenue from verified successful payments (BDT)</p>
+              </div>
+              <div class="inline-flex rounded border border-border bg-background p-0.5 self-start sm:self-auto" role="group" aria-label="Revenue chart granularity">
+                <button type="button" data-chart-gran="daily" class="chart-gran-btn rounded-sm px-2.5 py-1 font-label text-label-sm text-secondary-text hover:text-main-text">Daily</button>
+                <button type="button" data-chart-gran="weekly" class="chart-gran-btn rounded-sm px-2.5 py-1 font-label text-label-sm bg-surface text-primary-navy shadow-sm">Weekly</button>
+                <button type="button" data-chart-gran="monthly" class="chart-gran-btn rounded-sm px-2.5 py-1 font-label text-label-sm text-secondary-text hover:text-main-text">Monthly</button>
+                <button type="button" data-chart-gran="yearly" class="chart-gran-btn rounded-sm px-2.5 py-1 font-label text-label-sm text-secondary-text hover:text-main-text">Yearly</button>
+              </div>
+            </div>
+
+            <!-- Interactive SVG Area Chart -->
+            <div class="relative rounded border border-border bg-background p-gutter-md">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="h-2.5 w-2.5 rounded-full bg-medical-teal"></span>
+                  <span class="font-label text-label-sm text-main-text">Collected Revenue (৳)</span>
+                </div>
+                <span id="chart-hover-readout" class="font-label text-label-sm text-primary-navy tabular-nums">Dec W4: ৳182,500</span>
+              </div>
+              <svg id="revenue-svg" viewBox="0 0 600 180" class="w-full h-44 overflow-visible" role="img" aria-label="Collected revenue trend chart">
+                <defs>
+                  <linearGradient id="revFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#159A91" stop-opacity="0.18"></stop>
+                    <stop offset="100%" stop-color="#159A91" stop-opacity="0.01"></stop>
+                  </linearGradient>
+                </defs>
+                <line x1="40" y1="20" x2="580" y2="20" stroke="#E7ECF0" stroke-dasharray="3 3"></line>
+                <line x1="40" y1="65" x2="580" y2="65" stroke="#E7ECF0" stroke-dasharray="3 3"></line>
+                <line x1="40" y1="110" x2="580" y2="110" stroke="#E7ECF0" stroke-dasharray="3 3"></line>
+                <line x1="40" y1="150" x2="580" y2="150" stroke="#E7ECF0"></line>
+                <g id="chart-y-labels" class="fill-secondary-text text-[11px] font-label"></g>
+                <path id="chart-area" d fill="url(#revFill)"></path>
+                <path id="chart-line" d fill="none" stroke="#159A91" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                <g id="chart-points"></g>
+                <g id="chart-x-labels" class="fill-secondary-text text-[11px] font-label"></g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Invoice Status Distribution -->
+          <div class="lg:col-span-5 rounded-md border border-border bg-surface p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy">Invoice Status Distribution</h2>
+                <p class="font-body text-body-sm text-secondary-text">Breakdown of all CareFlow invoices for the selected period</p>
+              </div>
+              <span id="inv-dist-total" class="shrink-0 rounded-full bg-background border border-border px-3 py-1 font-label text-label-sm text-main-text tabular-nums">161 invoices</span>
+            </div>
+
+            <!-- Stacked Bar -->
+            <div class="h-4 w-full overflow-hidden rounded-full bg-background flex border border-border" role="img" aria-label="Invoice status distribution bar">
+              <div class="bg-secondary-text h-full" style="width: 5.0%" title="Draft: 8"></div>
+              <div class="bg-primary-navy h-full" style="width: 5.6%" title="Issued: 9"></div>
+              <div class="bg-warning h-full" style="width: 11.2%" title="Partially Paid: 18"></div>
+              <div class="bg-medical-teal-dark h-full" style="width: 77.0%" title="Paid: 124"></div>
+              <div class="bg-border h-full" style="width: 0.6%" title="Void: 1"></div>
+              <div class="bg-error h-full" style="width: 0.6%" title="Refunded: 1"></div>
+            </div>
+
+            <!-- Legend -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+              <div class="flex items-center justify-between gap-2 rounded border border-border bg-background px-3 py-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="h-2.5 w-2.5 rounded-full bg-medical-teal-dark shrink-0"></span>
+                  <span class="font-label text-label-sm text-main-text">Paid</span>
+                </div>
+                <span class="font-label text-label-sm text-main-text tabular-nums whitespace-nowrap">124 (77.0%)</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 rounded border border-border bg-background px-3 py-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="h-2.5 w-2.5 rounded-full bg-warning shrink-0"></span>
+                  <span class="font-label text-label-sm text-main-text">Partially Paid</span>
+                </div>
+                <span class="font-label text-label-sm text-main-text tabular-nums whitespace-nowrap">18 (11.2%)</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 rounded border border-border bg-background px-3 py-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="h-2.5 w-2.5 rounded-full bg-primary-navy shrink-0"></span>
+                  <span class="font-label text-label-sm text-main-text">Issued</span>
+                </div>
+                <span class="font-label text-label-sm text-main-text tabular-nums whitespace-nowrap">9 (5.6%)</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 rounded border border-border bg-background px-3 py-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="h-2.5 w-2.5 rounded-full bg-secondary-text shrink-0"></span>
+                  <span class="font-label text-label-sm text-main-text">Draft</span>
+                </div>
+                <span class="font-label text-label-sm text-main-text tabular-nums whitespace-nowrap">8 (5.0%)</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 rounded border border-border bg-background px-3 py-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="h-2.5 w-2.5 rounded-full bg-border shrink-0"></span>
+                  <span class="font-label text-label-sm text-main-text">Void</span>
+                </div>
+                <span class="font-label text-label-sm text-main-text tabular-nums whitespace-nowrap">1 (0.6%)</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 rounded border border-border bg-background px-3 py-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="h-2.5 w-2.5 rounded-full bg-error shrink-0"></span>
+                  <span class="font-label text-label-sm text-main-text">Refunded</span>
+                </div>
+                <span class="font-label text-label-sm text-main-text tabular-nums whitespace-nowrap">1 (0.6%)</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. PAYMENT COLLECTION BY METHOD & 16. BILLING PERIOD SUMMARY -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+
+          <!-- Payment Collection by Method -->
+          <div class="lg:col-span-7 rounded-md border border-border bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy">Payment Collection by Method</h2>
+                <p class="font-body text-body-sm text-secondary-text">Successful verified transactions only (pending and failed excluded)</p>
+              </div>
+              <span class="font-label text-label-sm text-medical-teal-dark tabular-nums">142 transactions</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+              <div class="rounded border border-border bg-background p-3.5 flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-md text-primary-navy">Cash</span>
+                  <span class="material-symbols-outlined text-title-md text-medical-teal-dark" aria-hidden="true">payments</span>
+                </div>
+                <span class="font-headline text-headline-md text-main-text tabular-nums">৳285,000</span>
+                <div class="flex items-center justify-between font-label text-label-sm text-secondary-text tabular-nums">
+                  <span>72 txns</span>
+                  <span>45.6%</span>
+                </div>
+                <div class="h-1.5 w-full rounded-full bg-border overflow-hidden">
+                  <div class="h-full bg-medical-teal-dark" style="width: 45.6%"></div>
+                </div>
+              </div>
+
+              <div class="rounded border border-border bg-background p-3.5 flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-md text-primary-navy">Online Payment</span>
+                  <span class="material-symbols-outlined text-title-md text-primary-navy" aria-hidden="true">credit_card</span>
+                </div>
+                <span class="font-headline text-headline-md text-main-text tabular-nums">৳215,000</span>
+                <div class="flex items-center justify-between font-label text-label-sm text-secondary-text tabular-nums">
+                  <span>48 txns</span>
+                  <span>34.4%</span>
+                </div>
+                <div class="h-1.5 w-full rounded-full bg-border overflow-hidden">
+                  <div class="h-full bg-primary-navy" style="width: 34.4%"></div>
+                </div>
+              </div>
+
+              <div class="rounded border border-border bg-background p-3.5 flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-md text-primary-navy">Bank Transfer</span>
+                  <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">account_balance</span>
+                </div>
+                <span class="font-headline text-headline-md text-main-text tabular-nums">৳125,000</span>
+                <div class="flex items-center justify-between font-label text-label-sm text-secondary-text tabular-nums">
+                  <span>22 txns</span>
+                  <span>20.0%</span>
+                </div>
+                <div class="h-1.5 w-full rounded-full bg-border overflow-hidden">
+                  <div class="h-full bg-medical-teal" style="width: 20.0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Billing Period Summary -->
+          <div class="lg:col-span-5 rounded-md border border-border bg-surface p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy">Billing Period Summary</h2>
+                <p id="period-summary-label" class="font-body text-body-sm text-secondary-text">Reporting Period: December 2026 (Asia/Dhaka)</p>
+              </div>
+            </div>
+
+            <dl class="divide-y divide-border font-body text-body-sm">
+              <div class="flex items-center justify-between py-2">
+                <dt class="text-secondary-text">Total Invoiced</dt>
+                <dd id="sum-invoiced" class="font-label text-main-text tabular-nums">৳850,000</dd>
+              </div>
+              <div class="flex items-center justify-between py-2">
+                <dt class="text-secondary-text">Total Successfully Collected</dt>
+                <dd id="sum-collected" class="font-label text-medical-teal-dark tabular-nums">৳625,000</dd>
+              </div>
+              <div class="flex items-center justify-between py-2">
+                <dt class="text-secondary-text">Outstanding Balance</dt>
+                <dd id="sum-outstanding" class="font-label text-warning tabular-nums">৳225,000</dd>
+              </div>
+              <div class="flex items-center justify-between py-2">
+                <dt class="text-secondary-text">Refunds Processed</dt>
+                <dd id="sum-refunded" class="font-label text-error tabular-nums">৳12,500</dd>
+              </div>
+              <div class="flex items-center justify-between py-2">
+                <dt class="text-secondary-text">Total Invoice Count</dt>
+                <dd id="sum-count" class="font-label text-primary-navy tabular-nums">161</dd>
+              </div>
+            </dl>
+          </div>
+        </section>
+
+        <!-- 8. BILLING NAVIGATION TABS & 9. SEARCH / FILTER TOOLBAR -->
+        <section aria-label="Invoices and Payments" class="rounded-md border border-border bg-surface flex flex-col">
+
+          <!-- Tabs -->
+          <div class="border-b border-border px-gutter-md sm:px-gutter-lg flex items-center gap-gutter-md overflow-x-auto" role="tablist">
+            <button type="button" role="tab" data-tab="all" aria-selected="true" class="billing-tab relative shrink-0 py-3.5 font-label text-label-md text-medical-teal-dark border-b-2 border-medical-teal">All Invoices</button>
+            <button type="button" role="tab" data-tab="Draft" aria-selected="false" class="billing-tab relative shrink-0 py-3.5 font-label text-label-md text-secondary-text hover:text-main-text border-b-2 border-transparent">Draft</button>
+            <button type="button" role="tab" data-tab="Issued" aria-selected="false" class="billing-tab relative shrink-0 py-3.5 font-label text-label-md text-secondary-text hover:text-main-text border-b-2 border-transparent">Issued</button>
+            <button type="button" role="tab" data-tab="Partially Paid" aria-selected="false" class="billing-tab relative shrink-0 py-3.5 font-label text-label-md text-secondary-text hover:text-main-text border-b-2 border-transparent">Partially Paid</button>
+            <button type="button" role="tab" data-tab="Paid" aria-selected="false" class="billing-tab relative shrink-0 py-3.5 font-label text-label-md text-secondary-text hover:text-main-text border-b-2 border-transparent">Paid</button>
+            <button type="button" role="tab" data-tab="VoidRefunded" aria-selected="false" class="billing-tab relative shrink-0 py-3.5 font-label text-label-md text-secondary-text hover:text-main-text border-b-2 border-transparent">Void / Refunded</button>
+            <button type="button" role="tab" data-tab="Payments" aria-selected="false" class="billing-tab relative shrink-0 py-3.5 font-label text-label-md text-secondary-text hover:text-main-text border-b-2 border-transparent">Payments</button>
+          </div>
+
+          <!-- Search & Filter Toolbar -->
+          <div class="p-gutter-md sm:p-gutter-lg border-b border-border bg-background/50 flex flex-col gap-gutter-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-sm">
+              <div class="relative lg:col-span-2">
+                <span class="material-symbols-outlined text-title-md text-secondary-text absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+                <input id="billing-search" type="text" placeholder="Search by invoice number, patient name, appointment reference, or payment reference..." aria-label="Search invoices and payments" class="w-full rounded border border-border bg-surface pl-9 pr-3 py-2 font-body text-body-sm text-main-text placeholder:text-secondary-text focus:border-medical-teal focus:ring-1 focus:ring-medical-teal">
+              </div>
+
+              <select id="filter-dept" aria-label="Filter by Department" class="rounded border border-border bg-surface px-3 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:ring-1 focus:ring-medical-teal">
+                <option value="all">All Departments</option>
+                <option value="Cardiology">Cardiology</option>
+                <option value="Neurology">Neurology</option>
+                <option value="Pediatrics">Pediatrics</option>
+                <option value="Orthopedics">Orthopedics</option>
+                <option value="Dermatology">Dermatology</option>
+              </select>
+
+              <select id="filter-method" aria-label="Filter by Payment Method" class="rounded border border-border bg-surface px-3 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:ring-1 focus:ring-medical-teal">
+                <option value="all">All Payment Methods</option>
+                <option value="Cash">Cash</option>
+                <option value="Online Payment">Online Payment</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+              </select>
+
+              <select id="sort-billing" aria-label="Sort billing records" class="rounded border border-border bg-surface px-3 py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:ring-1 focus:ring-medical-teal">
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="highest_total">Highest Invoice Amount</option>
+                <option value="lowest_total">Lowest Invoice Amount</option>
+                <option value="highest_due">Highest Outstanding Balance</option>
+              </select>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-gutter-sm">
+                <button id="clear-billing-filters" type="button" class="rounded border border-border bg-surface px-3 py-1.5 font-label text-label-sm text-secondary-text hover:text-main-text hover:bg-background">
+                  Clear Filters
+                </button>
+              </div>
+              <span id="billing-results-count" class="font-label text-label-sm text-secondary-text tabular-nums">Showing 8 of 8 invoices</span>
+            </div>
+          </div>
+
+          <!-- 10. INVOICE MANAGEMENT VIEW -->
+          <div id="invoices-panel" class="flex flex-col">
+            <!-- Desktop Table -->
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-border bg-background">
+                    <th class="px-2.5 py-3 font-label text-label-sm text-secondary-text whitespace-nowrap">Invoice Number</th>
+                    <th class="px-2.5 py-3 font-label text-label-sm text-secondary-text">Patient</th>
+                    <th class="px-2.5 py-3 font-label text-label-sm text-secondary-text whitespace-nowrap">Appt Ref</th>
+                    <th class="px-2.5 py-3 font-label text-label-sm text-secondary-text">Doctor &amp; Dept</th>
+                    <th class="px-2.5 py-3 font-label text-label-sm text-secondary-text whitespace-nowrap">Date</th>
+                    <th class="px-2.5 py-3 font-label text-label-sm text-secondary-text text-right whitespace-nowrap">Total</th>
+                    <th class="px-2.5 py-3 font-label text-label-sm text-secondary-text text-right whitespace-nowrap">Paid</th>
+                    <th class="px-2.5 py-3 font-label text-label-sm text-secondary-text text-right whitespace-nowrap">Due</th>
+                    <th class="px-2.5 py-3 font-label text-label-sm text-secondary-text">Status</th>
+                    <th class="px-2.5 py-3 font-label text-label-sm text-secondary-text text-right whitespace-nowrap">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="invoices-tbody" class="divide-y divide-border font-body text-body-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Cards (390px) -->
+            <div id="invoices-mobile-list" class="md:hidden divide-y divide-border">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- Pagination Footer -->
+            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border px-gutter-md sm:px-gutter-lg py-3 bg-surface">
+              <div class="flex items-center gap-2 font-label text-label-sm text-secondary-text">
+                <span>Rows per page:</span>
+                <select id="rows-per-page" aria-label="Rows per page" class="rounded border border-border bg-background px-2 py-1 font-label text-label-sm text-main-text">
+                  <option value="10">10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-label text-label-sm text-secondary-text tabular-nums">Page 1 of 1</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 12. PAYMENT MANAGEMENT VIEW -->
+          <div id="payments-panel" hidden class="flex flex-col">
+            <div class="px-gutter-md sm:px-gutter-lg py-3 border-b border-border bg-background/40 flex items-center justify-between">
+              <h2 class="font-headline text-title-md text-primary-navy">Payment Management</h2>
+              <span class="font-label text-label-sm text-secondary-text">Verified transaction ledger</span>
+            </div>
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-border bg-background">
+                    <th class="px-4 py-3 font-label text-label-sm text-secondary-text">Payment Ref</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-secondary-text">Invoice Number</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-secondary-text">Patient</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-secondary-text">Method</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-secondary-text text-right">Amount</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-secondary-text">Payment Date</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-secondary-text">Status</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-secondary-text text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="payments-tbody" class="divide-y divide-border font-body text-body-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Payment Cards -->
+            <div id="payments-mobile-list" class="md:hidden divide-y divide-border">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- 11. INVOICE DETAILS DRAWER -->
+  <div id="drawer-backdrop" hidden class="fixed inset-0 z-40 bg-primary-navy/40" aria-hidden="true"></div>
+  <aside id="invoice-drawer" hidden aria-label="Invoice Details" class="fixed inset-y-0 right-0 z-50 flex w-full sm:max-w-xl flex-col border-l border-border bg-surface shadow-xl min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-md shrink-0">
+      <div>
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy">Invoice Details</h2>
+        <p id="inv-drawer-ref" class="font-label text-label-sm text-secondary-text tabular-nums">INV-2026-00082</p>
+      </div>
+      <button id="close-inv-drawer" type="button" aria-label="Close invoice drawer" class="rounded border border-border p-1.5 text-secondary-text hover:bg-background hover:text-main-text">
+        <span class="material-symbols-outlined text-title-md">close</span>
+      </button>
+    </div>
+
+    <div id="inv-drawer-body" class="flex-1 overflow-y-auto p-gutter-lg flex flex-col gap-gutter-lg">
+      <!-- Populated by JS -->
+    </div>
+
+    <div class="border-t border-border px-gutter-lg py-3 flex flex-wrap items-center justify-between gap-2 bg-surface shrink-0">
+      <div class="flex items-center gap-2">
+        <button id="drawer-print-btn" type="button" class="inline-flex items-center gap-1 rounded border border-border bg-surface px-3 py-1.5 font-label text-label-sm text-main-text hover:bg-background">
+          <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">print</span>
+          <span>Print</span>
+        </button>
+        <button id="drawer-pdf-btn" type="button" class="inline-flex items-center gap-1 rounded border border-border bg-surface px-3 py-1.5 font-label text-label-sm text-main-text hover:bg-background">
+          <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">download</span>
+          <span>Download PDF</span>
+        </button>
+      </div>
+      <button id="close-inv-drawer-footer" type="button" class="rounded bg-primary-navy px-4 py-1.5 font-label text-label-sm text-on-primary-navy hover:bg-primary-hover">Close</button>
+    </div>
+  </aside>
+
+  <!-- 12. PAYMENT DETAILS DRAWER -->
+  <aside id="payment-drawer" hidden aria-label="Payment Details" class="fixed inset-y-0 right-0 z-50 flex w-full sm:max-w-lg flex-col border-l border-border bg-surface shadow-xl min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-md shrink-0">
+      <div>
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy">Payment Details</h2>
+        <p id="pay-drawer-ref" class="font-label text-label-sm text-secondary-text tabular-nums">PAY-2026-00148</p>
+      </div>
+      <button id="close-pay-drawer" type="button" aria-label="Close payment drawer" class="rounded border border-border p-1.5 text-secondary-text hover:bg-background hover:text-main-text">
+        <span class="material-symbols-outlined text-title-md">close</span>
+      </button>
+    </div>
+    <div id="pay-drawer-body" class="flex-1 overflow-y-auto p-gutter-lg flex flex-col gap-gutter-md">
+      <!-- Populated by JS -->
+    </div>
+    <div class="border-t border-border px-gutter-lg py-3 flex items-center justify-between gap-2 bg-surface shrink-0">
+      <button id="pay-receipt-btn" type="button" class="inline-flex items-center gap-1 rounded border border-border bg-surface px-3 py-1.5 font-label text-label-sm text-main-text hover:bg-background">
+        <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">receipt</span>
+        <span>Download Receipt</span>
+      </button>
+      <button id="close-pay-drawer-footer" type="button" class="rounded bg-primary-navy px-4 py-1.5 font-label text-label-sm text-on-primary-navy hover:bg-primary-hover">Close</button>
+    </div>
+  </aside>
+
+  <!-- 13. CREATE NEW INVOICE MODAL -->
+  <div id="create-invoice-modal" hidden class="fixed inset-0 z-50 flex items-center justify-center bg-primary-navy/40 p-gutter-md">
+    <div class="w-full max-w-2xl rounded-md border border-border bg-surface shadow-xl flex flex-col max-h-[921px]" data-stitch-vh="max-h-[921px]===max-h-[90vh]">
+      <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-md">
+        <div>
+          <h2 id="invoice-modal-title" class="font-headline text-title-md text-primary-navy">Create New Invoice</h2>
+          <p class="font-label text-label-sm text-secondary-text">Currency: BDT (৳) · Authoritative totals calculated on save</p>
+        </div>
+        <button id="close-create-modal" type="button" aria-label="Close modal" class="rounded border border-border p-1 text-secondary-text hover:bg-background">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+          <div>
+            <label for="ci-patient" class="block font-label text-label-sm text-main-text mb-1">Select Patient</label>
+            <select id="ci-patient" class="w-full rounded border border-border bg-background px-3 py-2 font-body text-body-sm text-main-text">
+              <option value="Ayesha Rahman|PAT-2026-0412">Ayesha Rahman (PAT-2026-0412)</option>
+              <option value="Tariq Mahmud|PAT-2026-0415">Tariq Mahmud (PAT-2026-0415)</option>
+              <option value="Nusrat Chowdhury|PAT-2026-0418">Nusrat Chowdhury (PAT-2026-0418)</option>
+              <option value="Kamrul Hasan|PAT-2026-0421">Kamrul Hasan (PAT-2026-0421)</option>
+            </select>
+          </div>
+          <div>
+            <label for="ci-appointment" class="block font-label text-label-sm text-main-text mb-1">Link Appointment</label>
+            <select id="ci-appointment" class="w-full rounded border border-border bg-background px-3 py-2 font-body text-body-sm text-main-text">
+              <option value="APT-2026-1160|Dr. Sarah Ahmed|Cardiology">APT-2026-1160 · Dr. Sarah Ahmed (Cardiology)</option>
+              <option value="APT-2026-1161|Dr. Mahmud Hasan|Neurology">APT-2026-1161 · Dr. Mahmud Hasan (Neurology)</option>
+              <option value="APT-2026-1162|Dr. Arif Rahman|Orthopedics">APT-2026-1162 · Dr. Arif Rahman (Orthopedics)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-md text-primary-navy">Invoice Line Items</span>
+            <button id="add-line-item-btn" type="button" class="font-label text-label-sm text-medical-teal-dark hover:underline">+ Add Item</button>
+          </div>
+          <div id="ci-items-container" class="flex flex-col gap-2">
+            <div class="grid grid-cols-12 gap-2 items-center">
+              <input type="text" value="Specialist Consultation Fee" aria-label="Item description" class="ci-desc col-span-6 rounded border border-border bg-background px-2.5 py-1.5 font-body text-body-sm">
+              <input type="number" value="1" min="1" aria-label="Quantity" class="ci-qty col-span-2 rounded border border-border bg-background px-2.5 py-1.5 font-body text-body-sm tabular-nums">
+              <input type="number" value="1500" min="0" aria-label="Unit price" class="ci-price col-span-3 rounded border border-border bg-background px-2.5 py-1.5 font-body text-body-sm tabular-nums">
+              <span class="ci-line-total col-span-1 text-right font-label text-label-sm tabular-nums">৳1,500</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded border border-border bg-background p-3 flex items-center justify-between">
+          <span class="font-label text-label-md text-main-text">Estimated Total (BDT)</span>
+          <span id="ci-total-display" class="font-headline text-title-md text-primary-navy tabular-nums">৳1,500</span>
+        </div>
+      </div>
+
+      <div class="border-t border-border px-gutter-lg py-3 flex items-center justify-end gap-2">
+        <button id="cancel-create-modal" type="button" class="rounded border border-border bg-surface px-3.5 py-2 font-label text-label-sm text-main-text hover:bg-background">Cancel</button>
+        <button id="save-draft-btn" type="button" class="rounded border border-border bg-surface px-3.5 py-2 font-label text-label-sm text-primary-navy hover:bg-background">Save Draft</button>
+        <button id="issue-invoice-btn" type="button" class="rounded bg-medical-teal-dark px-4 py-2 font-label text-label-sm text-white hover:bg-primary-navy">Issue Invoice</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 15. PROTECTED VOID / REFUND CONFIRMATION MODAL -->
+  <div id="confirm-action-modal" hidden class="fixed inset-0 z-50 flex items-center justify-center bg-primary-navy/40 p-gutter-md">
+    <div class="w-full max-w-md rounded-md border border-border bg-surface p-gutter-lg shadow-xl flex flex-col gap-gutter-md">
+      <div class="flex items-start justify-between gap-2">
+        <h2 id="confirm-modal-title" class="font-headline text-title-md text-primary-navy">Confirm Action</h2>
+        <button id="close-confirm-modal" type="button" aria-label="Close" class="rounded p-1 text-secondary-text hover:bg-background">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+      <div id="confirm-modal-summary" class="rounded border border-border bg-background p-3 font-body text-body-sm"></div>
+      <p id="confirm-modal-desc" class="font-body text-body-sm text-secondary-text"></p>
+      <div id="confirm-reason-wrap">
+        <label for="confirm-reason-input" class="block font-label text-label-sm text-main-text mb-1">Reason (Audit Note)</label>
+        <input id="confirm-reason-input" type="text" placeholder="Enter administrative reason..." class="w-full rounded border border-border bg-background px-3 py-2 font-body text-body-sm">
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button id="cancel-confirm-modal" type="button" class="rounded border border-border bg-surface px-3.5 py-2 font-label text-label-sm text-main-text hover:bg-background">Cancel</button>
+        <button id="submit-confirm-modal" type="button" class="rounded bg-error px-4 py-2 font-label text-label-sm text-white hover:opacity-90">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" hidden class="fixed bottom-4 right-4 z-50 rounded-md bg-primary-navy px-4 py-2.5 font-label text-label-sm text-on-primary-navy shadow-lg"></div>
+
+  <script>
+    (function () {
+      // Sidebar & Header Dropdowns
+      var sidebar = document.getElementById('sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      document.getElementById('open-mobile-sidebar').addEventListener('click', function () {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.hidden = false;
+      });
+      function closeMobileSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.hidden = true;
+      }
+      document.getElementById('close-mobile-sidebar').addEventListener('click', closeMobileSidebar);
+      backdrop.addEventListener('click', closeMobileSidebar);
+
+      document.getElementById('collapse-sidebar-btn').addEventListener('click', function () {
+        var collapsed = sidebar.classList.toggle('w-20');
+        sidebar.classList.toggle('w-64', !collapsed);
+        document.querySelectorAll('.sidebar-label').forEach(function (el) {
+          el.hidden = collapsed;
+        });
+      });
+
+      var notifBtn = document.getElementById('notif-btn');
+      var notifDrop = document.getElementById('notif-dropdown');
+      var profBtn = document.getElementById('profile-menu-btn');
+      var profDrop = document.getElementById('profile-dropdown');
+
+      notifBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        profDrop.hidden = true;
+        notifDrop.hidden = !notifDrop.hidden;
+      });
+      profBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        notifDrop.hidden = true;
+        profDrop.hidden = !profDrop.hidden;
+      });
+      document.addEventListener('click', function () {
+        notifDrop.hidden = true;
+        profDrop.hidden = true;
+      });
+
+      function showToast(msg) {
+        var t = document.getElementById('toast');
+        t.textContent = msg;
+        t.hidden = false;
+        setTimeout(function () { t.hidden = true; }, 2600);
+      }
+
+      function fmtBDT(num) {
+        return '৳' + Number(num).toLocaleString('en-US');
+      }
+
+      // Period KPIs
+      var periodSnapshots = {
+        today: { invoiced: 68500, collected: 52000, outstanding: 16500, paidCount: 14, partialCount: 3, refunded: 0, totalCount: 19, label: 'Reporting Period: 25 Dec 2026 (Asia/Dhaka)' },
+        week: { invoiced: 264000, collected: 198500, outstanding: 65500, paidCount: 42, partialCount: 7, refunded: 3500, totalCount: 54, label: 'Reporting Period: 19 Dec – 25 Dec 2026 (Asia/Dhaka)' },
+        month: { invoiced: 850000, collected: 625000, outstanding: 225000, paidCount: 124, partialCount: 18, refunded: 12500, totalCount: 161, label: 'Reporting Period: December 2026 (Asia/Dhaka)' },
+        custom: { invoiced: 512000, collected: 390000, outstanding: 122000, paidCount: 78, partialCount: 11, refunded: 6500, totalCount: 98, label: 'Reporting Period: Custom Range (Asia/Dhaka)' }
+      };
+
+      document.querySelectorAll('.period-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.period-btn').forEach(function (b) {
+            b.className = 'period-btn rounded-sm px-2.5 py-1.5 font-label text-label-sm text-secondary-text hover:text-main-text';
+          });
+          btn.className = 'period-btn rounded-sm px-2.5 py-1.5 font-label text-label-sm bg-primary-navy text-on-primary-navy';
+          var p = btn.getAttribute('data-period');
+          document.getElementById('custom-range-box').hidden = (p !== 'custom');
+          var s = periodSnapshots[p];
+          document.getElementById('kpi-invoiced').textContent = fmtBDT(s.invoiced);
+          document.getElementById('kpi-invoiced-sub').textContent = s.totalCount + ' active invoices';
+          document.getElementById('kpi-collected').textContent = fmtBDT(s.collected);
+          document.getElementById('kpi-collected-sub').textContent = ((s.collected / s.invoiced) * 100).toFixed(1) + '% collection rate';
+          document.getElementById('kpi-outstanding').textContent = fmtBDT(s.outstanding);
+          document.getElementById('kpi-paid-count').textContent = s.paidCount;
+          document.getElementById('kpi-partial-count').textContent = s.partialCount;
+          document.getElementById('kpi-refunded').textContent = fmtBDT(s.refunded);
+          document.getElementById('sum-invoiced').textContent = fmtBDT(s.invoiced);
+          document.getElementById('sum-collected').textContent = fmtBDT(s.collected);
+          document.getElementById('sum-outstanding').textContent = fmtBDT(s.outstanding);
+          document.getElementById('sum-refunded').textContent = fmtBDT(s.refunded);
+          document.getElementById('sum-count').textContent = s.totalCount;
+          document.getElementById('period-summary-label').textContent = s.label;
+        });
+      });
+
+      // Revenue Chart Rendering
+      var chartSeries = {
+        daily: [
+          { label: '19 Dec', val: 38000 }, { label: '20 Dec', val: 42500 }, { label: '21 Dec', val: 31000 },
+          { label: '22 Dec', val: 46000 }, { label: '23 Dec', val: 51500 }, { label: '24 Dec', val: 48000 }, { label: '25 Dec', val: 52000 }
+        ],
+        weekly: [
+          { label: 'Dec W1', val: 128000 }, { label: 'Dec W2', val: 152500 }, { label: 'Dec W3', val: 162000 }, { label: 'Dec W4', val: 182500 }
+        ],
+        monthly: [
+          { label: 'Jul', val: 490000 }, { label: 'Aug', val: 535000 }, { label: 'Sep', val: 518000 },
+          { label: 'Oct', val: 582000 }, { label: 'Nov', val: 604000 }, { label: 'Dec', val: 625000 }
+        ],
+        yearly: [
+          { label: '2023', val: 4850000 }, { label: '2024', val: 5920000 }, { label: '2025', val: 6780000 }, { label: '2026', val: 7420000 }
+        ]
+      };
+
+      function renderRevenueChart(gran) {
+        var data = chartSeries[gran];
+        var maxVal = Math.max.apply(null, data.map(function (d) { return d.val; })) * 1.12;
+        var xStart = 55, xEnd = 570, yTop = 20, yBottom = 150;
+        var step = (xEnd - xStart) / Math.max(1, data.length - 1);
+
+        var pts = data.map(function (d, i) {
+          var x = data.length === 1 ? (xStart + xEnd) / 2 : xStart + i * step;
+          var y = yBottom - (d.val / maxVal) * (yBottom - yTop);
+          return { x: x, y: y, label: d.label, val: d.val };
+        });
+
+        var lineD = pts.map(function (p, i) { return (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ',' + p.y.toFixed(1); }).join(' ');
+        var areaD = lineD + ' L' + pts[pts.length - 1].x.toFixed(1) + ',' + yBottom + ' L' + pts[0].x.toFixed(1) + ',' + yBottom + ' Z';
+
+        document.getElementById('chart-line').setAttribute('d', lineD);
+        document.getElementById('chart-area').setAttribute('d', areaD);
+
+        document.getElementById('chart-y-labels').innerHTML = [0, 0.5, 1].map(function (ratio) {
+          var v = Math.round((maxVal * ratio) / 1000) + 'k';
+          var y = yBottom - ratio * (yBottom - yTop) + 4;
+          return '<text x="8" y="' + y.toFixed(1) + '">৳' + v + '</text>';
+        }).join('');
+
+        document.getElementById('chart-x-labels').innerHTML = pts.map(function (p) {
+          return '<text x="' + p.x.toFixed(1) + '" y="168" text-anchor="middle">' + p.label + '</text>';
+        }).join('');
+
+        document.getElementById('chart-points').innerHTML = pts.map(function (p, idx) {
+          return '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4.5" fill="#FFFFFF" stroke="#159A91" stroke-width="2.5" class="cursor-pointer" data-pt-idx="' + idx + '" />';
+        }).join('');
+
+        var last = pts[pts.length - 1];
+        document.getElementById('chart-hover-readout').textContent = last.label + ': ' + fmtBDT(last.val);
+
+        document.querySelectorAll('#chart-points circle').forEach(function (c) {
+          c.addEventListener('mouseenter', function () {
+            var p = pts[Number(c.getAttribute('data-pt-idx'))];
+            document.getElementById('chart-hover-readout').textContent = p.label + ': ' + fmtBDT(p.val);
+          });
+        });
+      }
+
+      document.querySelectorAll('.chart-gran-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.chart-gran-btn').forEach(function (b) {
+            b.className = 'chart-gran-btn rounded-sm px-2.5 py-1 font-label text-label-sm text-secondary-text hover:text-main-text';
+          });
+          btn.className = 'chart-gran-btn rounded-sm px-2.5 py-1 font-label text-label-sm bg-surface text-primary-navy shadow-sm';
+          renderRevenueChart(btn.getAttribute('data-chart-gran'));
+        });
+      });
+
+      // Sample Invoices & Payments
+      var invoices = [
+        {
+          id: 'INV-2026-00082', patient: 'Ayesha Rahman', initials: 'AR', patientRef: 'PAT-2026-0412', contact: '+880 1711-***412',
+          apptRef: 'APT-2026-1145', doctor: 'Dr. Sarah Ahmed', dept: 'Cardiology', apptType: 'Follow-up Consultation',
+          date: '25 Dec 2026', sortDate: '2026-12-25', total: 4500, paid: 4500, due: 0, status: 'Paid', method: 'Online Payment',
+          items: [{ desc: 'Cardiology Consultation', qty: 1, price: 1500 }, { desc: 'ECG & Echocardiogram', qty: 1, price: 3000 }],
+          history: [{ label: 'Payment PAY-2026-00148 verified (৳4,500)', time: '25 Dec 2026, 14:08 BDT' }, { label: 'Invoice issued to patient', time: '25 Dec 2026, 13:45 BDT' }]
+        },
+        {
+          id: 'INV-2026-00081', patient: 'Tariq Mahmud', initials: 'TM', patientRef: 'PAT-2026-0415', contact: '+880 1819-***415',
+          apptRef: 'APT-2026-1152', doctor: 'Dr. Mahmud Hasan', dept: 'Neurology', apptType: 'New Consultation',
+          date: '25 Dec 2026', sortDate: '2026-12-25', total: 6500, paid: 3000, due: 3500, status: 'Partially Paid', method: 'Cash',
+          items: [{ desc: 'Neurology Specialist Consultation', qty: 1, price: 2000 }, { desc: 'EEG Diagnostic Panel', qty: 1, price: 4500 }],
+          history: [{ label: 'Partial payment PAY-2026-00147 recorded (৳3,000)', time: '25 Dec 2026, 12:30 BDT' }, { label: 'Invoice issued', time: '25 Dec 2026, 12:15 BDT' }]
+        },
+        {
+          id: 'INV-2026-00080', patient: 'Nusrat Chowdhury', initials: 'NC', patientRef: 'PAT-2026-0418', contact: '+880 1912-***418',
+          apptRef: 'APT-2026-1159', doctor: 'Dr. Arif Rahman', dept: 'Orthopedics', apptType: 'X-Ray & Review',
+          date: '25 Dec 2026', sortDate: '2026-12-25', total: 3200, paid: 0, due: 3200, status: 'Issued', method: 'Cash',
+          items: [{ desc: 'Orthopedic Consultation', qty: 1, price: 1500 }, { desc: 'Digital Knee X-Ray', qty: 1, price: 1700 }],
+          history: [{ label: 'Invoice issued', time: '25 Dec 2026, 11:20 BDT' }]
+        },
+        {
+          id: 'INV-2026-00079', patient: 'Kamrul Hasan', initials: 'KH', patientRef: 'PAT-2026-0421', contact: '+880 1755-***421',
+          apptRef: 'APT-2026-1138', doctor: 'Dr. Nusrat Jahan', dept: 'Pediatrics', apptType: 'Routine Checkup',
+          date: '24 Dec 2026', sortDate: '2026-12-24', total: 1800, paid: 0, due: 1800, status: 'Draft', method: 'Cash',
+          items: [{ desc: 'Pediatric Consultation', qty: 1, price: 1200 }, { desc: 'Growth Assessment', qty: 1, price: 600 }],
+          history: [{ label: 'Draft invoice created', time: '24 Dec 2026, 16:40 BDT' }]
+        },
+        {
+          id: 'INV-2026-00078', patient: 'Farhana Begum', initials: 'FB', patientRef: 'PAT-2026-0399', contact: '+880 1611-***399',
+          apptRef: 'APT-2026-1122', doctor: 'Dr. Samira Islam', dept: 'Dermatology', apptType: 'Procedure',
+          date: '24 Dec 2026', sortDate: '2026-12-24', total: 5400, paid: 5400, due: 0, status: 'Paid', method: 'Bank Transfer',
+          items: [{ desc: 'Dermatology Consultation', qty: 1, price: 1400 }, { desc: 'Cryotherapy Session', qty: 1, price: 4000 }],
+          history: [{ label: 'Payment PAY-2026-00144 verified (৳5,400)', time: '24 Dec 2026, 15:10 BDT' }]
+        },
+        {
+          id: 'INV-2026-00074', patient: 'Mehedi Alam', initials: 'MA', patientRef: 'PAT-2026-0382', contact: '+880 1720-***382',
+          apptRef: 'APT-2026-1104', doctor: 'Dr. Sarah Ahmed', dept: 'Cardiology', apptType: 'Consultation',
+          date: '22 Dec 2026', sortDate: '2026-12-22', total: 2000, paid: 0, due: 0, status: 'Refunded', method: 'Online Payment',
+          items: [{ desc: 'Cardiology Consultation (Cancelled)', qty: 1, price: 2000 }],
+          history: [{ label: 'Refund REF-2026-00011 processed (৳2,000)', time: '25 Dec 2026, 11:42 BDT' }, { label: 'Payment PAY-2026-00139 verified', time: '22 Dec 2026, 10:05 BDT' }]
+        },
+        {
+          id: 'INV-2026-00072', patient: 'Sadia Afrin', initials: 'SA', patientRef: 'PAT-2026-0375', contact: '+880 1811-***375',
+          apptRef: 'APT-2026-1098', doctor: 'Dr. Arif Rahman', dept: 'Orthopedics', apptType: 'Consultation',
+          date: '21 Dec 2026', sortDate: '2026-12-21', total: 1500, paid: 0, due: 0, status: 'Void', method: 'Cash',
+          items: [{ desc: 'Duplicate Draft Entry', qty: 1, price: 1500 }],
+          history: [{ label: 'Invoice voided by Admin', time: '21 Dec 2026, 14:20 BDT' }]
+        }
+      ];
+
+      var payments = [
+        { ref: 'PAY-2026-00148', invId: 'INV-2026-00082', patient: 'Ayesha Rahman', method: 'Online Payment', amount: 4500, date: '25 Dec 2026, 14:08 BDT', status: 'Successful', receipt: 'RCP-2026-00148', refundable: 4500 },
+        { ref: 'PAY-2026-00147', invId: 'INV-2026-00081', patient: 'Tariq Mahmud', method: 'Cash', amount: 3000, date: '25 Dec 2026, 12:30 BDT', status: 'Successful', receipt: 'RCP-2026-00147', refundable: 3000 },
+        { ref: 'PAY-2026-00146', invId: 'INV-2026-00080', patient: 'Nusrat Chowdhury', method: 'Online Payment', amount: 3200, date: '25 Dec 2026, 11:35 BDT', status: 'Pending', receipt: 'Unavailable', refundable: 0 },
+        { ref: 'PAY-2026-00144', invId: 'INV-2026-00078', patient: 'Farhana Begum', method: 'Bank Transfer', amount: 5400, date: '24 Dec 2026, 15:10 BDT', status: 'Successful', receipt: 'RCP-2026-00144', refundable: 5400 },
+        { ref: 'PAY-2026-00139', invId: 'INV-2026-00074', patient: 'Mehedi Alam', method: 'Online Payment', amount: 2000, date: '22 Dec 2026, 10:05 BDT', status: 'Refunded', receipt: 'RCP-2026-00139', refundable: 0 },
+        { ref: 'PAY-2026-00138', invId: 'INV-2026-00080', patient: 'Nusrat Chowdhury', method: 'Online Payment', amount: 3200, date: '25 Dec 2026, 11:25 BDT', status: 'Failed', receipt: 'Unavailable', refundable: 0 }
+      ];
+
+      var activeTab = 'all';
+
+      function invBadgeClass(st) {
+        if (st === 'Paid' || st === 'Successful') return 'bg-success-container text-on-success-container';
+        if (st === 'Partially Paid' || st === 'Pending') return 'bg-warning-container text-on-warning-container';
+        if (st === 'Issued') return 'bg-primary-tint text-primary-navy';
+        if (st === 'Refunded' || st === 'Failed') return 'bg-error-container text-on-error-container';
+        return 'bg-background text-secondary-text';
+      }
+
+      function renderInvoicesAndPayments() {
+        var search = document.getElementById('billing-search').value.trim().toLowerCase();
+        var dept = document.getElementById('filter-dept').value;
+        var method = document.getElementById('filter-method').value;
+        var sort = document.getElementById('sort-billing').value;
+
+        if (activeTab === 'Payments') {
+          document.getElementById('invoices-panel').hidden = true;
+          document.getElementById('payments-panel').hidden = false;
+
+          var pFiltered = payments.filter(function (p) {
+            if (method !== 'all' && p.method !== method) return false;
+            if (search && p.ref.toLowerCase().indexOf(search) === -1 && p.invId.toLowerCase().indexOf(search) === -1 && p.patient.toLowerCase().indexOf(search) === -1) return false;
+            return true;
+          });
+          document.getElementById('billing-results-count').textContent = 'Showing ' + pFiltered.length + ' of ' + payments.length + ' payments';
+
+          document.getElementById('payments-tbody').innerHTML = pFiltered.map(function (p) {
+            return '<tr class="hover:bg-background/60">' +
+              '<td class="px-4 py-3 font-label text-primary-navy tabular-nums">' + p.ref + '</td>' +
+              '<td class="px-4 py-3 font-label text-main-text tabular-nums">' + p.invId + '</td>' +
+              '<td class="px-4 py-3 text-main-text">' + p.patient + '</td>' +
+              '<td class="px-4 py-3 text-secondary-text">' + p.method + '</td>' +
+              '<td class="px-4 py-3 text-right font-label text-main-text tabular-nums">' + fmtBDT(p.amount) + '</td>' +
+              '<td class="px-4 py-3 text-secondary-text tabular-nums">' + p.date + '</td>' +
+              '<td class="px-4 py-3"><span class="rounded-full px-2.5 py-0.5 font-label text-label-sm ' + invBadgeClass(p.status) + '">' + p.status + '</span></td>' +
+              '<td class="px-4 py-3 text-right">' +
+                '<div class="inline-flex items-center gap-2">' +
+                  '<button type="button" data-view-pay="' + p.ref + '" class="font-label text-label-sm text-medical-teal-dark hover:underline">Details</button>' +
+                  (p.status === 'Successful' ? '<button type="button" data-refund-pay="' + p.ref + '" class="font-label text-label-sm text-error hover:underline">Refund</button>' : '') +
+                '</div>' +
+              '</td>' +
+            '</tr>';
+          }).join('');
+
+          document.getElementById('payments-mobile-list').innerHTML = pFiltered.map(function (p) {
+            return '<div class="p-gutter-md flex flex-col gap-2">' +
+              '<div class="flex items-center justify-between">' +
+                '<span class="font-label text-label-md text-primary-navy tabular-nums">' + p.ref + '</span>' +
+                '<span class="rounded-full px-2.5 py-0.5 font-label text-label-sm ' + invBadgeClass(p.status) + '">' + p.status + '</span>' +
+              '</div>' +
+              '<div class="flex items-center justify-between text-body-sm">' +
+                '<span class="text-main-text">' + p.patient + ' · ' + p.invId + '</span>' +
+                '<strong class="font-label text-main-text tabular-nums">' + fmtBDT(p.amount) + '</strong>' +
+              '</div>' +
+              '<div class="flex items-center justify-between text-label-sm text-secondary-text">' +
+                '<span>' + p.method + ' · ' + p.date + '</span>' +
+                '<button type="button" data-view-pay="' + p.ref + '" class="font-label text-medical-teal-dark hover:underline">View Details</button>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+          return;
+        }
+
+        document.getElementById('invoices-panel').hidden = false;
+        document.getElementById('payments-panel').hidden = true;
+
+        var filtered = invoices.filter(function (inv) {
+          if (activeTab === 'VoidRefunded') {
+            if (inv.status !== 'Void' && inv.status !== 'Refunded') return false;
+          } else if (activeTab !== 'all' && inv.status !== activeTab) {
+            return false;
+          }
+          if (dept !== 'all' && inv.dept !== dept) return false;
+          if (method !== 'all' && inv.method !== method) return false;
+          if (search) {
+            var q = search;
+            if (inv.id.toLowerCase().indexOf(q) === -1 && inv.patient.toLowerCase().indexOf(q) === -1 && inv.apptRef.toLowerCase().indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+
+        filtered.sort(function (a, b) {
+          if (sort === 'oldest') return a.sortDate.localeCompare(b.sortDate);
+          if (sort === 'highest_total') return b.total - a.total;
+          if (sort === 'lowest_total') return a.total - b.total;
+          if (sort === 'highest_due') return b.due - a.due;
+          return b.sortDate.localeCompare(a.sortDate);
+        });
+
+        document.getElementById('billing-results-count').textContent = 'Showing ' + filtered.length + ' of ' + invoices.length + ' invoices';
+
+        document.getElementById('invoices-tbody').innerHTML = filtered.map(function (inv) {
+          return '<tr class="hover:bg-background/60">' +
+            '<td class="px-2.5 py-3 font-label text-primary-navy tabular-nums whitespace-nowrap">' + inv.id + '</td>' +
+            '<td class="px-2.5 py-3">' +
+              '<div class="flex items-center gap-2">' +
+                '<span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-tint font-label text-label-sm text-primary-navy">' + inv.initials + '</span>' +
+                '<div class="min-w-0"><div class="font-label text-main-text whitespace-nowrap">' + inv.patient + '</div><div class="font-label text-label-sm text-secondary-text tabular-nums whitespace-nowrap">' + inv.patientRef + '</div></div>' +
+              '</div>' +
+            '</td>' +
+            '<td class="px-2.5 py-3 text-secondary-text tabular-nums whitespace-nowrap">' + inv.apptRef + '</td>' +
+            '<td class="px-2.5 py-3"><div class="text-main-text whitespace-nowrap">' + inv.doctor + '</div><div class="text-label-sm text-secondary-text whitespace-nowrap">' + inv.dept + '</div></td>' +
+            '<td class="px-2.5 py-3 text-secondary-text tabular-nums whitespace-nowrap">' + inv.date + '</td>' +
+            '<td class="px-2.5 py-3 text-right font-label text-main-text tabular-nums whitespace-nowrap">' + fmtBDT(inv.total) + '</td>' +
+            '<td class="px-2.5 py-3 text-right text-medical-teal-dark tabular-nums whitespace-nowrap">' + fmtBDT(inv.paid) + '</td>' +
+            '<td class="px-2.5 py-3 text-right font-label text-main-text tabular-nums whitespace-nowrap">' + fmtBDT(inv.due) + '</td>' +
+            '<td class="px-2.5 py-3"><span class="rounded-full px-2.5 py-0.5 font-label text-label-sm whitespace-nowrap ' + invBadgeClass(inv.status) + '">' + inv.status + '</span></td>' +
+            '<td class="px-2.5 py-3 text-right whitespace-nowrap">' +
+              '<div class="inline-flex items-center gap-2">' +
+                '<button type="button" data-view-inv="' + inv.id + '" class="font-label text-label-sm text-medical-teal-dark hover:underline">View</button>' +
+                (inv.status === 'Draft' ? '<button type="button" data-issue-inv="' + inv.id + '" class="font-label text-label-sm text-primary-navy hover:underline">Issue</button>' : '') +
+                (inv.status === 'Issued' ? '<button type="button" data-void-inv="' + inv.id + '" class="font-label text-label-sm text-error hover:underline">Void</button>' : '') +
+              '</div>' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+
+        document.getElementById('invoices-mobile-list').innerHTML = filtered.map(function (inv) {
+          return '<div class="p-gutter-md flex flex-col gap-2">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<span class="font-label text-label-md text-primary-navy tabular-nums">' + inv.id + '</span>' +
+              '<span class="rounded-full px-2.5 py-0.5 font-label text-label-sm ' + invBadgeClass(inv.status) + '">' + inv.status + '</span>' +
+            '</div>' +
+            '<div class="flex items-center justify-between text-body-sm">' +
+              '<span class="font-label text-main-text">' + inv.patient + ' (' + inv.patientRef + ')</span>' +
+              '<span class="text-secondary-text tabular-nums">' + inv.date + '</span>' +
+            '</div>' +
+            '<div class="grid grid-cols-3 gap-2 rounded bg-background p-2 text-center">' +
+              '<div><span class="block text-label-sm text-secondary-text">Total</span><strong class="font-label text-main-text tabular-nums">' + fmtBDT(inv.total) + '</strong></div>' +
+              '<div><span class="block text-label-sm text-secondary-text">Paid</span><strong class="font-label text-medical-teal-dark tabular-nums">' + fmtBDT(inv.paid) + '</strong></div>' +
+              '<div><span class="block text-label-sm text-secondary-text">Due</span><strong class="font-label text-warning tabular-nums">' + fmtBDT(inv.due) + '</strong></div>' +
+            '</div>' +
+            '<div class="flex items-center justify-between pt-1">' +
+              '<span class="text-label-sm text-secondary-text">' + inv.doctor + ' · ' + inv.dept + '</span>' +
+              '<button type="button" data-view-inv="' + inv.id + '" class="font-label text-label-sm text-medical-teal-dark hover:underline">View Invoice</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      // Tabs
+      document.querySelectorAll('.billing-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          document.querySelectorAll('.billing-tab').forEach(function (t) {
+            t.setAttribute('aria-selected', 'false');
+            t.className = 'billing-tab relative shrink-0 py-3.5 font-label text-label-md text-secondary-text hover:text-main-text border-b-2 border-transparent';
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.className = 'billing-tab relative shrink-0 py-3.5 font-label text-label-md text-medical-teal-dark border-b-2 border-medical-teal';
+          activeTab = tab.getAttribute('data-tab');
+          renderInvoicesAndPayments();
+        });
+      });
+
+      // Drawers
+      var drawerBackdrop = document.getElementById('drawer-backdrop');
+      var invDrawer = document.getElementById('invoice-drawer');
+      var payDrawer = document.getElementById('payment-drawer');
+
+      function closeDrawers() {
+        invDrawer.hidden = true;
+        payDrawer.hidden = true;
+        drawerBackdrop.hidden = true;
+      }
+      document.getElementById('close-inv-drawer').addEventListener('click', closeDrawers);
+      document.getElementById('close-inv-drawer-footer').addEventListener('click', closeDrawers);
+      document.getElementById('close-pay-drawer').addEventListener('click', closeDrawers);
+      document.getElementById('close-pay-drawer-footer').addEventListener('click', closeDrawers);
+      drawerBackdrop.addEventListener('click', closeDrawers);
+
+      function openInvoiceDrawer(invId) {
+        var inv = invoices.find(function (x) { return x.id === invId; });
+        if (!inv) return;
+        document.getElementById('inv-drawer-ref').textContent = inv.id + ' · Issued ' + inv.date + ' (Asia/Dhaka)';
+        document.getElementById('inv-drawer-body').innerHTML =
+          '<div class="rounded-md border border-border bg-background p-3.5 flex items-center justify-between">' +
+            '<div><span class="font-headline text-title-md text-primary-navy block">CareFlow Hospital</span><span class="font-label text-label-sm text-secondary-text">Authoritative Billing Record</span></div>' +
+            '<span class="rounded-full px-3 py-1 font-label text-label-sm ' + invBadgeClass(inv.status) + '">' + inv.status + '</span>' +
+          '</div>' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+            '<div class="rounded border border-border p-3"><span class="font-label text-label-sm text-secondary-text block mb-1">Patient Information</span><div class="font-label text-main-text">' + inv.patient + '</div><div class="text-body-sm text-secondary-text tabular-nums">' + inv.patientRef + ' · ' + inv.contact + '</div></div>' +
+            '<div class="rounded border border-border p-3"><span class="font-label text-label-sm text-secondary-text block mb-1">Appointment Information</span><div class="font-label text-main-text">' + inv.doctor + ' (' + inv.dept + ')</div><div class="text-body-sm text-secondary-text tabular-nums">' + inv.apptRef + ' · ' + inv.apptType + '</div></div>' +
+          '</div>' +
+          '<div><h3 class="font-label text-label-md text-primary-navy mb-2">Invoice Line Items</h3>' +
+            '<div class="overflow-x-auto rounded border border-border"><table class="w-full text-left border-collapse"><thead><tr class="border-b border-border bg-background"><th class="px-3 py-2 font-label text-label-sm text-secondary-text">Description</th><th class="px-3 py-2 font-label text-label-sm text-secondary-text text-right">Qty</th><th class="px-3 py-2 font-label text-label-sm text-secondary-text text-right">Unit Price</th><th class="px-3 py-2 font-label text-label-sm text-secondary-text text-right">Line Amount</th></tr></thead><tbody class="divide-y divide-border text-body-sm">' +
+            inv.items.map(function (it) {
+              return '<tr><td class="px-3 py-2 text-main-text">' + it.desc + '</td><td class="px-3 py-2 text-right tabular-nums">' + it.qty + '</td><td class="px-3 py-2 text-right tabular-nums">' + fmtBDT(it.price) + '</td><td class="px-3 py-2 text-right font-label tabular-nums">' + fmtBDT(it.qty * it.price) + '</td></tr>';
+            }).join('') +
+            '</tbody></table></div>' +
+          '</div>' +
+          '<div class="rounded border border-border bg-background p-3.5 flex flex-col gap-1.5 text-body-sm">' +
+            '<div class="flex justify-between"><span class="text-secondary-text">Total Invoice Amount (BDT)</span><strong class="font-label text-main-text tabular-nums">' + fmtBDT(inv.total) + '</strong></div>' +
+            '<div class="flex justify-between"><span class="text-secondary-text">Total Paid</span><strong class="font-label text-medical-teal-dark tabular-nums">' + fmtBDT(inv.paid) + '</strong></div>' +
+            '<div class="flex justify-between border-t border-border pt-1.5"><span class="font-label text-main-text">Outstanding Balance</span><strong class="font-headline text-primary-navy tabular-nums">' + fmtBDT(inv.due) + '</strong></div>' +
+          '</div>' +
+          '<div><h3 class="font-label text-label-md text-primary-navy mb-2">Invoice History</h3>' +
+            '<ol class="flex flex-col gap-2.5 border-l-2 border-border ml-2 pl-4">' +
+              inv.history.map(function (h) {
+                return '<li class="relative"><span class="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-medical-teal border-2 border-surface"></span><p class="text-body-sm text-main-text">' + h.label + '</p><span class="text-label-sm text-secondary-text tabular-nums">' + h.time + '</span></li>';
+              }).join('') +
+            '</ol>' +
+          '</div>';
+        invDrawer.hidden = false;
+        drawerBackdrop.hidden = false;
+      }
+
+      function openPaymentDrawer(payRef) {
+        var p = payments.find(function (x) { return x.ref === payRef; });
+        if (!p) return;
+        document.getElementById('pay-drawer-ref').textContent = p.ref;
+        document.getElementById('pay-drawer-body').innerHTML =
+          '<div class="rounded border border-border bg-background p-3.5 flex items-center justify-between">' +
+            '<div><span class="text-label-sm text-secondary-text block">Recorded Amount</span><strong class="font-headline text-headline-md text-primary-navy tabular-nums">' + fmtBDT(p.amount) + '</strong></div>' +
+            '<span class="rounded-full px-3 py-1 font-label text-label-sm ' + invBadgeClass(p.status) + '">' + p.status + '</span>' +
+          '</div>' +
+          '<dl class="divide-y divide-border text-body-sm">' +
+            '<div class="flex justify-between py-2.5"><dt class="text-secondary-text">Payment Reference</dt><dd class="font-label text-main-text tabular-nums">' + p.ref + '</dd></div>' +
+            '<div class="flex justify-between py-2.5"><dt class="text-secondary-text">Related Invoice</dt><dd class="font-label text-primary-navy tabular-nums">' + p.invId + '</dd></div>' +
+            '<div class="flex justify-between py-2.5"><dt class="text-secondary-text">Patient Name</dt><dd class="font-label text-main-text">' + p.patient + '</dd></div>' +
+            '<div class="flex justify-between py-2.5"><dt class="text-secondary-text">Payment Method</dt><dd class="text-main-text">' + p.method + '</dd></div>' +
+            '<div class="flex justify-between py-2.5"><dt class="text-secondary-text">Transaction Date</dt><dd class="text-main-text tabular-nums">' + p.date + '</dd></div>' +
+            '<div class="flex justify-between py-2.5"><dt class="text-secondary-text">Receipt Reference</dt><dd class="font-label text-medical-teal-dark tabular-nums">' + p.receipt + '</dd></div>' +
+          '</dl>';
+        payDrawer.hidden = false;
+        drawerBackdrop.hidden = false;
+      }
+
+      // Create Invoice Modal
+      var createModal = document.getElementById('create-invoice-modal');
+      function updateCreateTotal() {
+        var total = 0;
+        document.querySelectorAll('#ci-items-container > div').forEach(function (row) {
+          var q = Number(row.querySelector('.ci-qty').value) || 0;
+          var pr = Number(row.querySelector('.ci-price').value) || 0;
+          var sub = q * pr;
+          row.querySelector('.ci-line-total').textContent = fmtBDT(sub);
+          total += sub;
+        });
+        document.getElementById('ci-total-display').textContent = fmtBDT(total);
+      }
+
+      document.getElementById('open-create-invoice-btn').addEventListener('click', function () {
+        createModal.hidden = false;
+        updateCreateTotal();
+      });
+      document.getElementById('close-create-modal').addEventListener('click', function () { createModal.hidden = true; });
+      document.getElementById('cancel-create-modal').addEventListener('click', function () { createModal.hidden = true; });
+
+      document.getElementById('add-line-item-btn').addEventListener('click', function () {
+        var row = document.createElement('div');
+        row.className = 'grid grid-cols-12 gap-2 items-center';
+        row.innerHTML = '<input type="text" value="Diagnostic Service" aria-label="Item description" class="ci-desc col-span-6 rounded border border-border bg-background px-2.5 py-1.5 font-body text-body-sm">' +
+          '<input type="number" value="1" min="1" aria-label="Quantity" class="ci-qty col-span-2 rounded border border-border bg-background px-2.5 py-1.5 font-body text-body-sm tabular-nums">' +
+          '<input type="number" value="800" min="0" aria-label="Unit price" class="ci-price col-span-3 rounded border border-border bg-background px-2.5 py-1.5 font-body text-body-sm tabular-nums">' +
+          '<span class="ci-line-total col-span-1 text-right font-label text-label-sm tabular-nums">৳800</span>';
+        document.getElementById('ci-items-container').appendChild(row);
+        updateCreateTotal();
+      });
+      document.getElementById('ci-items-container').addEventListener('input', updateCreateTotal);
+
+      function saveNewInvoice(status) {
+        var patParts = document.getElementById('ci-patient').value.split('|');
+        var apptParts = document.getElementById('ci-appointment').value.split('|');
+        var items = [];
+        var total = 0;
+        document.querySelectorAll('#ci-items-container > div').forEach(function (row) {
+          var desc = row.querySelector('.ci-desc').value.trim() || 'Hospital Service';
+          var qty = Number(row.querySelector('.ci-qty').value) || 1;
+          var price = Number(row.querySelector('.ci-price').value) || 0;
+          items.push({ desc: desc, qty: qty, price: price });
+          total += qty * price;
+        });
+        var newId = 'INV-2026-000' + (83 + invoices.length);
+        invoices.unshift({
+          id: newId,
+          patient: patParts[0],
+          initials: patParts[0].split(' ').map(function (w) { return w[0]; }).join('').slice(0, 2),
+          patientRef: patParts[1],
+          contact: '+880 1711-***000',
+          apptRef: apptParts[0],
+          doctor: apptParts[1],
+          dept: apptParts[2],
+          apptType: 'Consultation',
+          date: '25 Dec 2026',
+          sortDate: '2026-12-25',
+          total: total,
+          paid: 0,
+          due: total,
+          status: status,
+          method: 'Cash',
+          items: items,
+          history: [{ label: 'Invoice ' + status.toLowerCase() + ' by Admin', time: '25 Dec 2026, 14:22 BDT' }]
+        });
+        createModal.hidden = true;
+        renderInvoicesAndPayments();
+        showToast(newId + ' saved as ' + status + '.');
+      }
+
+      document.getElementById('save-draft-btn').addEventListener('click', function () { saveNewInvoice('Draft'); });
+      document.getElementById('issue-invoice-btn').addEventListener('click', function () { saveNewInvoice('Issued'); });
+
+      // Protected Void / Refund Confirmation Modal
+      var confirmModal = document.getElementById('confirm-action-modal');
+      var pendingAction = null;
+
+      function openConfirm(type, ref) {
+        pendingAction = { type: type, ref: ref };
+        document.getElementById('confirm-reason-input').value = '';
+        if (type === 'void') {
+          var inv = invoices.find(function (x) { return x.id === ref; });
+          document.getElementById('confirm-modal-title').textContent = 'Void Invoice?';
+          document.getElementById('confirm-modal-summary').innerHTML = '<strong>' + inv.id + '</strong> · ' + inv.patient + ' · Current Status: ' + inv.status;
+          document.getElementById('confirm-modal-desc').textContent = 'Voiding preserves the invoice in audit history and marks due balance as ৳0.';
+        } else {
+          var p = payments.find(function (x) { return x.ref === ref; });
+          document.getElementById('confirm-modal-title').textContent = 'Process Payment Refund?';
+          document.getElementById('confirm-modal-summary').innerHTML = '<strong>' + p.ref + '</strong> (' + p.invId + ') · Original Amount: ' + fmtBDT(p.amount) + ' · Refundable: ' + fmtBDT(p.refundable);
+          document.getElementById('confirm-modal-desc').textContent = 'Refunds follow backend accounting rules and preserve the original payment record.';
+        }
+        confirmModal.hidden = false;
+      }
+
+      document.getElementById('close-confirm-modal').addEventListener('click', function () { confirmModal.hidden = true; });
+      document.getElementById('cancel-confirm-modal').addEventListener('click', function () { confirmModal.hidden = true; });
+      document.getElementById('submit-confirm-modal').addEventListener('click', function () {
+        if (!pendingAction) return;
+        if (pendingAction.type === 'void') {
+          var inv = invoices.find(function (x) { return x.id === pendingAction.ref; });
+          if (inv) { inv.status = 'Void'; inv.due = 0; }
+          showToast(pendingAction.ref + ' marked Void.');
+        } else {
+          var p = payments.find(function (x) { return x.ref === pendingAction.ref; });
+          if (p) { p.status = 'Refunded'; p.refundable = 0; }
+          showToast('Refund recorded for ' + pendingAction.ref + '.');
+        }
+        confirmModal.hidden = true;
+        renderInvoicesAndPayments();
+      });
+
+      document.addEventListener('click', function (e) {
+        var vi = e.target.closest('[data-view-inv]');
+        if (vi) { openInvoiceDrawer(vi.getAttribute('data-view-inv')); return; }
+        var vp = e.target.closest('[data-view-pay]');
+        if (vp) { openPaymentDrawer(vp.getAttribute('data-view-pay')); return; }
+        var ii = e.target.closest('[data-issue-inv]');
+        if (ii) {
+          var inv = invoices.find(function (x) { return x.id === ii.getAttribute('data-issue-inv'); });
+          if (inv) { inv.status = 'Issued'; renderInvoicesAndPayments(); showToast(inv.id + ' issued.'); }
+          return;
+        }
+        var voi = e.target.closest('[data-void-inv]');
+        if (voi) { openConfirm('void', voi.getAttribute('data-void-inv')); return; }
+        var rp = e.target.closest('[data-refund-pay]');
+        if (rp) { openConfirm('refund', rp.getAttribute('data-refund-pay')); }
+      });
+
+      document.getElementById('billing-search').addEventListener('input', renderInvoicesAndPayments);
+      document.getElementById('filter-dept').addEventListener('change', renderInvoicesAndPayments);
+      document.getElementById('filter-method').addEventListener('change', renderInvoicesAndPayments);
+      document.getElementById('sort-billing').addEventListener('change', renderInvoicesAndPayments);
+      document.getElementById('clear-billing-filters').addEventListener('click', function () {
+        document.getElementById('billing-search').value = '';
+        document.getElementById('filter-dept').value = 'all';
+        document.getElementById('filter-method').value = 'all';
+        document.getElementById('sort-billing').value = 'newest';
+        renderInvoicesAndPayments();
+      });
+      document.getElementById('refresh-data-btn').addEventListener('click', function () {
+        renderInvoicesAndPayments();
+        showToast('Billing records refreshed.');
+      });
+      document.getElementById('drawer-print-btn').addEventListener('click', function () { showToast('Prepared invoice print layout.'); });
+      document.getElementById('drawer-pdf-btn').addEventListener('click', function () { showToast('Downloading invoice PDF...'); });
+      document.getElementById('pay-receipt-btn').addEventListener('click', function () { showToast('Downloading payment receipt...'); });
+
+      renderRevenueChart('weekly');
+      renderInvoicesAndPayments();
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,1076 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — CareFlow Hospital Appointment Management</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-navy': '#173B57',
+        'on-primary-navy': '#FFFFFF',
+        'primary-hover': '#0C334E',
+        'primary-tint': '#E8F2FF',
+        'medical-teal': '#159A91',
+        'medical-teal-dark': '#006A64',
+        'medical-teal-tint': '#F2FFFC',
+        'background': '#F7F9FB',
+        'white': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#263746',
+        'main-text': '#263746',
+        'secondary-text': '#64707D',
+        'border': '#E7ECF0',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+        'success': '#006A64',
+        'on-success': '#FFFFFF',
+        'success-container': '#F2FFFC',
+        'on-success-container': '#003733',
+        'warning': '#795826',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEEDB',
+        'on-warning-container': '#442B00',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="bg-background text-main-text font-body antialiased">
+
+  <div class="flex min-h-[1024px] w-full bg-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" hidden class="fixed inset-0 z-30 bg-primary-navy/40 lg:hidden" aria-hidden="true"></div>
+
+    <!-- LEFT SIDEBAR -->
+    <aside id="sidebar" aria-label="Admin Navigation" class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border bg-surface transition-transform duration-surface-enter ease-surface-enter -translate-x-full lg:static lg:translate-x-0 lg:shrink-0 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Sidebar Brand Header -->
+      <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-md">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal rounded">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-primary-navy text-white" aria-hidden="true">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10.5 4.5H13.5V10.5H19.5V13.5H13.5V19.5H10.5V13.5H4.5V10.5H10.5V4.5Z" fill="#159A91"></path>
+              <path d="M12 2.5C6.753 2.5 2.5 6.753 2.5 12C2.5 17.247 6.753 21.5 12 21.5C17.247 21.5 21.5 17.247 21.5 12" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div class="sidebar-label flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy leading-tight">CareFlow</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text">Hospital Management</span>
+          </div>
+        </a>
+        <button id="close-mobile-sidebar" type="button" aria-label="Close navigation menu" class="inline-flex items-center justify-center rounded p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text lg:hidden">
+          <span class="material-symbols-outlined text-title-md">close</span>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 overflow-y-auto px-gutter-md py-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- MAIN MENU -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="sidebar-label px-gutter-sm font-label text-label-sm text-secondary-text tracking-wider uppercase">Main Menu</span>
+          <a href="#dashboard" aria-current="page" class="relative flex items-center gap-gutter-sm rounded bg-medical-teal-tint px-gutter-sm py-2.5 font-label text-label-md text-medical-teal-dark">
+            <span class="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-medical-teal" aria-hidden="true"></span>
+            <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Dashboard</span>
+          </a>
+          <a href="#departments" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">apartment</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Departments</span>
+          </a>
+          <a href="#doctors" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">stethoscope</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Doctors</span>
+          </a>
+          <a href="#patients" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">group</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Patients</span>
+          </a>
+          <a href="#schedules" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">calendar_clock</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Doctor Schedules</span>
+          </a>
+          <a href="#appointments" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">event_note</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Appointments</span>
+          </a>
+        </div>
+
+        <!-- OPERATIONS -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="sidebar-label px-gutter-sm font-label text-label-sm text-secondary-text tracking-wider uppercase">Operations</span>
+          <a href="#live-queue" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">queue</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Live Queue</span>
+          </a>
+          <a href="#prescriptions" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">prescriptions</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Prescriptions</span>
+          </a>
+          <a href="#billing" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">receipt_long</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Billing</span>
+          </a>
+        </div>
+
+        <!-- REPORTS -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="sidebar-label px-gutter-sm font-label text-label-sm text-secondary-text tracking-wider uppercase">Reports</span>
+          <a href="#analytics" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2.5 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">bar_chart</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Analytics</span>
+          </a>
+        </div>
+
+        <!-- BOTTOM SECTION -->
+        <div class="mt-auto flex flex-col gap-gutter-xs border-t border-border pt-gutter-md">
+          <a href="#settings" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">settings</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Settings</span>
+          </a>
+          <a href="#support" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">help</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Help &amp; Support</span>
+          </a>
+          <a href="#profile" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-main-text transition-colors duration-state-change hover:bg-background hover:text-primary-navy">
+            <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">account_circle</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Admin Profile</span>
+          </a>
+          <a href="../login/CareFlowLogin.html" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-2 font-label text-label-md text-error transition-colors duration-state-change hover:bg-error-container">
+            <span class="material-symbols-outlined text-title-md text-error" aria-hidden="true">logout</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Logout</span>
+          </a>
+        </div>
+      </nav>
+
+      <!-- Bottom User Profile Summary -->
+      <div class="border-t border-border p-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <img src="images/image_1.png" alt="Sarah Ahmed" class="h-9 w-9 shrink-0 rounded-full object-cover border border-border">
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-main-text truncate">Sarah Ahmed</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text truncate">Administrator</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE COLUMN -->
+    <div class="flex flex-1 flex-col min-w-0">
+
+      <!-- TOP NAVIGATION BAR -->
+      <header class="sticky top-0 z-20 flex items-center justify-between gap-gutter-md border-b border-border bg-surface px-gutter-lg py-3">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <!-- Mobile drawer toggle -->
+          <button id="open-mobile-sidebar" type="button" aria-label="Open navigation menu" class="inline-flex items-center justify-center rounded border border-border p-gutter-xs text-main-text hover:bg-background lg:hidden">
+            <span class="material-symbols-outlined text-title-md">menu</span>
+          </button>
+
+          <!-- Desktop sidebar collapse toggle -->
+          <button id="collapse-sidebar-btn" type="button" aria-label="Toggle sidebar" class="hidden lg:inline-flex items-center justify-center rounded border border-border p-gutter-xs text-secondary-text hover:bg-background hover:text-main-text">
+            <span class="material-symbols-outlined text-title-md">dock_to_right</span>
+          </button>
+
+          <div class="flex flex-col min-w-0">
+            <nav aria-label="Breadcrumb" class="flex items-center gap-1 font-label text-label-sm text-secondary-text">
+              <span>Home</span>
+              <span aria-hidden="true">/</span>
+              <span class="text-primary-navy">Dashboard</span>
+            </nav>
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-main-text">Dashboard</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <!-- Current Date -->
+          <div class="hidden sm:flex items-center gap-gutter-xs rounded border border-border bg-background px-gutter-sm py-1.5 text-secondary-text">
+            <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">calendar_today</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-main-text">25 Dec 2026</span>
+          </div>
+
+          <!-- Notification Bell + Dropdown -->
+          <div class="relative">
+            <button id="notification-btn" type="button" aria-label="View notifications" aria-expanded="false" class="relative inline-flex items-center justify-center rounded border border-border bg-surface p-2 text-main-text transition-colors duration-state-change hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal">
+              <span class="material-symbols-outlined text-title-md">notifications</span>
+              <span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-medical-teal" aria-hidden="true"></span>
+            </button>
+
+            <div id="notification-dropdown" hidden class="absolute right-0 mt-2 w-80 rounded-md border border-border bg-surface shadow-lg z-30">
+              <div class="flex items-center justify-between border-b border-border px-gutter-md py-3">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-main-text">Notifications</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-medical-teal-dark">3 new</span>
+              </div>
+              <div class="divide-y divide-border">
+                <div class="px-gutter-md py-3 hover:bg-background">
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-main-text">Dr. Tanvir Hasan completed morning cardiology rounds.</p>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text">12 mins ago</span>
+                </div>
+                <div class="px-gutter-md py-3 hover:bg-background">
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-main-text">5 appointments cancelled for Orthopedic Wing.</p>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text">45 mins ago</span>
+                </div>
+                <div class="px-gutter-md py-3 hover:bg-background">
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-main-text">Daily billing reconciliation ready for review.</p>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text">2 hours ago</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Admin Profile Dropdown -->
+          <div class="relative">
+            <button id="profile-btn" type="button" aria-expanded="false" class="flex items-center gap-gutter-sm rounded border border-border bg-surface px-2.5 py-1.5 transition-colors duration-state-change hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal">
+              <img src="images/image_1.png" alt="Sarah Ahmed" class="h-7 w-7 rounded-full object-cover">
+              <div class="hidden md:flex flex-col items-start text-left">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-main-text leading-tight">Sarah Ahmed</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text leading-tight">Administrator</span>
+              </div>
+              <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">expand_more</span>
+            </button>
+
+            <div id="profile-dropdown" hidden class="absolute right-0 mt-2 w-52 rounded-md border border-border bg-surface py-1 shadow-lg z-30">
+              <a href="#profile" class="flex items-center gap-gutter-sm px-gutter-md py-2 font-body text-body-sm text-main-text hover:bg-background">
+                <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">account_circle</span>
+                <span>Admin Profile</span>
+              </a>
+              <a href="#settings" class="flex items-center gap-gutter-sm px-gutter-md py-2 font-body text-body-sm text-main-text hover:bg-background">
+                <span class="material-symbols-outlined text-title-md text-secondary-text" aria-hidden="true">settings</span>
+                <span>Settings</span>
+              </a>
+              <div class="my-1 border-t border-border"></div>
+              <a href="../login/CareFlowLogin.html" class="flex items-center gap-gutter-sm px-gutter-md py-2 font-body text-body-sm text-error hover:bg-error-container">
+                <span class="material-symbols-outlined text-title-md text-error" aria-hidden="true">logout</span>
+                <span>Logout</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN CONTENT -->
+      <main class="flex-1 p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
+
+        <!-- Export Toast / Status Feedback (hidden by default) -->
+        <div id="dashboard-toast" role="status" hidden data-component-id="alert-success" data-component-type="alert" data-component-variant="success" class="flex items-center justify-between gap-gutter-sm rounded border border-success/30 bg-success-container px-gutter-md py-3 text-on-success-container">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-md text-success" aria-hidden="true">check_circle</span>
+            <span id="dashboard-toast-msg" data-design-text-token="body-md" class="font-body text-body-md">Hospital operations summary exported.</span>
+          </div>
+          <button id="dismiss-toast" type="button" aria-label="Dismiss message" class="text-on-success-container hover:opacity-75">
+            <span class="material-symbols-outlined text-title-md">close</span>
+          </button>
+        </div>
+
+        <!-- Dashboard Welcome Header -->
+        <section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text">Good Morning, Sarah</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-secondary-text">
+              Here is what&#39;s happening across your hospital today.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <label class="sr-only" for="dashboard-date-picker">Select dashboard date</label>
+            <input id="dashboard-date-picker" type="date" value="2026-12-25" class="rounded border border-border bg-surface px-gutter-sm py-2 font-label text-label-md text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+            <!-- COMPONENT: button-with-icon -->
+            <button id="export-report-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm rounded bg-primary-navy px-gutter-md py-2 font-label text-label-md text-on-primary-navy transition-colors duration-state-change ease-state-change hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal focus-visible:ring-offset-2 disabled:opacity-60">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+              <span id="export-btn-text" data-design-text-token="label-md">Export Report</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Primary KPI Statistics Grid (4 Cards) -->
+        <section aria-label="Primary Hospital Metrics" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md">
+          <!-- Card 1: Total Patients -->
+          <div class="rounded-md border border-border bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-secondary-text">Total Patients</span>
+              <div class="flex h-9 w-9 items-center justify-center rounded bg-primary-tint text-primary-navy" aria-hidden="true">
+                <span class="material-symbols-outlined text-title-md">group</span>
+              </div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text tabular-nums">2,450</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text">Registered patients</span>
+            </div>
+          </div>
+
+          <!-- Card 2: Total Doctors -->
+          <div class="rounded-md border border-border bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-secondary-text">Total Doctors</span>
+              <div class="flex h-9 w-9 items-center justify-center rounded bg-medical-teal-tint text-medical-teal-dark" aria-hidden="true">
+                <span class="material-symbols-outlined text-title-md">stethoscope</span>
+              </div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text tabular-nums">48</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text">Active doctors</span>
+            </div>
+          </div>
+
+          <!-- Card 3: Departments -->
+          <div class="rounded-md border border-border bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-secondary-text">Departments</span>
+              <div class="flex h-9 w-9 items-center justify-center rounded bg-primary-tint text-primary-navy" aria-hidden="true">
+                <span class="material-symbols-outlined text-title-md">apartment</span>
+              </div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text tabular-nums">12</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text">Active departments</span>
+            </div>
+          </div>
+
+          <!-- Card 4: Today's Appointments -->
+          <div class="rounded-md border border-border bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-secondary-text">Today&#39;s Appointments</span>
+              <div class="flex h-9 w-9 items-center justify-center rounded bg-medical-teal-tint text-medical-teal-dark" aria-hidden="true">
+                <span class="material-symbols-outlined text-title-md">calendar_today</span>
+              </div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text tabular-nums">86</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text">Scheduled today</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Secondary Compact Statistics Row -->
+        <section aria-label="Daily Operational Summary" class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+          <div class="rounded-md border border-border bg-surface px-gutter-lg py-gutter-md flex items-center justify-between">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-success" aria-hidden="true">check_circle</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-secondary-text">Completed Appointments</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-main-text tabular-nums">54</span>
+          </div>
+
+          <div class="rounded-md border border-border bg-surface px-gutter-lg py-gutter-md flex items-center justify-between">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-error" aria-hidden="true">cancel</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-secondary-text">Cancelled Appointments</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-main-text tabular-nums">5</span>
+          </div>
+
+          <div class="rounded-md border border-border bg-surface px-gutter-lg py-gutter-md flex items-center justify-between">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-primary-navy" aria-hidden="true">payments</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-secondary-text">Today&#39;s Revenue</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-main-text tabular-nums">৳45,800</span>
+          </div>
+        </section>
+
+        <!-- Appointment Analytics Section -->
+        <section aria-label="Appointment Analytics" class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg">
+
+          <!-- LEFT PANEL: Appointment Trends -->
+          <div class="xl:col-span-8 rounded-md border border-border bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Appointment Overview</h2>
+                <div class="flex items-center gap-gutter-md mt-1">
+                  <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-secondary-text">
+                    <span class="h-2.5 w-2.5 rounded-full bg-primary-navy" aria-hidden="true"></span>
+                    Total Appointments
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-secondary-text">
+                    <span class="h-2.5 w-2.5 rounded-full bg-medical-teal" aria-hidden="true"></span>
+                    Completed Appointments
+                  </span>
+                </div>
+              </div>
+
+              <div class="inline-flex rounded border border-border bg-background p-0.5" role="group" aria-label="Chart timeframe">
+                <button type="button" data-range="week" class="chart-range-btn rounded-sm bg-surface px-gutter-sm py-1 font-label text-label-sm text-primary-navy shadow-sm">This Week</button>
+                <button type="button" data-range="month" class="chart-range-btn rounded-sm px-gutter-sm py-1 font-label text-label-sm text-secondary-text hover:text-main-text">This Month</button>
+                <button type="button" data-range="year" class="chart-range-btn rounded-sm px-gutter-sm py-1 font-label text-label-sm text-secondary-text hover:text-main-text">This Year</button>
+              </div>
+            </div>
+
+            <!-- SVG Line Chart -->
+            <div class="w-full overflow-x-auto">
+              <svg id="trends-svg" viewBox="0 0 640 240" class="w-full h-56 min-w-[460px]" role="img" aria-label="Weekly appointment trends line chart">
+                <!-- Horizontal Grid Lines & Y-Axis Labels -->
+                <g stroke="#E7ECF0" stroke-width="1">
+                  <line x1="48" y1="24" x2="616" y2="24"></line>
+                  <line x1="48" y1="72" x2="616" y2="72"></line>
+                  <line x1="48" y1="120" x2="616" y2="120"></line>
+                  <line x1="48" y1="168" x2="616" y2="168"></line>
+                  <line x1="48" y1="204" x2="616" y2="204"></line>
+                </g>
+                <g fill="#6B7784" font-family="Inter, sans-serif" font-size="11" text-anchor="end">
+                  <text x="38" y="28">100</text>
+                  <text x="38" y="76">75</text>
+                  <text x="38" y="124">50</text>
+                  <text x="38" y="172">25</text>
+                  <text x="38" y="208">0</text>
+                </g>
+
+                <!-- Area fill under Total Appointments -->
+                <path id="total-area" d="M 80 78 L 166 56 L 252 64 L 338 42 L 424 38 L 510 70 L 596 96 L 596 204 L 80 204 Z" fill="#173B57" fill-opacity="0.06"></path>
+                <!-- Total Appointments Line (#173B57) -->
+                <path id="total-line" d="M 80 78 L 166 56 L 252 64 L 338 42 L 424 38 L 510 70 L 596 96" fill="none" stroke="#173B57" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                <!-- Completed Appointments Line (#159A91) -->
+                <path id="completed-line" d="M 80 102 L 166 84 L 252 90 L 338 72 L 424 68 L 510 96 L 596 122" fill="none" stroke="#159A91" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+
+                <!-- Data Points -->
+                <g id="total-dots" fill="#173B57">
+                  <circle cx="80" cy="78" r="4"></circle><circle cx="166" cy="56" r="4"></circle><circle cx="252" cy="64" r="4"></circle>
+                  <circle cx="338" cy="42" r="4"></circle><circle cx="424" cy="38" r="4"></circle><circle cx="510" cy="70" r="4"></circle><circle cx="596" cy="96" r="4"></circle>
+                </g>
+                <g id="completed-dots" fill="#159A91">
+                  <circle cx="80" cy="102" r="4"></circle><circle cx="166" cy="84" r="4"></circle><circle cx="252" cy="90" r="4"></circle>
+                  <circle cx="338" cy="72" r="4"></circle><circle cx="424" cy="68" r="4"></circle><circle cx="510" cy="96" r="4"></circle><circle cx="596" cy="122" r="4"></circle>
+                </g>
+
+                <!-- X-Axis Labels -->
+                <g id="x-labels" fill="#6B7784" font-family="Inter, sans-serif" font-size="11" text-anchor="middle">
+                  <text x="80" y="226">Monday</text>
+                  <text x="166" y="226">Tuesday</text>
+                  <text x="252" y="226">Wednesday</text>
+                  <text x="338" y="226">Thursday</text>
+                  <text x="424" y="226">Friday</text>
+                  <text x="510" y="226">Saturday</text>
+                  <text x="596" y="226">Sunday</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- RIGHT PANEL: Appointment Status Donut -->
+          <div class="xl:col-span-4 rounded-md border border-border bg-surface p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Appointment Status</h2>
+
+            <div class="flex items-center justify-center py-2">
+              <div class="relative flex items-center justify-center h-44 w-44">
+                <svg viewBox="0 0 160 160" class="h-full w-full -rotate-90" role="img" aria-label="Appointment status distribution donut chart">
+                  <circle cx="80" cy="80" r="60" fill="none" stroke="#E7ECF0" stroke-width="18"></circle>
+                  <!-- Completed: 54/86 = 62.8% (236.7 of 377) -->
+                  <circle cx="80" cy="80" r="60" fill="none" stroke="#159A91" stroke-width="18" stroke-dasharray="236.7 377" stroke-dashoffset="0"></circle>
+                  <!-- Scheduled: 22/86 = 25.6% (96.4 of 377) -->
+                  <circle cx="80" cy="80" r="60" fill="none" stroke="#173B57" stroke-width="18" stroke-dasharray="96.4 377" stroke-dashoffset="-236.7"></circle>
+                  <!-- Cancelled: 5/86 = 5.8% (21.9 of 377) -->
+                  <circle cx="80" cy="80" r="60" fill="none" stroke="#BA1A1A" stroke-width="18" stroke-dasharray="21.9 377" stroke-dashoffset="-333.1"></circle>
+                  <!-- No Show: 5/86 = 5.8% (22.0 of 377) -->
+                  <circle cx="80" cy="80" r="60" fill="none" stroke="#9BADC0" stroke-width="18" stroke-dasharray="22.0 377" stroke-dashoffset="-355.0"></circle>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-main-text tabular-nums leading-none">86</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-text mt-1">Total Today</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-gutter-sm border-t border-border pt-gutter-md">
+              <div class="flex items-center justify-between text-body-sm">
+                <span class="inline-flex items-center gap-1.5 text-secondary-text">
+                  <span class="h-2.5 w-2.5 rounded-full bg-medical-teal" aria-hidden="true"></span>
+                  Completed
+                </span>
+                <span class="font-label text-label-md text-main-text tabular-nums">54</span>
+              </div>
+              <div class="flex items-center justify-between text-body-sm">
+                <span class="inline-flex items-center gap-1.5 text-secondary-text">
+                  <span class="h-2.5 w-2.5 rounded-full bg-primary-navy" aria-hidden="true"></span>
+                  Scheduled
+                </span>
+                <span class="font-label text-label-md text-main-text tabular-nums">22</span>
+              </div>
+              <div class="flex items-center justify-between text-body-sm">
+                <span class="inline-flex items-center gap-1.5 text-secondary-text">
+                  <span class="h-2.5 w-2.5 rounded-full bg-error" aria-hidden="true"></span>
+                  Cancelled
+                </span>
+                <span class="font-label text-label-md text-main-text tabular-nums">5</span>
+              </div>
+              <div class="flex items-center justify-between text-body-sm">
+                <span class="inline-flex items-center gap-1.5 text-secondary-text">
+                  <span class="h-2.5 w-2.5 rounded-full bg-secondary-text" aria-hidden="true"></span>
+                  No Show
+                </span>
+                <span class="font-label text-label-md text-main-text tabular-nums">5</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Department Performance + Upcoming Appointments & Quick Actions -->
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg">
+
+          <!-- Department Overview -->
+          <div class="xl:col-span-7 rounded-md border border-border bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Department Overview</h2>
+              <a href="#departments" data-design-text-token="label-md" class="font-label text-label-md text-medical-teal-dark hover:underline">View All Departments</a>
+            </div>
+
+            <div class="flex flex-col gap-gutter-md">
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-main-text">Cardiology</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text tabular-nums">24 appointments</span>
+                </div>
+                <div class="h-2.5 w-full rounded-full bg-background overflow-hidden">
+                  <div class="h-full rounded-full bg-primary-navy" style="width: 85%;"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-main-text">Pediatrics</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text tabular-nums">18 appointments</span>
+                </div>
+                <div class="h-2.5 w-full rounded-full bg-background overflow-hidden">
+                  <div class="h-full rounded-full bg-medical-teal" style="width: 64%;"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-main-text">General Medicine</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text tabular-nums">18 appointments</span>
+                </div>
+                <div class="h-2.5 w-full rounded-full bg-background overflow-hidden">
+                  <div class="h-full rounded-full bg-primary-navy" style="width: 64%;"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-main-text">Dermatology</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text tabular-nums">14 appointments</span>
+                </div>
+                <div class="h-2.5 w-full rounded-full bg-background overflow-hidden">
+                  <div class="h-full rounded-full bg-medical-teal" style="width: 50%;"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-main-text">Orthopedics</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text tabular-nums">12 appointments</span>
+                </div>
+                <div class="h-2.5 w-full rounded-full bg-background overflow-hidden">
+                  <div class="h-full rounded-full bg-primary-navy" style="width: 43%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Upcoming Appointments + Quick Actions -->
+          <div class="xl:col-span-5 flex flex-col gap-gutter-lg">
+
+            <!-- Upcoming Appointments Panel -->
+            <div class="rounded-md border border-border bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Upcoming Appointments</h2>
+                <a href="#schedules" data-design-text-token="label-md" class="font-label text-label-md text-medical-teal-dark hover:underline">View Schedule</a>
+              </div>
+
+              <div class="divide-y divide-border">
+                <div class="py-2.5 flex items-center justify-between gap-gutter-sm">
+                  <div class="flex flex-col min-w-0">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-main-text truncate">Mahmud Hasan</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text truncate">Dr. Nusrat Jahan • Dermatology</span>
+                  </div>
+                  <div class="flex flex-col items-end shrink-0 gap-1">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-main-text tabular-nums">10:00 AM</span>
+                    <span class="inline-flex items-center rounded-full bg-primary-tint px-2 py-0.5 font-label text-label-sm text-primary-navy">Scheduled</span>
+                  </div>
+                </div>
+
+                <div class="py-2.5 flex items-center justify-between gap-gutter-sm">
+                  <div class="flex flex-col min-w-0">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-main-text truncate">Fatema Akter</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text truncate">Dr. Arif Hossain • Pediatrics</span>
+                  </div>
+                  <div class="flex flex-col items-end shrink-0 gap-1">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-main-text tabular-nums">10:30 AM</span>
+                    <span class="inline-flex items-center rounded-full bg-warning-container px-2 py-0.5 font-label text-label-sm text-on-warning-container">Waiting</span>
+                  </div>
+                </div>
+
+                <div class="py-2.5 flex items-center justify-between gap-gutter-sm">
+                  <div class="flex flex-col min-w-0">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-main-text truncate">Kamrul Islam</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text truncate">Dr. Tanvir Hasan • Cardiology</span>
+                  </div>
+                  <div class="flex flex-col items-end shrink-0 gap-1">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-main-text tabular-nums">12:15 PM</span>
+                    <span class="inline-flex items-center rounded-full bg-primary-tint px-2 py-0.5 font-label text-label-sm text-primary-navy">Scheduled</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="rounded-md border border-border bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Quick Actions</h2>
+              <div class="grid grid-cols-2 gap-gutter-sm">
+                <a href="#add-doctor" class="flex items-center gap-gutter-sm rounded border border-border bg-background px-gutter-md py-3 font-label text-label-md text-main-text transition-colors duration-state-change hover:border-medical-teal hover:bg-medical-teal-tint hover:text-medical-teal-dark">
+                  <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">person_add</span>
+                  <span>Add Doctor</span>
+                </a>
+                <a href="#add-department" class="flex items-center gap-gutter-sm rounded border border-border bg-background px-gutter-md py-3 font-label text-label-md text-main-text transition-colors duration-state-change hover:border-medical-teal hover:bg-medical-teal-tint hover:text-medical-teal-dark">
+                  <span class="material-symbols-outlined text-title-md text-primary-navy" aria-hidden="true">domain_add</span>
+                  <span>Add Department</span>
+                </a>
+                <a href="#manage-schedules" class="flex items-center gap-gutter-sm rounded border border-border bg-background px-gutter-md py-3 font-label text-label-md text-main-text transition-colors duration-state-change hover:border-medical-teal hover:bg-medical-teal-tint hover:text-medical-teal-dark">
+                  <span class="material-symbols-outlined text-title-md text-primary-navy" aria-hidden="true">calendar_month</span>
+                  <span>Manage Schedules</span>
+                </a>
+                <a href="#appointments" class="flex items-center gap-gutter-sm rounded border border-border bg-background px-gutter-md py-3 font-label text-label-md text-main-text transition-colors duration-state-change hover:border-medical-teal hover:bg-medical-teal-tint hover:text-medical-teal-dark">
+                  <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">list_alt</span>
+                  <span>View Appointments</span>
+                </a>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- Recent Appointments Table -->
+        <section aria-label="Recent Appointments" class="rounded-md border border-border bg-surface flex flex-col">
+
+          <!-- Table Header & Filters -->
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-md border-b border-border p-gutter-lg">
+            <div class="flex items-center justify-between gap-gutter-md">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-main-text">Recent Appointments</h2>
+              <a href="#appointments" data-design-text-token="label-md" class="font-label text-label-md text-medical-teal-dark hover:underline lg:hidden">View All</a>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <!-- Search Field -->
+              <div class="relative flex-1 sm:flex-initial sm:w-64">
+                <span aria-hidden="true" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-secondary-text flex items-center">
+                  <span class="material-symbols-outlined text-title-md">search</span>
+                </span>
+                <label class="sr-only" for="appointment-search">Search appointments</label>
+                <input id="appointment-search" type="search" placeholder="Search ID, patient, doctor..." class="w-full rounded border border-border bg-surface pl-9 pr-gutter-sm py-2 font-body text-body-sm text-main-text placeholder:text-secondary-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+              </div>
+
+              <!-- Date Filter -->
+              <label class="sr-only" for="table-date-filter">Filter by date</label>
+              <select id="table-date-filter" class="rounded border border-border bg-surface px-gutter-sm py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                <option value="25 Dec">25 Dec 2026</option>
+                <option value="all">All Dates</option>
+              </select>
+
+              <!-- Status Filter -->
+              <label class="sr-only" for="table-status-filter">Filter by status</label>
+              <select id="table-status-filter" class="rounded border border-border bg-surface px-gutter-sm py-2 font-body text-body-sm text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+                <option value="all">All Statuses</option>
+                <option value="Completed">Completed</option>
+                <option value="Scheduled">Scheduled</option>
+                <option value="Waiting">Waiting</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+
+              <a href="#appointments" data-design-text-token="label-md" class="hidden lg:inline-flex font-label text-label-md text-medical-teal-dark hover:underline ml-gutter-xs">View All</a>
+            </div>
+          </div>
+
+          <!-- Table Container -->
+          <div class="w-full overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[760px]">
+              <thead>
+                <tr class="border-b border-border bg-background">
+                  <th scope="col" class="px-gutter-lg py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Appointment ID</th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Patient</th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Doctor</th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Department</th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Date &amp; Time</th>
+                  <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider">Status</th>
+                  <th scope="col" class="px-gutter-lg py-3 font-label text-label-sm text-secondary-text uppercase tracking-wider text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="appointments-tbody" class="divide-y divide-border">
+                <tr data-status="Completed" data-date="25 Dec" class="hover:bg-background/60 transition-colors duration-state-change">
+                  <td class="px-gutter-lg py-3.5 font-label text-label-md text-primary-navy tabular-nums">CF-1001</td>
+                  <td class="px-gutter-md py-3.5">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img src="images/image_2.png" alt="Ayesha Rahman" class="h-8 w-8 rounded-full object-cover border border-border">
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-main-text">Ayesha Rahman</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-main-text">Dr. Tanvir Hasan</td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-secondary-text">Cardiology</td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-sm text-secondary-text tabular-nums">25 Dec, 09:30 AM</td>
+                  <td class="px-gutter-md py-3.5">
+                    <span class="inline-flex items-center rounded-full bg-success-container px-2.5 py-1 font-label text-label-sm text-on-success-container">Completed</span>
+                  </td>
+                  <td class="px-gutter-lg py-3.5 text-right">
+                    <button type="button" class="inline-flex items-center gap-1 rounded px-2 py-1 font-label text-label-sm text-primary-navy hover:bg-primary-tint">
+                      <span>Details</span>
+                    </button>
+                  </td>
+                </tr>
+
+                <tr data-status="Scheduled" data-date="25 Dec" class="hover:bg-background/60 transition-colors duration-state-change">
+                  <td class="px-gutter-lg py-3.5 font-label text-label-md text-primary-navy tabular-nums">CF-1002</td>
+                  <td class="px-gutter-md py-3.5">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img src="images/image_3.png" alt="Mahmud Hasan" class="h-8 w-8 rounded-full object-cover border border-border">
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-main-text">Mahmud Hasan</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-main-text">Dr. Nusrat Jahan</td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-secondary-text">Dermatology</td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-sm text-secondary-text tabular-nums">25 Dec, 10:00 AM</td>
+                  <td class="px-gutter-md py-3.5">
+                    <span class="inline-flex items-center rounded-full bg-primary-tint px-2.5 py-1 font-label text-label-sm text-primary-navy">Scheduled</span>
+                  </td>
+                  <td class="px-gutter-lg py-3.5 text-right">
+                    <button type="button" class="inline-flex items-center gap-1 rounded px-2 py-1 font-label text-label-sm text-primary-navy hover:bg-primary-tint">
+                      <span>Details</span>
+                    </button>
+                  </td>
+                </tr>
+
+                <tr data-status="Waiting" data-date="25 Dec" class="hover:bg-background/60 transition-colors duration-state-change">
+                  <td class="px-gutter-lg py-3.5 font-label text-label-md text-primary-navy tabular-nums">CF-1003</td>
+                  <td class="px-gutter-md py-3.5">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img src="images/image_4.png" alt="Fatema Akter" class="h-8 w-8 rounded-full object-cover border border-border">
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-main-text">Fatema Akter</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-main-text">Dr. Arif Hossain</td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-secondary-text">Pediatrics</td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-sm text-secondary-text tabular-nums">25 Dec, 10:30 AM</td>
+                  <td class="px-gutter-md py-3.5">
+                    <span class="inline-flex items-center rounded-full bg-warning-container px-2.5 py-1 font-label text-label-sm text-on-warning-container">Waiting</span>
+                  </td>
+                  <td class="px-gutter-lg py-3.5 text-right">
+                    <button type="button" class="inline-flex items-center gap-1 rounded px-2 py-1 font-label text-label-sm text-primary-navy hover:bg-primary-tint">
+                      <span>Details</span>
+                    </button>
+                  </td>
+                </tr>
+
+                <tr data-status="Cancelled" data-date="25 Dec" class="hover:bg-background/60 transition-colors duration-state-change">
+                  <td class="px-gutter-lg py-3.5 font-label text-label-md text-primary-navy tabular-nums">CF-1004</td>
+                  <td class="px-gutter-md py-3.5">
+                    <div class="flex items-center gap-gutter-sm">
+                      <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-tint font-label text-label-sm text-primary-navy" aria-hidden="true">IK</div>
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-main-text">Imran Kabir</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-main-text">Dr. Sadia Islam</td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-secondary-text">Orthopedics</td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-sm text-secondary-text tabular-nums">25 Dec, 11:00 AM</td>
+                  <td class="px-gutter-md py-3.5">
+                    <span class="inline-flex items-center rounded-full bg-error-container px-2.5 py-1 font-label text-label-sm text-on-error-container">Cancelled</span>
+                  </td>
+                  <td class="px-gutter-lg py-3.5 text-right">
+                    <button type="button" class="inline-flex items-center gap-1 rounded px-2 py-1 font-label text-label-sm text-primary-navy hover:bg-primary-tint">
+                      <span>Details</span>
+                    </button>
+                  </td>
+                </tr>
+
+                <tr data-status="Completed" data-date="25 Dec" class="hover:bg-background/60 transition-colors duration-state-change">
+                  <td class="px-gutter-lg py-3.5 font-label text-label-md text-primary-navy tabular-nums">CF-1005</td>
+                  <td class="px-gutter-md py-3.5">
+                    <div class="flex items-center gap-gutter-sm">
+                      <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-medical-teal-tint font-label text-label-sm text-medical-teal-dark" aria-hidden="true">NS</div>
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-main-text">Nusrat Sultana</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-main-text">Dr. Rakib Ahmed</td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-secondary-text">General Medicine</td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-sm text-secondary-text tabular-nums">25 Dec, 11:30 AM</td>
+                  <td class="px-gutter-md py-3.5">
+                    <span class="inline-flex items-center rounded-full bg-success-container px-2.5 py-1 font-label text-label-sm text-on-success-container">Completed</span>
+                  </td>
+                  <td class="px-gutter-lg py-3.5 text-right">
+                    <button type="button" class="inline-flex items-center gap-1 rounded px-2 py-1 font-label text-label-sm text-primary-navy hover:bg-primary-tint">
+                      <span>Details</span>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- Empty State for Filtered Appointments -->
+            <div id="appointments-empty" hidden class="flex flex-col items-center justify-center gap-gutter-sm py-section px-gutter-lg text-center">
+              <span class="material-symbols-outlined text-headline-lg text-secondary-text" aria-hidden="true">event_busy</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-main-text">No appointments found for the selected date.</p>
+              <button id="reset-filters-btn" type="button" class="font-label text-label-md text-medical-teal-dark hover:underline">Reset filters</button>
+            </div>
+          </div>
+
+          <!-- Table Pagination Footer -->
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md border-t border-border px-gutter-lg py-3">
+            <span id="pagination-summary" data-design-text-token="body-sm" class="font-body text-body-sm text-secondary-text tabular-nums">
+              Showing 1 to 5 of 86 appointments
+            </span>
+            <div class="flex items-center gap-1">
+              <button type="button" disabled class="rounded border border-border px-2.5 py-1 font-label text-label-sm text-secondary-text disabled:opacity-50">Previous</button>
+              <button type="button" aria-current="page" class="rounded bg-primary-navy px-2.5 py-1 font-label text-label-sm text-on-primary-navy">1</button>
+              <button type="button" class="rounded border border-border px-2.5 py-1 font-label text-label-sm text-main-text hover:bg-background">2</button>
+              <button type="button" class="rounded border border-border px-2.5 py-1 font-label text-label-sm text-main-text hover:bg-background">3</button>
+              <button type="button" class="rounded border border-border px-2.5 py-1 font-label text-label-sm text-main-text hover:bg-background">Next</button>
+            </div>
+          </div>
+
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Sidebar mobile drawer & desktop collapse
+      var sidebar = document.getElementById('sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      var openMobileBtn = document.getElementById('open-mobile-sidebar');
+      var closeMobileBtn = document.getElementById('close-mobile-sidebar');
+      var collapseBtn = document.getElementById('collapse-sidebar-btn');
+
+      function openMobileSidebar() {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.hidden = false;
+      }
+
+      function closeMobileSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.hidden = true;
+      }
+
+      if (openMobileBtn) openMobileBtn.addEventListener('click', openMobileSidebar);
+      if (closeMobileBtn) closeMobileBtn.addEventListener('click', closeMobileSidebar);
+      if (backdrop) backdrop.addEventListener('click', closeMobileSidebar);
+
+      if (collapseBtn) {
+        collapseBtn.addEventListener('click', function () {
+          var collapsed = sidebar.classList.toggle('lg:w-20');
+          sidebar.classList.toggle('lg:w-64', !collapsed);
+          var labels = sidebar.querySelectorAll('.sidebar-label');
+          for (var i = 0; i < labels.length; i++) {
+            labels[i].hidden = collapsed;
+          }
+        });
+      }
+
+      // Notification & Profile Dropdowns
+      var notifBtn = document.getElementById('notification-btn');
+      var notifMenu = document.getElementById('notification-dropdown');
+      var profileBtn = document.getElementById('profile-btn');
+      var profileMenu = document.getElementById('profile-dropdown');
+
+      notifBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var nextHidden = !notifMenu.hidden;
+        notifMenu.hidden = nextHidden;
+        notifBtn.setAttribute('aria-expanded', String(!nextHidden));
+        profileMenu.hidden = true;
+        profileBtn.setAttribute('aria-expanded', 'false');
+      });
+
+      profileBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var nextHidden = !profileMenu.hidden;
+        profileMenu.hidden = nextHidden;
+        profileBtn.setAttribute('aria-expanded', String(!nextHidden));
+        notifMenu.hidden = true;
+        notifBtn.setAttribute('aria-expanded', 'false');
+      });
+
+      document.addEventListener('click', function () {
+        notifMenu.hidden = true;
+        notifBtn.setAttribute('aria-expanded', 'false');
+        profileMenu.hidden = true;
+        profileBtn.setAttribute('aria-expanded', 'false');
+      });
+
+      // Export Report interaction
+      var exportBtn = document.getElementById('export-report-btn');
+      var exportBtnText = document.getElementById('export-btn-text');
+      var toast = document.getElementById('dashboard-toast');
+      var dismissToast = document.getElementById('dismiss-toast');
+
+      exportBtn.addEventListener('click', function () {
+        exportBtn.disabled = true;
+        exportBtnText.textContent = 'Exporting...';
+        setTimeout(function () {
+          exportBtn.disabled = false;
+          exportBtnText.textContent = 'Export Report';
+          toast.hidden = false;
+        }, 500);
+      });
+
+      dismissToast.addEventListener('click', function () {
+        toast.hidden = true;
+      });
+
+      // Chart timeframe switcher
+      var chartData = {
+        week: {
+          total: 'M 80 78 L 166 56 L 252 64 L 338 42 L 424 38 L 510 70 L 596 96',
+          area: 'M 80 78 L 166 56 L 252 64 L 338 42 L 424 38 L 510 70 L 596 96 L 596 204 L 80 204 Z',
+          completed: 'M 80 102 L 166 84 L 252 90 L 338 72 L 424 68 L 510 96 L 596 122',
+          labels: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+        },
+        month: {
+          total: 'M 80 92 L 166 74 L 252 58 L 338 66 L 424 44 L 510 52 L 596 40',
+          area: 'M 80 92 L 166 74 L 252 58 L 338 66 L 424 44 L 510 52 L 596 40 L 596 204 L 80 204 Z',
+          completed: 'M 80 116 L 166 98 L 252 86 L 338 92 L 424 72 L 510 78 L 596 66',
+          labels: ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4', 'Wk 5', 'Wk 6', 'Wk 7']
+        },
+        year: {
+          total: 'M 80 110 L 166 94 L 252 82 L 338 70 L 424 54 L 510 46 L 596 34',
+          area: 'M 80 110 L 166 94 L 252 82 L 338 70 L 424 54 L 510 46 L 596 34 L 596 204 L 80 204 Z',
+          completed: 'M 80 132 L 166 118 L 252 106 L 338 94 L 424 80 L 510 74 L 596 60',
+          labels: ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+        }
+      };
+
+      var rangeBtns = document.querySelectorAll('.chart-range-btn');
+      var totalLine = document.getElementById('total-line');
+      var totalArea = document.getElementById('total-area');
+      var completedLine = document.getElementById('completed-line');
+      var xLabels = document.getElementById('x-labels').querySelectorAll('text');
+
+      for (var r = 0; r < rangeBtns.length; r++) {
+        rangeBtns[r].addEventListener('click', function () {
+          var range = this.getAttribute('data-range');
+          var d = chartData[range];
+          if (!d) return;
+          for (var j = 0; j < rangeBtns.length; j++) {
+            rangeBtns[j].classList.remove('bg-surface', 'text-primary-navy', 'shadow-sm');
+            rangeBtns[j].classList.add('text-secondary-text');
+          }
+          this.classList.add('bg-surface', 'text-primary-navy', 'shadow-sm');
+          this.classList.remove('text-secondary-text');
+          totalLine.setAttribute('d', d.total);
+          totalArea.setAttribute('d', d.area);
+          completedLine.setAttribute('d', d.completed);
+          for (var k = 0; k < xLabels.length; k++) {
+            xLabels[k].textContent = d.labels[k] || '';
+          }
+        });
+      }
+
+      // Table search & status filter
+      var searchInput = document.getElementById('appointment-search');
+      var statusFilter = document.getElementById('table-status-filter');
+      var tbody = document.getElementById('appointments-tbody');
+      var emptyState = document.getElementById('appointments-empty');
+      var resetBtn = document.getElementById('reset-filters-btn');
+
+      function filterTable() {
+        var query = searchInput.value.trim().toLowerCase();
+        var status = statusFilter.value;
+        var rows = tbody.querySelectorAll('tr');
+        var visibleCount = 0;
+
+        for (var i = 0; i < rows.length; i++) {
+          var rowText = rows[i].textContent.toLowerCase();
+          var rowStatus = rows[i].getAttribute('data-status');
+          var matchesSearch = !query || rowText.indexOf(query) !== -1;
+          var matchesStatus = status === 'all' || rowStatus === status;
+          var show = matchesSearch && matchesStatus;
+          rows[i].hidden = !show;
+          if (show) visibleCount++;
+        }
+
+        emptyState.hidden = visibleCount > 0;
+      }
+
+      searchInput.addEventListener('input', filterTable);
+      statusFilter.addEventListener('change', filterTable);
+      resetBtn.addEventListener('click', function () {
+        searchInput.value = '';
+        statusFilter.value = 'all';
+        filterTable();
+      });
+    })();
+  </script>
+
+
+
+</body></html>
