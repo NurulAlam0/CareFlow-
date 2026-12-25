@@ -1,22 +1,24 @@
 # CareFlow — Hospital Appointment Management System
 
-This repository is the initial implementation workspace based on the CareFlow architecture. It is a **modular monolith** with a Next.js web app and an Express API backed by MongoDB/Mongoose.
+This repository is the initial implementation workspace based on the CareFlow architecture. It is a **single Next.js App Router modular monolith** (TypeScript): the UI and the JSON API are one deployable application, with API endpoints implemented as Route Handlers under `apps/web/src/app/api` and shared server code in `apps/web/src/server`. There is no separate backend server and no cross-origin traffic — the browser calls same-origin `/api/v1/...` paths.
 
 ## Implemented in this starter
 
-- Next.js App Router application with CareFlow visual tokens.
+- Next.js App Router application with CareFlow visual tokens and Tailwind CSS.
 - Public Patient registration and login screens.
 - Patient-only public registration (the server assigns `role: patient`).
-- JWT access token + rotating, HttpOnly refresh cookie session foundation.
-- Server-side authentication, role checks, and account-status checks.
-- MongoDB connection and core Mongoose models: User, PatientProfile, Session, Department, DoctorProfile, AuditLog.
-- Admin-only Department CRUD API and a starter Admin Departments UI.
+- JWT access token + rotating, HttpOnly refresh cookie session foundation (refresh cookie scoped to `/api/v1/auth`).
+- Server-side authentication, role checks, account-status checks, origin/CSRF checks, and fixed-window rate limiting on auth endpoints.
+- MongoDB/Mongoose connection and core models: User, PatientProfile, Session, Department, DoctorProfile, AuditLog.
+- Admin-only Department CRUD with audit logging and duplicate-slug protection committed in one MongoDB transaction, plus a starter Admin Departments UI.
+- Zod request validation with structured 422 error envelopes and safe, redacted error responses.
 - Protected role portal shells for Admin, Doctor, Receptionist, and Patient.
 - One-time Admin bootstrap script; no public Admin registration.
+- Security headers (the former `helmet` set) applied to every response in `next.config.ts`.
 
 ## Not implemented yet
 
-Appointment scheduling/slot generation, atomic booking, queue/Socket.IO events, prescriptions, billing/payment ledger, analytics, notification delivery, and AI agents remain upcoming milestones. The Forgot Password page is present as a UI placeholder; reset-token delivery/email integration is not active yet. Do not use this starter with real patient information until security review, integration tests, and deployment hardening are complete.
+Appointment scheduling/slot generation, atomic booking, queue/Socket.IO events, prescriptions, billing/payment ledger, analytics, notification delivery, and AI agents remain upcoming milestones. The Forgot Password page is present as a UI placeholder; `POST /api/v1/auth/forgot-password` honestly answers `501 PASSWORD_RESET_NOT_CONFIGURED` until a delivery provider is configured. Do not use this starter with real patient information until security review, integration tests, and deployment hardening are complete.
 
 ## Requirements
 
@@ -24,11 +26,11 @@ Appointment scheduling/slot generation, atomic booking, queue/Socket.IO events, 
 - MongoDB running as a **replica set** for transaction-backed registration/booking work, or MongoDB Atlas.
 - npm 10+.
 
-Next.js is pinned to the current 16.5 maintenance line in the generated package manifest; Mongoose 9 and Express 5 are used. See the architecture document for the full application decisions.
+Next.js 16.5, React 19, Mongoose 9, Zod 4 and Tailwind CSS 4 are used. See the architecture document for the full application decisions.
 
 ## Setup
 
-1. Copy `apps/api/.env.example` to `apps/api/.env` and `apps/web/.env.local.example` to `apps/web/.env.local`.
+1. Copy `apps/web/.env.local.example` to `apps/web/.env.local`.
 2. Set `MONGODB_URI` to your MongoDB replica-set/Atlas connection string.
 3. Set `JWT_ACCESS_SECRET` to a cryptographically random secret of at least 32 characters.
 4. Install dependencies from the repository root:
@@ -37,26 +39,22 @@ Next.js is pinned to the current 16.5 maintenance line in the generated package 
    npm install
    ```
 
-5. Start API and web in separate terminals:
+5. Start the application:
 
    ```bash
-   npm run dev:api
-   npm run dev:web
+   npm run dev
    ```
 
-   Or start both with `npm run dev`.
-
-6. Open `http://localhost:3000/auth/login`. API health: `http://localhost:5000/health/ready`.
-7. Run starter checks with `npm run check:syntax`, `npm run typecheck`, and `npm run test:api` after dependencies are installed.
+6. Open `http://localhost:3000/auth/login`. API health: `http://localhost:3000/api/health/ready` (the pre-migration `/health/ready` path is kept as an alias).
+7. Run starter checks with `npm run check:syntax`, `npm run typecheck`, `npm test`, and `npm run test:integration` after dependencies are installed.
 
 ## Environment files
 
-- `apps/api/.env` — copy from root `.env.example`; keep secrets here only.
-- `apps/web/.env.local` — contains only `NEXT_PUBLIC_API_BASE_URL` and optional public settings. Never place secrets in `NEXT_PUBLIC_*` variables.
+- `apps/web/.env.local` — copy from `apps/web/.env.local.example`. Every value is consumed by server-side Route Handlers only. Never place secrets in `NEXT_PUBLIC_*` variables; no server secret is exposed to the browser bundle.
 
 ## Create the first Admin
 
-Set `SEED_ADMIN_NAME`, `SEED_ADMIN_EMAIL`, and `SEED_ADMIN_PASSWORD` in `apps/api/.env`, then run:
+Set `SEED_ADMIN_NAME`, `SEED_ADMIN_EMAIL`, and `SEED_ADMIN_PASSWORD` in `apps/web/.env.local`, then run:
 
 ```bash
 npm run seed:admin
@@ -64,27 +62,40 @@ npm run seed:admin
 
 The script fails when required credentials are missing, enforces a long password, and does not create a public Admin-registration endpoint. Remove the seed password from the environment after the one-time bootstrap.
 
-## Starter endpoints
+## Endpoints
 
-- `GET /health/live`
-- `GET /health/ready`
+- `GET /api/health/live` (alias: `/health/live`)
+- `GET /api/health/ready` (alias: `/health/ready`)
 - `POST /api/v1/auth/register` (Patient only)
 - `POST /api/v1/auth/login`
 - `POST /api/v1/auth/refresh`
 - `POST /api/v1/auth/logout`
 - `GET /api/v1/auth/me`
+- `POST /api/v1/auth/forgot-password` (explicit `501 PASSWORD_RESET_NOT_CONFIGURED` until delivery is configured)
 - `GET /api/v1/departments` (active public list; Admin can request inactive records)
 - `POST /api/v1/departments` (Admin)
 - `PATCH /api/v1/departments/:id` (Admin)
 
 All API responses use `{ success, data, meta }` or `{ success, error, meta }` envelopes.
 
+## Project structure
+
+```
+apps/web/
+  src/app/          Pages (28 screens) + API Route Handlers (app/api/**)
+  src/server/       Server-only modules: config, http, security, auth, validation, modules/**
+  src/lib/          Browser-side API client (same-origin /api/v1)
+  scripts/          One-time admin seed
+  tests/            node:test unit suites + Mongo-backed integration suite
+```
+
 ## Development checks
 
 - `npm run check:syntax` — TypeScript/TSX syntax scan only; it is not a type-check.
-- `npm run typecheck` — TypeScript compiler checks for both apps.
-- `npm run test:api` — API unit tests.
-- `npm run build:api` and `npm run build:web` — production builds.
+- `npm run typecheck` — TypeScript compiler check.
+- `npm test` — unit tests (validation schemas, rate limiter, origin check, token hashing, response envelopes).
+- `npm run test:integration` — boots the real Next.js server against a local replica-set MongoDB and exercises health, registration/login/refresh/logout, session rotation and revocation, RBAC, department CRUD, audit logging, rate limiting, origin rejection, and index integrity (26 tests).
+- `npm run build` — production build.
 
 ## First milestone acceptance checks
 

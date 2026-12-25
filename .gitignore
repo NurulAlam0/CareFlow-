@@ -7,8 +7,7 @@ coverage/
 .env.*
 !.env.example
 !.env.local.example
-!apps/api/.env.example
 !apps/web/.env.local.example
-!.env.local.example
 *.log
 .DS_Store
+*.tsbuildinfo

@@ -8,7 +8,7 @@ import process from 'node:process';
 import ts from 'typescript';
 
 const root = path.resolve(import.meta.dirname, '..');
-const sourceRoots = [path.join(root, 'apps', 'api'), path.join(root, 'apps', 'web')];
+const sourceRoots = [path.join(root, 'apps')];
 const files = [];
 
 function walk(dir) {

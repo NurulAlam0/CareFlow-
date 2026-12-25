@@ -1,0 +1,60 @@
+import { z } from 'zod';
+
+/**
+ * Server-side environment schema for the CareFlow modular monolith.
+ *
+ * Only server variables live here. Nothing in this module may be imported from a
+ * client component: no `NEXT_PUBLIC_*` value is read, so MongoDB credentials and the
+ * JWT signing secret can never be inlined into browser bundles.
+ *
+ * Validation is intentionally lazy: `next build` imports route modules for static
+ * analysis without executing them, so a missing `.env.local` must not abort the
+ * build. The first property read triggers validation and throws a descriptive error
+ * inside the request pipeline, where it is converted into a safe 500 response.
+ */
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  APP_ORIGIN: z.string().url().default('http://localhost:3000'),
+  MONGODB_URI: z.string().min(1),
+  MONGODB_DB: z.string().default('careflow'),
+  JWT_ACCESS_SECRET: z.string().min(32),
+  JWT_ACCESS_TTL: z.string().default('15m'),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  COOKIE_NAME: z.string().default('careflow_refresh'),
+  COOKIE_SECURE: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
+  COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+  COOKIE_DOMAIN: z.string().optional().default(''),
+  LOG_LEVEL: z.string().default('info'),
+  // One-time admin bootstrap; only consumed by `scripts/seed-admin.ts`.
+  SEED_ADMIN_NAME: z.string().optional(),
+  SEED_ADMIN_EMAIL: z.string().email().optional(),
+  SEED_ADMIN_PASSWORD: z.string().optional(),
+});
+
+export type ServerEnv = z.infer<typeof envSchema>;
+
+let cached: ServerEnv | null = null;
+
+function loadEnv(): ServerEnv {
+  if (cached) return cached;
+  const parsed = envSchema.safeParse(process.env);
+  if (!parsed.success) {
+    const details = Object.entries(parsed.error.flatten().fieldErrors)
+      .map(([field, messages]) => `${field}: ${(messages ?? []).join(', ')}`)
+      .join('; ');
+    throw new Error(`Invalid server environment configuration: ${details}`);
+  }
+  cached = parsed.data;
+  return cached;
+}
+
+/**
+ * Property-style access (`env.JWT_ACCESS_SECRET`) matching the original Express
+ * config module, but resolved on first use instead of at import time.
+ */
+export const env: ServerEnv = new Proxy({} as ServerEnv, {
+  get: (_target, property: string | symbol) => (loadEnv() as Record<string | symbol, unknown>)[property],
+  has: (_target, property: string | symbol) => property in loadEnv(),
+  ownKeys: () => Reflect.ownKeys(loadEnv()),
+  getOwnPropertyDescriptor: (_target, property: string | symbol) => Reflect.getOwnPropertyDescriptor(loadEnv(), property),
+});

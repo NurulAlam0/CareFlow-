@@ -1,21 +1,24 @@
 # CareFlow Implementation Status
 
-## Current delivery — Foundation / M0 + starter M1
+## Current delivery — Foundation / M0 + starter M1 (Phase 0: single-app migration complete)
 
 | Area | Status | Notes |
 |---|---|---|
-| Workspace structure | Implemented | `apps/web` + `apps/api` npm workspaces |
-| API bootstrap | Implemented | Express 5, health routes, request IDs, error envelope |
-| MongoDB connection | Implemented | Mongoose connection; replica-set URI expected for transactions |
+| Workspace structure | Implemented | Single `apps/web` npm workspace — Next.js App Router modular monolith; the separate Express API (`apps/api`) was migrated into Route Handlers and removed |
+| API bootstrap | Implemented | Next.js Route Handlers with a shared `src/server` layer: request IDs, `{ success, data, meta }` / `{ success, error, meta }` envelopes, safe error mapping, security headers in `next.config.ts` |
+| MongoDB connection | Implemented | Mongoose connection helper; replica-set URI expected for transactions |
 | Core identity models | Implemented | User, PatientProfile, Session |
 | Master data models | Implemented | Department, DoctorProfile |
-| Authentication | Starter implemented | Patient registration, login, access token, refresh rotation, logout, `/me`; password-reset delivery and refresh-token reuse-family detection remain pending |
-| RBAC | Implemented for starter routes | Server-side auth + role middleware |
-| Department CRUD | Implemented | Public active read; Admin create/update/list; department changes and audit events commit in one transaction |
-| Admin seed | Implemented | One-time env-driven seed, no public Admin registration |
-| Unit tests | Starter included | Pure utility and public-registration validation tests; not executed in this environment |
-| Initial UI | Implemented | Login, Patient registration, Forgot Password placeholder, role portal shells, Admin Department page |
-| Password reset email | Pending | UI only; delivery/token workflow not configured |
+| Authentication | Starter implemented | Patient registration, login, access token, rotating HttpOnly refresh cookie (path `/api/v1/auth`, SHA-256-hashed storage, revocation), logout, `/me`; password-reset delivery and refresh-token reuse-family detection remain pending |
+| RBAC | Implemented for starter routes | Server-side `authenticate` + `authorize` role checks; account-status checks on login/refresh |
+| Request security | Implemented | Origin/CSRF check, Zod validation (422 envelope), fixed-window rate limiting (20/15 min on auth routes), log redaction, no secrets in `NEXT_PUBLIC_*` |
+| Department CRUD | Implemented | Public active read; Admin create/update/list; department changes and audit events commit in one transaction; duplicate slug → 409 |
+| Admin seed | Implemented | One-time env-driven seed in `apps/web/scripts`, no public Admin registration |
+| Unit tests | Implemented and passing | 21 unit tests (`npm test`): validation, rate limiter, origin check, token hashing, response envelopes, references |
+| Integration tests | Implemented and passing | 26 tests (`npm run test:integration`): real Next.js server + MongoDB replica set covering health, auth flows, refresh rotation/revocation, RBAC, department CRUD, audit logging, rate limiting, origin rejection, unique indexes |
+| Initial UI | Implemented | Login, Patient registration, Forgot Password placeholder, role portal shells, Admin Department page (28 screens unchanged) |
+| Tailwind CSS | Implemented | Tailwind v4 via `@tailwindcss/postcss`; existing visual tokens preserved |
+| Password reset email | Pending | UI only; endpoint honestly returns `501 PASSWORD_RESET_NOT_CONFIGURED` |
 | Staff invitation | Pending | Admin-created/invited staff accounts not yet implemented |
 | Doctor CRUD UI/API | Pending | Model foundation included only |
 | Schedules / exceptions | Pending | Next milestone |
@@ -27,14 +30,24 @@
 | Analytics | Pending | Backend aggregates must be authoritative |
 | AI agents | Pending | Add only after deterministic workflows work |
 
+## Validation status
+
+Run from the repository root after `npm install` (requires the local MongoDB replica set for the integration suite):
+
+| Check | Command | Result |
+|---|---|---|
+| Syntax scan | `npm run check:syntax` | 84 files, 0 diagnostics |
+| Type check | `npm run typecheck` | Pass (0 errors) |
+| Unit tests | `npm test` | 21/21 pass |
+| Integration tests | `npm run test:integration` | 26/26 pass (real Next.js server + MongoDB) |
+| Production build | `npm run build` | Pass |
+
+Baseline notes, recorded before the migration (commits `12bbc53`, `9bb7fbd`): the pre-migration Express workspace installed cleanly and its 4 API unit tests passed, but its `typecheck`/`build:api` failed with **24 pre-existing errors** (Mongoose 9 model union types, zod `flatten` typing, `pino-http` import). Those errors were not carried into the migrated app; the current web workspace type-checks clean. All failures encountered during the migration were test-harness defects and were fixed — no test is skipped or ignored.
+
 ## Next task (M1 continuation)
 
 1. Implement Admin staff invitations and User management.
 2. Implement Doctor Profile create/update/list and safe account linking.
 3. Implement Patient profile update and verification workflow.
 4. Complete forgot/reset password delivery using a configured email provider.
-5. Add integration tests for registration/login/refresh/RBAC/department CRUD.
-
-## Validation status
-
-A syntax-only scan was run against 72 TypeScript/TSX source files and found no syntax diagnostics. Dependency installation timed out in this environment, so full TypeScript type-checking, automated test execution, MongoDB connection/integration tests, and Next.js production build have **not** been run. Do not interpret the presence of scripts or code as a passing test result.
+5. Add refresh-token reuse-family detection (currently rotation + revocation only).
