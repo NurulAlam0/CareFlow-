@@ -1,6 +1,6 @@
 # CareFlow Implementation Status
 
-## Current delivery — Foundation / M0 + starter M1 (Phase 0: single-app migration complete; Admin staff invitations and user management delivered)
+## Current delivery — Foundation / M0 + starter M1 (Phase 0: single-app migration complete; Admin staff invitations, user management, doctor profiles and patient self-profile delivered)
 
 | Area | Status | Notes |
 |---|---|---|
@@ -15,14 +15,15 @@
 | Department CRUD | Implemented | Public active read; Admin create/update/list; department changes and audit events commit in one transaction; duplicate slug → 409 |
 | Admin seed | Implemented | One-time env-driven seed in `apps/web/scripts`, no public Admin registration |
 | Unit tests | Implemented and passing | 21 unit tests (`npm test`): validation, rate limiter, origin check, token hashing, response envelopes, references |
-| Integration tests | Implemented and passing | 68 tests (`npm run test:integration`): real Next.js server + MongoDB replica set covering health, auth flows, refresh rotation/revocation, RBAC, department CRUD, audit logging, rate limiting, origin rejection, unique indexes, staff invitations (hashed/expiring/single-use tokens, concurrent acceptance), user management (status transitions, session revocation, last-admin protection) and doctor profile management (RBAC, duplicate prevention, availability policy, audit) |
-| Initial UI | Implemented | Login, Patient registration, Forgot Password placeholder, role portal shells, Admin Department page, Admin Users page (`/admin/users`), Admin Doctors page (`/admin/doctors`) |
+| Integration tests | Implemented and passing | 79 tests (`npm run test:integration`): real Next.js server + MongoDB replica set covering health, auth flows, refresh rotation/revocation, RBAC, department CRUD, audit logging, rate limiting, origin rejection, unique indexes, staff invitations (hashed/expiring/single-use tokens, concurrent acceptance), user management (status transitions, session revocation, last-admin protection), doctor profile management (RBAC, duplicate prevention, availability policy, audit) and patient self-profile management (session-scoped identity, strict field validation, protected fields, audit) |
+| Initial UI | Implemented | Login, Patient registration, Forgot Password placeholder, role portal shells, Admin Department page, Admin Users page (`/admin/users`), Admin Doctors page (`/admin/doctors`), Patient Profile page (`/patient/profile`) |
 | Tailwind CSS | Implemented | Tailwind v4 via `@tailwindcss/postcss`; existing visual tokens preserved |
 | Password reset email | Pending | UI only; endpoint honestly returns `501 PASSWORD_RESET_NOT_CONFIGURED` |
 | Staff invitation | Implemented | Admin-only `POST /api/v1/users` invites Doctor/Receptionist accounts (state `invited`, single-use 24h token stored only as SHA-256 hash, development-only raw-token preview), `POST /api/v1/auth/accept-invitation` activates the account; no public Admin/staff registration |
 | User management | Implemented | `GET /api/v1/users` (search/role/status filters, pagination), `GET/PATCH /api/v1/users/:id` — suspend/reactivate only between `active` and `suspended`, session revocation on suspend (reactivation does not restore sessions), self-suspension and role escalation rejected, last active Admin protected; `/admin/users` UI |
 | Doctor profile management | Implemented | `GET/POST /api/v1/doctors`, `GET/PATCH /api/v1/doctors/:id` — Admin create/update linked to a unique `doctor` user, department and consultation-fee validation, activate/deactivate, `doctorCode` generated via `createReference('DOC')`; patient-facing listing/detail show only available doctors (active profile + active linked user + active department); audit `doctor.created`/`doctor.updated`; `/admin/doctors` UI |
 | Doctor CRUD UI/API | Implemented | Admin profile CRUD on top of the existing `DoctorProfile` model (link, department, specialization, qualifications, fee, bio, active status) and the `/admin/doctors` UI |
+| Patient profile management | Implemented | `GET/PATCH /api/v1/patients/me` — the authenticated patient reads and updates their own `PatientProfile` fields (date of birth, gender, blood group, address, emergency contact); identity resolved from the access token only, strict Zod schema rejects `patientNumber`/`userId`/`role`/`status` and unknown keys, registration-created data preserved, audit `patient.profile.updated`; `/patient/profile` UI with account display + edit form |
 | Schedules / exceptions | Pending | Next milestone |
 | Slot materialization | Pending | Next milestone |
 | Booking transaction + race test | Pending | Critical checkpoint before feature completion |
@@ -38,10 +39,10 @@ Run from the repository root after `npm install` (requires the local MongoDB rep
 
 | Check | Command | Result |
 |---|---|---|
-| Syntax scan | `npm run check:syntax` | 97 files, 0 diagnostics |
+| Syntax scan | `npm run check:syntax` | 100 files, 0 diagnostics |
 | Type check | `npm run typecheck` | Pass (0 errors) |
 | Unit tests | `npm test` | 21/21 pass |
-| Integration tests | `npm run test:integration` | 68/68 pass (real Next.js server + MongoDB) |
+| Integration tests | `npm run test:integration` | 79/79 pass (real Next.js server + MongoDB) |
 | Production build | `npm run build` | Pass |
 
 Baseline notes, recorded before the migration (commits `12bbc53`, `9bb7fbd`): the pre-migration Express workspace installed cleanly and its 4 API unit tests passed, but its `typecheck`/`build:api` failed with **24 pre-existing errors** (Mongoose 9 model union types, zod `flatten` typing, `pino-http` import). Those errors were not carried into the migrated app; the current web workspace type-checks clean. All failures encountered during the migration were test-harness defects and were fixed — no test is skipped or ignored.
@@ -50,6 +51,6 @@ Baseline notes, recorded before the migration (commits `12bbc53`, `9bb7fbd`): th
 
 1. ~~Implement Admin staff invitations and User management.~~ Done (this delivery).
 2. ~~Implement Doctor Profile create/update/list and safe account linking.~~ Done (this delivery).
-3. Implement Patient profile update and verification workflow.
+3. ~~Implement Patient profile update.~~ Done (this delivery); patient verification workflow still to come.
 4. Complete forgot/reset password delivery using a configured email provider.
 5. Add refresh-token reuse-family detection (currently rotation + revocation only).

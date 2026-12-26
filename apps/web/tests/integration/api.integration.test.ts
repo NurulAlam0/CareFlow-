@@ -65,6 +65,10 @@ let secondProfileId = '';
 let doctorUserId = '';
 let secondDoctorUserId = '';
 
+/** Prompt 5: patient profile fixtures captured from the registration flow. */
+let registeredPatientNumber = '';
+let patientProfileId = '';
+
 let server: ChildProcess | undefined;
 
 type ApiResult = {
@@ -1169,4 +1173,238 @@ test('doctors: profile changes are audited', async () => {
   const updated = await AuditLog.find({ action: 'doctor.updated', resourceId: doctorProfileId }).lean();
   assert.ok(updated.length >= 1, 'profile updates must be audited');
   assert.ok(updated.some((entry) => Array.isArray(entry.summary?.changedFields)), 'updates record the changed fields');
+});
+// ---------------------------------------------------------------------------
+// Prompt 5: patient profile management
+// ---------------------------------------------------------------------------
+
+test('patients/me: unauthenticated access is rejected', async () => {
+  const get = await call('GET', '/api/v1/patients/me');
+  assert.equal(get.status, 401);
+  assert.equal(get.body.error.code, 'UNAUTHENTICATED');
+
+  const patch = await call('PATCH', '/api/v1/patients/me', { body: { bloodGroup: 'A+' } });
+  assert.equal(patch.status, 401);
+  assert.equal(patch.body.error.code, 'UNAUTHENTICATED');
+});
+
+test('patients/me: non-patient roles are rejected', async () => {
+  const get = await call('GET', '/api/v1/patients/me', { headers: { authorization: `Bearer ${adminToken}` } });
+  assert.equal(get.status, 403);
+  assert.equal(get.body.error.code, 'FORBIDDEN');
+
+  const patch = await call('PATCH', '/api/v1/patients/me', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { bloodGroup: 'A+' },
+  });
+  assert.equal(patch.status, 403);
+  assert.equal(patch.body.error.code, 'FORBIDDEN');
+});
+
+test('patients/me: patient views their own registration-created profile', async () => {
+  const result = await call('GET', '/api/v1/patients/me', { headers: { authorization: `Bearer ${patientToken}` } });
+  assert.equal(result.status, 200);
+  const { user, profile } = result.body.data;
+  assert.equal(user.email, PATIENT_EMAIL);
+  assert.equal(user.fullName, 'Integration Patient');
+  assert.equal(user.role, 'patient');
+  assert.match(profile.patientNumber, /^PAT-\d{4}-[0-9A-F]{10}$/);
+  registeredPatientNumber = profile.patientNumber;
+
+  // Registration only creates userId + patientNumber: everything else is empty.
+  assert.equal(profile.dateOfBirth, null);
+  assert.equal(profile.gender, null);
+  assert.equal(profile.bloodGroup, null);
+  assert.equal(profile.address, null);
+  assert.equal(profile.emergencyContact, null);
+
+  const profileDoc = await PatientProfile.findOne({ userId: user.id }).lean();
+  assert.ok(profileDoc, 'the registration transaction must have created the profile');
+  patientProfileId = String(profileDoc?._id);
+  assert.equal(String(profileDoc?.userId), user.id);
+});
+
+test('patients/me: patient updates permitted profile fields', async () => {
+  const result = await call('PATCH', '/api/v1/patients/me', {
+    headers: { authorization: `Bearer ${patientToken}` },
+    body: {
+      dateOfBirth: '1990-05-14',
+      gender: 'female',
+      bloodGroup: 'A+',
+      address: { line1: '12 Lake View Road', city: 'Dhaka', postalCode: '1207' },
+      emergencyContact: { name: 'Rahim Uddin', relationship: 'Spouse', phone: '+8801711111111' },
+    },
+  });
+  assert.equal(result.status, 200);
+  const { user, profile } = result.body.data;
+  assert.match(profile.dateOfBirth, /^1990-05-14T/);
+  assert.equal(profile.gender, 'female');
+  assert.equal(profile.bloodGroup, 'A+');
+  assert.deepEqual(profile.address, { line1: '12 Lake View Road', city: 'Dhaka', postalCode: '1207' });
+  assert.equal(profile.emergencyContact.name, 'Rahim Uddin');
+  assert.equal(profile.emergencyContact.relationship, 'Spouse');
+  assert.equal(profile.emergencyContact.phone, '+8801711111111');
+  assert.equal(profile.patientNumber, registeredPatientNumber, 'the registration-created patient number must not change');
+  assert.equal(user.email, PATIENT_EMAIL);
+
+  // The linked User account is untouched by profile updates.
+  const userDoc = await User.findOne({ email: PATIENT_EMAIL }).lean();
+  assert.equal(userDoc?.fullName, 'Integration Patient');
+  assert.equal(userDoc?.role, 'patient');
+  assert.equal(userDoc?.status, 'active');
+
+  // A follow-up read returns the persisted values.
+  const reread = await call('GET', '/api/v1/patients/me', { headers: { authorization: `Bearer ${patientToken}` } });
+  assert.equal(reread.status, 200);
+  assert.equal(reread.body.data.profile.bloodGroup, 'A+');
+  assert.equal(reread.body.data.profile.address.city, 'Dhaka');
+});
+
+test('patients/me: protected fields cannot be modified', async () => {
+  const other = await User.findOne({ email: 'role.escalation@example.test' }).lean();
+  assert.ok(other);
+  const result = await call('PATCH', '/api/v1/patients/me', {
+    headers: { authorization: `Bearer ${patientToken}` },
+    body: {
+      patientNumber: 'PAT-1999-AAAAAAAAAA',
+      userId: String(other?._id),
+      role: 'admin',
+      status: 'suspended',
+      fullName: 'Hijacked Name',
+    },
+  });
+  assert.equal(result.status, 422);
+  assert.equal(result.body.error.code, 'VALIDATION_ERROR');
+
+  // Nothing changed: same profile, same account.
+  const me = await call('GET', '/api/v1/patients/me', { headers: { authorization: `Bearer ${patientToken}` } });
+  assert.equal(me.body.data.profile.patientNumber, registeredPatientNumber);
+  assert.equal(me.body.data.user.role, 'patient');
+  assert.equal(me.body.data.user.status, 'active');
+  assert.equal(me.body.data.user.fullName, 'Integration Patient');
+
+  const userDoc = await User.findOne({ email: PATIENT_EMAIL }).lean();
+  const profileDoc = await PatientProfile.findById(patientProfileId).lean();
+  assert.equal(String(profileDoc?.userId), String(userDoc?._id), 'the profile link must be unchanged');
+});
+
+test('patients/me: invalid profile data is rejected', async () => {
+  const cases: Array<Record<string, unknown>> = [
+    { dateOfBirth: 'not-a-date' },
+    { dateOfBirth: '2031-01-01' }, // future date of birth
+    { gender: 'alien' },
+    { bloodGroup: 'ABCDEF' }, // longer than the schema allows
+    { address: { line1: 'x'.repeat(201) } },
+    { address: { line1: 'Valid line', hacked: true } }, // unknown nested key
+    { emergencyContact: { phone: '+880'.repeat(20) } },
+  ];
+  for (const body of cases) {
+    const result = await call('PATCH', '/api/v1/patients/me', { headers: { authorization: `Bearer ${patientToken}` }, body });
+    assert.equal(result.status, 422, `expected 422 for ${JSON.stringify(body).slice(0, 60)}`);
+    assert.equal(result.body.error.code, 'VALIDATION_ERROR');
+  }
+
+  const empty = await call('PATCH', '/api/v1/patients/me', { headers: { authorization: `Bearer ${patientToken}` }, body: {} });
+  assert.equal(empty.status, 422, 'an empty update must be rejected');
+  assert.equal(empty.body.error.code, 'VALIDATION_ERROR');
+});
+
+test('patients/me: another identity cannot be supplied by the client', async () => {
+  const other = await User.findOne({ email: 'role.escalation@example.test' }).lean();
+  assert.ok(other);
+
+  // A foreign userId in the body must be rejected outright.
+  const inject = await call('PATCH', '/api/v1/patients/me', {
+    headers: { authorization: `Bearer ${patientToken}` },
+    body: { userId: String(other?._id), bloodGroup: 'B+' },
+  });
+  assert.equal(inject.status, 422);
+  assert.equal(inject.body.error.code, 'VALIDATION_ERROR');
+
+  // Each patient only ever sees their own profile, resolved from the token.
+  const login = await call('POST', '/api/v1/auth/login', {
+    headers: PROMPT3_CLIENT,
+    body: { identifier: 'role.escalation@example.test', password: PATIENT_PASSWORD },
+  });
+  assert.equal(login.status, 200);
+  const otherToken = login.body.data.accessToken;
+  const otherMe = await call('GET', '/api/v1/patients/me', { headers: { authorization: `Bearer ${otherToken}` } });
+  assert.equal(otherMe.status, 200);
+  assert.equal(otherMe.body.data.user.email, 'role.escalation@example.test');
+  assert.notEqual(otherMe.body.data.profile.patientNumber, registeredPatientNumber);
+
+  const myMe = await call('GET', '/api/v1/patients/me', { headers: { authorization: `Bearer ${patientToken}` } });
+  assert.equal(myMe.body.data.user.email, PATIENT_EMAIL);
+  assert.equal(myMe.body.data.profile.patientNumber, registeredPatientNumber);
+});
+
+test('patients/me: a missing profile is handled safely', async () => {
+  const orphan = await User.create({
+    fullName: 'Orphan Profile Patient',
+    email: 'orphan.profile@example.test',
+    passwordHash: await bcrypt.hash('OrphanProfile!2345', 12),
+    role: 'patient',
+    status: 'active',
+  });
+
+  const login = await call('POST', '/api/v1/auth/login', {
+    headers: PROMPT3_CLIENT,
+    body: { identifier: 'orphan.profile@example.test', password: 'OrphanProfile!2345' },
+  });
+  assert.equal(login.status, 200);
+  const token = login.body.data.accessToken;
+
+  const get = await call('GET', '/api/v1/patients/me', { headers: { authorization: `Bearer ${token}` } });
+  assert.equal(get.status, 200);
+  assert.equal(get.body.data.profile, null, 'a profile-less account reports a safe empty profile');
+
+  const patch = await call('PATCH', '/api/v1/patients/me', {
+    headers: { authorization: `Bearer ${token}` },
+    body: { bloodGroup: 'O+' },
+  });
+  assert.equal(patch.status, 404);
+  assert.equal(patch.body.error.code, 'NOT_FOUND');
+
+  // No profile record was fabricated for the account.
+  const count = await PatientProfile.countDocuments({ userId: orphan._id });
+  assert.equal(count, 0);
+});
+
+test('patients/me: registration-created data remains intact', async () => {
+  const userDoc = await User.findOne({ email: PATIENT_EMAIL }).lean();
+  const profileDoc = await PatientProfile.findOne({ userId: userDoc?._id }).lean();
+  assert.ok(userDoc && profileDoc);
+  assert.equal(userDoc?.fullName, 'Integration Patient');
+  assert.equal(userDoc?.role, 'patient');
+  assert.equal(userDoc?.status, 'active');
+  assert.equal(profileDoc?.patientNumber, registeredPatientNumber);
+  assert.equal(String(profileDoc?.userId), String(userDoc?._id));
+
+  // Exactly one profile per user: no duplicates were created.
+  const count = await PatientProfile.countDocuments({ userId: userDoc?._id });
+  assert.equal(count, 1);
+});
+
+test('patients/me: sensitive fields are never returned', async () => {
+  const get = await call('GET', '/api/v1/patients/me', { headers: { authorization: `Bearer ${patientToken}` } });
+  const patch = await call('PATCH', '/api/v1/patients/me', {
+    headers: { authorization: `Bearer ${patientToken}` },
+    body: { bloodGroup: 'A+' },
+  });
+  for (const result of [get, patch]) {
+    assert.equal(result.status, 200);
+    const serialized = JSON.stringify(result.body);
+    for (const forbidden of ['passwordHash', 'refreshToken', 'accessToken', 'tokenHash', 'lastLoginAt', 'emailVerifiedAt']) {
+      assert.ok(!serialized.includes(forbidden), `${forbidden} must never be serialized`);
+    }
+  }
+});
+
+test('patients/me: profile changes are audited', async () => {
+  const audits = await AuditLog.find({ action: 'patient.profile.updated', resourceId: patientProfileId }).lean();
+  assert.ok(audits.length >= 1, 'profile updates must be audited');
+  assert.ok(
+    audits.some((entry) => Array.isArray(entry.summary?.changedFields) && entry.summary.changedFields.includes('bloodGroup')),
+    'the audit records which fields changed',
+  );
 });
