@@ -2,6 +2,7 @@ import { Schema, model, models, type InferSchemaType } from 'mongoose';
 
 /** Appointment lifecycle from the architecture §4.5 (booking starts at BOOKED). */
 export const APPOINTMENT_STATUSES = ['BOOKED', 'CONFIRMED', 'CANCELLED', 'COMPLETED', 'NO_SHOW'] as const;
+export const QUEUE_STATUSES = ['NOT_CHECKED_IN', 'WAITING', 'CALLED', 'IN_CONSULTATION', 'COMPLETED', 'NO_SHOW'] as const;
 
 /**
  * One appointment (architecture §9.4): the slot it owns, the patient it is
@@ -20,6 +21,11 @@ const appointmentSchema = new Schema({
   status: { type: String, enum: [...APPOINTMENT_STATUSES], default: 'BOOKED', required: true },
   isActiveBooking: { type: Boolean, required: true, default: true },
   reason: { type: String, trim: true, maxlength: 500 },
+  queueStatus: { type: String, enum: [...QUEUE_STATUSES], default: 'NOT_CHECKED_IN', required: true },
+  checkedInAt: { type: Date },
+  calledAt: { type: Date },
+  consultationStartedAt: { type: Date },
+  queueUpdatedAt: { type: Date },
 }, { timestamps: true, versionKey: false });
 
 // Architecture §6.1/§9.3: only ONE active appointment may own a slot — the

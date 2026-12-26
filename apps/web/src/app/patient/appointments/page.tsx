@@ -14,6 +14,7 @@ type Appointment = {
   startsAt: string | null;
   endsAt: string | null;
   reason: string | null;
+  queueStatus: string;
   doctor: { id: string; doctorCode: string; specialty: string | null; fullName: string | null } | null;
   department: { id: string; name: string } | null;
   patient: { id: string; patientNumber: string; fullName: string | null } | null;
@@ -81,7 +82,7 @@ export default function PatientAppointmentsPage() {
                       <span className="cell-sub">{a.status}</span>
                     </div>
                     <div className="cell-sub" style={{ marginTop: 6 }}>
-                      Date: {a.appointmentDate} · Time: {timeLabel(a.startsAt)}–{timeLabel(a.endsAt)} · Serial: {a.serialNumber}
+                      Date: {a.appointmentDate} · Time: {timeLabel(a.startsAt)}–{timeLabel(a.endsAt)} · Serial: {a.serialNumber} · Queue: {a.queueStatus}
                     </div>
                     <div className="cell-sub">Reference: {a.id}</div>
                   </div>
