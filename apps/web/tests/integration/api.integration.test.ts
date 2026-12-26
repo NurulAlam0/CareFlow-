@@ -16,6 +16,7 @@ import { DoctorProfile } from '../../src/server/modules/doctors/doctor-profile.m
 import { DoctorSchedule } from '../../src/server/modules/schedules/doctor-schedule.model';
 import { DoctorSlot } from '../../src/server/modules/schedules/doctor-slot.model';
 import { Appointment } from '../../src/server/modules/appointments/appointment.model';
+import { Bill } from '../../src/server/modules/billing/bill.model';
 import { QueueCounter } from '../../src/server/modules/appointments/queue-counter.model';
 import { ScheduleException } from '../../src/server/modules/schedules/schedule-exception.model';
 
@@ -3182,4 +3183,84 @@ test('slots-browse: responses never expose account or appointment data', async (
   // Failed booking leaves no orphan appointment.
   const totalForSlot = await Appointment.countDocuments({ slotId });
   assert.equal(totalForSlot, 1, 'no orphan appointment from the failed booking');
+});
+
+﻿test("analytics: admin sees hospital-wide summary", async () => {
+  await Appointment.insertMany([
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-06-16", serialNumber: 1, status: "BOOKED", isActiveBooking: true },
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-06-16", serialNumber: 2, status: "COMPLETED", isActiveBooking: true },
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-06-17", serialNumber: 1, status: "CANCELLED", isActiveBooking: false },
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-06-17", serialNumber: 1, status: "NO_SHOW", isActiveBooking: false },
+  ]);
+  await Bill.insertMany([
+    { appointmentId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), invoiceNumber: "INV-ADMIN-1", items: [], subtotalMinor: 500, discountMinor: 0, totalMinor: 500, paidAmountMinor: 500, status: "PAID", payments: [], currency: "BDT" },
+    { appointmentId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), invoiceNumber: "INV-ADMIN-2", items: [], subtotalMinor: 300, discountMinor: 0, totalMinor: 300, paidAmountMinor: 0, status: "UNPAID", payments: [], currency: "BDT" },
+  ]);
+
+  const result = await call("GET", "/analytics/admin", { headers: { authorization: "Bearer " + adminToken } });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.data.totalAppointments, 4);
+  assert.equal(result.body.data.appointmentsByStatus.BOOKED, 1);
+  assert.equal(result.body.data.appointmentsByStatus.COMPLETED, 1);
+  assert.equal(result.body.data.appointmentsByStatus.CANCELLED, 1);
+  assert.equal(result.body.data.appointmentsByStatus.NO_SHOW, 1);
+  assert.equal(result.body.data.revenueMinor, 500);
+  assert.equal(result.body.data.unpaidBills, 1);
+});
+
+test("analytics: admin date filter", async () => {
+  const result = await call("GET", "/analytics/admin?date=2027-06-16", { headers: { authorization: "Bearer " + adminToken } });
+  assert.equal(result.status, 200);
+});
+
+test("analytics: doctor only sees own data", async () => {
+  const otherDoctor = await DoctorProfile.create({
+    userId: new mongoose.Types.ObjectId(),
+    doctorCode: "DOC-ANALYTICS-OTHER",
+    departmentIds: [cardiologyId],
+    specialty: "Cardiology",
+    consultationFeeMinor: 100,
+    currency: "BDT",
+    averageConsultationMinutes: 20,
+    isActive: true,
+  });
+  await Appointment.create({
+    slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: otherDoctor._id,
+    appointmentDate: "2027-06-16", serialNumber: 1, status: "BOOKED", isActiveBooking: true,
+  });
+
+  const result = await call("GET", "/analytics/doctor?date=2027-06-16", { headers: { authorization: "Bearer " + doctorToken } });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.data.todayAppointments, 0, "doctor must not see other doctor appointments");
+});
+
+test("analytics: receptionist summary", async () => {
+  await Appointment.create({
+    slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId,
+    appointmentDate: "2027-06-16", serialNumber: 1, status: "BOOKED", isActiveBooking: true, queueStatus: "WAITING",
+  });
+  const result = await call("GET", "/analytics/reception?date=2027-06-16", { headers: { authorization: "Bearer " + receptionistToken } });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.data.todayBookings, 1);
+  assert.equal(result.body.data.checkedIn, 1);
+});
+
+test("analytics: unauthorized roles rejected", async () => {
+  const patient = await call("GET", "/analytics/admin", { headers: { authorization: "Bearer " + patientToken } });
+  assert.equal(patient.status, 403);
+  const receptionistAdmin = await call("GET", "/analytics/admin", { headers: { authorization: "Bearer " + receptionistToken } });
+  assert.equal(receptionistAdmin.status, 403);
+  const doctorAdmin = await call("GET", "/analytics/admin", { headers: { authorization: "Bearer " + doctorToken } });
+  assert.equal(doctorAdmin.status, 403);
+
+  const anonymous = await call("GET", "/analytics/admin");
+  assert.equal(anonymous.status, 401);
+});
+
+test("analytics: empty database returns zeros", async () => {
+  const result = await call("GET", "/analytics/admin?date=1990-01-01", { headers: { authorization: "Bearer " + adminToken } });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.data.totalAppointments, 0);
+  assert.equal(result.body.data.revenueMinor, 0);
+  assert.equal(result.body.data.unpaidBills, 0);
 });
