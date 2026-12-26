@@ -1,0 +1,336 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { CalendarPlus, RefreshCw } from 'lucide-react';
+import { PortalShell } from '@/components/portal-shell';
+import { RequireRole } from '@/components/require-role';
+import { apiRequest } from '@/lib/api';
+import { toHospitalWallTime } from '@/lib/hospital-timezone';
+
+type Department = { _id: string; name: string; slug?: string };
+
+type DoctorOption = {
+  _id: string;
+  doctorCode: string;
+  user: { id: string; fullName: string } | null;
+  departmentIds: { _id: string; name: string }[];
+  specialty: string;
+};
+
+type Slot = { _id: string; startsAt: string; endsAt: string };
+
+type SlotsResponse = { date: string; doctor: DoctorOption | null; items: Slot[] };
+
+/** Hospital-local "today" (Asia/Dhaka) — the earliest bookable date. */
+function hospitalToday(): string {
+  return toHospitalWallTime(new Date()).slice(0, 10);
+}
+
+/** `09:00 – 09:30` label for a slot, always in the hospital timezone. */
+function slotLabel(slot: Slot): string {
+  const start = toHospitalWallTime(slot.startsAt).slice(11);
+  const end = toHospitalWallTime(slot.endsAt).slice(11);
+  return `${start} – ${end}`;
+}
+
+/**
+ * Slot browsing for patients: department → doctor → date → real available
+ * slots from `GET /api/v1/slots`, ending in a selection review. No booking is
+ * performed here — an appointment is only created once the booking flow lands,
+ * so this page never claims anything has been booked.
+ */
+function BookAppointmentFlow() {
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [departmentsLoading, setDepartmentsLoading] = useState(true);
+  const [departmentsError, setDepartmentsError] = useState('');
+
+  const [doctors, setDoctors] = useState<DoctorOption[]>([]);
+  const [doctorsLoading, setDoctorsLoading] = useState(false);
+  const [doctorsError, setDoctorsError] = useState('');
+  const [doctorsReloadKey, setDoctorsReloadKey] = useState(0);
+
+  const [departmentId, setDepartmentId] = useState('');
+  const [doctorId, setDoctorId] = useState('');
+  const [date, setDate] = useState('');
+
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsError, setSlotsError] = useState('');
+  const [selectedSlotId, setSelectedSlotId] = useState('');
+
+  // Monotonic ticket so a slower earlier slot request can never overwrite the
+  // results of a newer department/doctor/date selection.
+  const slotsTicket = useRef(0);
+  const today = hospitalToday();
+
+  const loadDepartments = useCallback(async () => {
+    setDepartmentsLoading(true);
+    setDepartmentsError('');
+    try {
+      const result = await apiRequest<{ items: Department[] }>('/departments?limit=100');
+      setDepartments(result.items);
+    } catch (error) {
+      setDepartments([]);
+      setDepartmentsError(error instanceof Error ? error.message : 'Unable to load departments.');
+    } finally {
+      setDepartmentsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void loadDepartments(); }, [loadDepartments]);
+
+  // Department chosen → reload the doctor list and reset everything below it.
+  useEffect(() => {
+    slotsTicket.current += 1;
+    setDoctorId('');
+    setSlots([]);
+    setSlotsError('');
+    setSlotsLoading(false);
+    setSelectedSlotId('');
+    if (!departmentId) { setDoctors([]); setDoctorsError(''); return; }
+    let cancelled = false;
+    setDoctorsLoading(true);
+    setDoctorsError('');
+    apiRequest<{ items: DoctorOption[] }>(`/doctors?departmentId=${encodeURIComponent(departmentId)}&limit=100`)
+      .then((result) => { if (!cancelled) setDoctors(result.items); })
+      .catch((error) => {
+        if (!cancelled) {
+          setDoctors([]);
+          setDoctorsError(error instanceof Error ? error.message : 'Unable to load doctors.');
+        }
+      })
+      .finally(() => { if (!cancelled) setDoctorsLoading(false); });
+    return () => { cancelled = true; };
+  }, [departmentId, doctorsReloadKey]);
+
+  const loadSlots = useCallback(async () => {
+    const ticket = (slotsTicket.current += 1);
+    const stale = () => slotsTicket.current !== ticket;
+    setSelectedSlotId('');
+    if (!doctorId || !date) {
+      setSlots([]);
+      setSlotsError('');
+      setSlotsLoading(false);
+      return;
+    }
+    setSlotsLoading(true);
+    setSlotsError('');
+    try {
+      const result = await apiRequest<SlotsResponse>(
+        `/slots?doctorId=${encodeURIComponent(doctorId)}&date=${encodeURIComponent(date)}`,
+      );
+      if (stale()) return;
+      setSlots(result.items);
+    } catch (error) {
+      if (stale()) return;
+      setSlots([]);
+      setSlotsError(error instanceof Error ? error.message : 'Unable to load available slots.');
+    } finally {
+      if (!stale()) setSlotsLoading(false);
+    }
+  }, [doctorId, date]);
+
+  useEffect(() => { void loadSlots(); }, [loadSlots]);
+
+  const selectedDoctor = doctors.find((item) => item._id === doctorId) ?? null;
+  const selectedDepartment = departments.find((item) => item._id === departmentId) ?? null;
+  const selectedSlot = slots.find((item) => item._id === selectedSlotId) ?? null;
+
+  return (
+    <>
+      <section className="panel">
+        <div className="panel-header">
+          <div>
+            <h2>Find an available slot</h2>
+            <p>Choose a department, a doctor and a date — all times are shown in Asia/Dhaka.</p>
+          </div>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => { void loadDepartments(); if (doctorId && date) void loadSlots(); }}
+            disabled={departmentsLoading || slotsLoading}
+          >
+            <RefreshCw size={15} /> Refresh
+          </button>
+        </div>
+        <div className="panel-body">
+          {departmentsError && (
+            <div className="form-error" role="alert">
+              {departmentsError}{' '}
+              <button type="button" className="text-link" onClick={() => void loadDepartments()}>Retry</button>
+            </div>
+          )}
+          {doctorsError && (
+            <div className="form-error" role="alert">
+              {doctorsError}{' '}
+              <button type="button" className="text-link" onClick={() => setDoctorsReloadKey((key) => key + 1)}>Retry</button>
+            </div>
+          )}
+
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="booking-department">Department</label>
+              <select
+                id="booking-department"
+                value={departmentId}
+                onChange={(event) => setDepartmentId(event.target.value)}
+                disabled={departmentsLoading}
+              >
+                <option value="">{departmentsLoading ? 'Loading departments…' : 'Select a department'}</option>
+                {departments.map((department) => (
+                  <option key={department._id} value={department._id}>{department.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="booking-doctor">Doctor</label>
+              <select
+                id="booking-doctor"
+                value={doctorId}
+                onChange={(event) => setDoctorId(event.target.value)}
+                disabled={!departmentId || doctorsLoading}
+              >
+                <option value="">
+                  {!departmentId
+                    ? 'Select a department first'
+                    : doctorsLoading
+                      ? 'Loading doctors…'
+                      : doctors.length === 0
+                        ? 'No doctors in this department'
+                        : 'Select a doctor'}
+                </option>
+                {doctors.map((doctor) => (
+                  <option key={doctor._id} value={doctor._id}>
+                    {doctor.user?.fullName ?? doctor.doctorCode}{doctor.specialty ? ` — ${doctor.specialty}` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="booking-date">Appointment date</label>
+              <input
+                id="booking-date"
+                type="date"
+                value={date}
+                min={today}
+                onChange={(event) => setDate(event.target.value)}
+                disabled={!doctorId}
+              />
+              <span className="field-hint">Earliest available date: {today} (Asia/Dhaka)</span>
+            </div>
+          </div>
+
+          <div style={{ marginTop: 6 }}>
+            {!departmentId && (
+              <div className="empty-state">Select a department to start.</div>
+            )}
+            {departmentId && !doctorId && (
+              <div className="empty-state">
+                {doctorsLoading ? 'Loading doctors…' : 'Select a doctor to see available times.'}
+              </div>
+            )}
+            {doctorId && !date && <div className="empty-state">Choose an appointment date to see available times.</div>}
+            {doctorId && date && slotsLoading && <div className="empty-state">Loading available slots…</div>}
+            {doctorId && date && !slotsLoading && slotsError && (
+              <div className="empty-state">
+                <strong>We could not load availability</strong>
+                {slotsError}
+                <div style={{ marginTop: 14 }}>
+                  <button type="button" className="secondary-button" onClick={() => void loadSlots()}>
+                    <RefreshCw size={15} /> Retry
+                  </button>
+                </div>
+              </div>
+            )}
+            {doctorId && date && !slotsLoading && !slotsError && slots.length === 0 && (
+              <div className="empty-state">
+                <strong>No available slots</strong>
+                Nothing is bookable on {date} for this doctor. Try another date.
+              </div>
+            )}
+            {doctorId && date && !slotsLoading && !slotsError && slots.length > 0 && (
+              <>
+                <p className="cell-sub" style={{ margin: '0 0 10px' }}>
+                  {slots.length} available {slots.length === 1 ? 'slot' : 'slots'} on {date} — pick one to review it.
+                </p>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10 }}>
+                  {slots.map((slot) => {
+                    const active = slot._id === selectedSlotId;
+                    return (
+                      <button
+                        key={slot._id}
+                        type="button"
+                        className="secondary-button"
+                        aria-pressed={active}
+                        style={{
+                          padding: '11px 12px',
+                          ...(active
+                            ? { borderColor: 'var(--teal)', background: '#eaf6f4', color: '#087e75' }
+                            : {}),
+                        }}
+                        onClick={() => setSelectedSlotId(slot._id)}
+                      >
+                        {slotLabel(slot)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {selectedSlot && selectedDoctor && (
+        <section className="panel" style={{ marginTop: 20 }}>
+          <div className="panel-header">
+            <div>
+              <h2>Review your selection</h2>
+              <p>Nothing is booked yet — check the details before continuing.</p>
+            </div>
+          </div>
+          <div className="panel-body">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
+              <div className="field" style={{ margin: 0 }}>
+                <label>Date</label>
+                <span className="cell-title">{date}</span>
+              </div>
+              <div className="field" style={{ margin: 0 }}>
+                <label>Time (Asia/Dhaka)</label>
+                <span className="cell-title">{slotLabel(selectedSlot)}</span>
+              </div>
+              <div className="field" style={{ margin: 0 }}>
+                <label>Doctor</label>
+                <span className="cell-title">{selectedDoctor.user?.fullName ?? selectedDoctor.doctorCode}</span>
+                <span className="cell-sub">{selectedDoctor.specialty || selectedDoctor.doctorCode}</span>
+              </div>
+              <div className="field" style={{ margin: 0 }}>
+                <label>Department</label>
+                <span className="cell-title">{selectedDepartment?.name ?? '—'}</span>
+              </div>
+            </div>
+            <p className="cell-sub" style={{ margin: '18px 0 14px' }}>
+              This is a selection only: no appointment has been created. Booking becomes available once the
+              appointment booking flow is connected, and only then is this slot reserved for you.
+            </p>
+            <button type="button" className="primary-button" disabled>
+              <CalendarPlus size={16} /> Book appointment (coming soon)
+            </button>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
+export default function BookAppointmentPage() {
+  return (
+    <RequireRole roles={['patient']}>
+      <PortalShell role="patient" title="Book Appointment">
+        <BookAppointmentFlow />
+      </PortalShell>
+    </RequireRole>
+  );
+}

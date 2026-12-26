@@ -94,6 +94,7 @@ The script fails when required credentials are missing, enforces a long password
 - `PATCH /api/v1/blocked-times/:id` (same writers; partial strict update — `doctorId` is never writable, time fields must form a complete range or full-day block; audit `scheduleException.updated` with `changedFields`)
 - `DELETE /api/v1/blocked-times/:id` (same writers; audited with a copy of the removed period; audit `scheduleException.deleted`)
 - `POST /api/v1/doctors/:id/slots/generate` (Admin any doctor, a Doctor only their own profile, other roles → 403; body `{ fromDate, toDate }` as hospital-local `YYYY-MM-DD`, ≤31 days, ordered; materializes `doctorSlots` from active weekly schedules — `slotMinutes` chunks inside working hours only, minus breaks and overlapping ScheduleExceptions; idempotent via `$setOnInsert` upserts on the unique `{ doctorId, startsAt }` index (BOOKED slots never reset or touched), stale unbooked slots reconciled away; returns `{ generation: { generated, existing, blocked, removed } }`; audit `slots.generated`)
+- `GET /api/v1/slots?doctorId=<id>&date=YYYY-MM-DD` (any authenticated caller — 401 anonymous; strict `doctorId`/hospital-date query → 400, unknown doctor → 404; read-only: returns chronological `{ date, doctor, items }` with only `AVAILABLE` + unreserved slots inside the hospital-local day (Asia/Dhaka boundaries, UTC BSON queries), excludes past slots, requires an active profile/linked account/department (otherwise `items: []`), and re-filters against the CURRENT schedules, breaks and ScheduleExceptions so stale AVAILABLE rows are hidden; never generates or mutates anything; safe doctor details only — no email/role/status/appointment data)
 
 All API responses use `{ success, data, meta }` or `{ success, error, meta }` envelopes.
 
@@ -101,7 +102,7 @@ All API responses use `{ success, data, meta }` or `{ success, error, meta }` en
 
 ```
 apps/web/
-  src/app/          Pages (28 screens) + API Route Handlers (app/api/**)
+  src/app/          Pages (29 screens) + API Route Handlers (app/api/**)
   src/server/       Server-only modules: config, http, security, auth, validation, modules/**
   src/lib/          Browser-side API client (same-origin /api/v1)
   scripts/          One-time admin seed
@@ -113,7 +114,7 @@ apps/web/
 - `npm run check:syntax` — TypeScript/TSX syntax scan only; it is not a type-check.
 - `npm run typecheck` — TypeScript compiler check.
 - `npm test` — unit tests (validation schemas, rate limiter, origin check, token hashing, response envelopes).
-- `npm run test:integration` — boots the real Next.js server against a local replica-set MongoDB and exercises health, registration/login/refresh/logout, session rotation and revocation, RBAC, department CRUD, audit logging, rate limiting, origin rejection, index integrity, Admin staff invitations/user management, doctor profile management, patient self-profile management, weekly doctor schedule management, schedule exceptions/blocked times, and automatic slot generation (107 tests).
+- `npm run test:integration` — boots the real Next.js server against a local replica-set MongoDB and exercises health, registration/login/refresh/logout, session rotation and revocation, RBAC, department CRUD, audit logging, rate limiting, origin rejection, index integrity, Admin staff invitations/user management, doctor profile management, patient self-profile management, weekly doctor schedule management, schedule exceptions/blocked times, automatic slot generation, and available slot browsing (117 tests).
 - `npm run build` — production build.
 
 ## First milestone acceptance checks
@@ -130,7 +131,8 @@ apps/web/
 - Patients read and edit only their own profile through `/api/v1/patients/me`; identity comes from the access token, the strict schema rejects protected fields (`patientNumber`, `userId`, `role`, `status`), and no endpoint exists for editing another patient's profile.
 - Weekly schedules are Admin-managed for any doctor and self-managed by a doctor for their own profile only (`HH:mm` recurring times, positive slot duration, breaks inside working hours); at most one ACTIVE schedule exists per doctor+weekday (partial unique index + 409), and inactive doctor profiles cannot receive schedules.
 - Schedule exceptions (leave/blocked times) follow the same ownership rules; timestamps are stored as UTC BSON Dates and interpreted/displayed only through the hospital timezone configuration (`Asia/Dhaka`, `src/lib/hospital-timezone.ts`) — never the server's or browser's local zone. Exceptions are availability data for later slot generation; no endpoint yet claims a blocked period is unbookable.
-- Slot generation materializes `doctorSlots` from schedules/exceptions only — it never touches an existing slot's status or `appointmentId`, so a BOOKED slot cannot be reset and stale reconciliation only removes AVAILABLE slots with no appointment. Available-slot browsing and booking are not implemented yet; generated AVAILABLE data must not be presented as a booking guarantee until the atomic booking flow exists.
+- Slot generation materializes `doctorSlots` from schedules/exceptions only — it never touches an existing slot's status or `appointmentId`, so a BOOKED slot cannot be reset and stale reconciliation only removes AVAILABLE slots with no appointment.
+- Available-slot browsing (`GET /api/v1/slots` + `/patient/book-appointment`) is read-only: it filters existing generated slots (AVAILABLE, unreserved, not past, clear of the current schedules/breaks/exceptions) and never generates or reserves anything. The page lets a patient pick a department → doctor → date → slot and review it, but performs no booking: generated AVAILABLE data must not be presented as a booking guarantee until the atomic booking flow exists.
 - Duplicate email/phone and department slug conflicts return controlled conflict errors.
 
 ## Architecture and next build order

@@ -35,6 +35,17 @@ export function isHospitalDate(value: string): boolean {
 }
 
 /**
+ * Weekday (0 = Sunday … 6 = Saturday) of a hospital-local calendar date.
+ * Accepts `YYYY-MM-DD` (or a `YYYY-MM-DDTHH:mm` wall time) and derives the
+ * weekday from the calendar date itself — never from the server's or the
+ * browser's local timezone.
+ */
+export function hospitalWeekday(date: string): number {
+  const [year, month, day] = date.slice(0, 10).split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+}
+
+/**
  * Parses an API time value into a UTC `Date`:
  * - a naive `YYYY-MM-DDTHH:mm[:ss]` string is interpreted as hospital-local
  *   wall time (converted with the hospital offset, NOT the server zone);

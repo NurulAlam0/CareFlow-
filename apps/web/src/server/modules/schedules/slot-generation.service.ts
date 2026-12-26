@@ -1,4 +1,4 @@
-import { hospitalDayRange, toHospitalWallTime } from '@/lib/hospital-timezone';
+import { hospitalDayRange, hospitalWeekday, toHospitalWallTime } from '@/lib/hospital-timezone';
 import { AppError } from '../../errors/app-error';
 import { AuditLog } from '../audit/audit-log.model';
 import { DoctorProfile } from '../doctors/doctor-profile.model';
@@ -33,12 +33,6 @@ async function requireOwnProfile(actor: Actor): Promise<string | null> {
   const own = await DoctorProfile.findOne({ userId: actor.userId }).lean();
   if (!own) throw new AppError(403, 'FORBIDDEN', 'You do not have a doctor profile to manage.');
   return String(own._id);
-}
-
-/** Weekday (0 = Sunday … 6 = Saturday) of a hospital-local calendar date (`YYYY-MM-DD`). */
-function weekdayOfWallDate(wallDate: string): number {
-  const [year, month, day] = wallDate.slice(0, 10).split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
 }
 
 /**
@@ -104,7 +98,7 @@ export async function generateSlots(doctorId: string, input: GenerateSlotsInput,
   for (let dayOffset = 0; dayOffset < days; dayOffset += 1) {
     // Full days are safe: Asia/Dhaka has no daylight saving time.
     const dayStart = rangeStart.startsAt.getTime() + dayOffset * DAY_MS;
-    const schedule = scheduleByWeekday.get(weekdayOfWallDate(toHospitalWallTime(new Date(dayStart))));
+    const schedule = scheduleByWeekday.get(hospitalWeekday(toHospitalWallTime(new Date(dayStart))));
     if (!schedule) continue; // no schedule for this weekday → no slots
 
     const windowStart = dayStart + toMinutes(schedule.startTime) * 60_000;

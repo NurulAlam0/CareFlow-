@@ -2763,3 +2763,332 @@ test('slots: generation runs are audited with their counts', async () => {
     'the admin generation runs are attributed to the admin',
   );
 });
+
+// ---------------------------------------------------------------------------
+// Prompt 10: available slot browsing
+// ---------------------------------------------------------------------------
+
+test('slots-browse: any authenticated caller can read availability, anonymous cannot', async () => {
+  const query = `?doctorId=${doctorProfileId}&date=2027-06-16`;
+
+  const anonymous = await call('GET', `/api/v1/slots${query}`);
+  assert.equal(anonymous.status, 401);
+  assert.equal(anonymous.body.error.code, 'UNAUTHENTICATED');
+
+  for (const [label, token] of [
+    ['patient', patientToken],
+    ['admin', adminToken],
+    ['doctor', doctorToken],
+    ['receptionist', receptionistToken],
+  ] as const) {
+    const result = await call('GET', `/api/v1/slots${query}`, { headers: { authorization: `Bearer ${token}` } });
+    assert.equal(result.status, 200, `${label} callers may browse availability`);
+    assert.ok(Array.isArray(result.body.data.items), `${label} callers receive an items array`);
+  }
+});
+
+test('slots-browse: department and doctor filtering feed the booking flow', async () => {
+  const cardiology = await call('GET', `/api/v1/doctors?departmentId=${cardiologyId}&limit=100`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(cardiology.status, 200);
+  assert.deepEqual(cardiology.body.data.items.map((item: { _id: string }) => item._id), [doctorProfileId]);
+
+  const neurology = await call('GET', `/api/v1/doctors?departmentId=${neurologyId}&limit=100`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(neurology.status, 200);
+  assert.deepEqual(neurology.body.data.items, [], 'a doctor whose account is not active is filtered out');
+
+  const created = await call('POST', '/api/v1/departments', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { name: 'Radiology' },
+  });
+  assert.equal(created.status, 201);
+  const emptyId = String(created.body.data.department._id);
+  const noDoctors = await call('GET', `/api/v1/doctors?departmentId=${emptyId}&limit=100`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(noDoctors.status, 200);
+  assert.deepEqual(noDoctors.body.data.items, [], 'a department without doctors yields an empty list');
+});
+
+test('slots-browse: only available unreserved slots are returned', async () => {
+  const dayStart = new Date('2027-06-15T18:00:00.000Z');
+  const dayEnd = new Date('2027-06-16T18:00:00.000Z');
+  const before = await DoctorSlot.find({ doctorId: doctorProfileId, startsAt: { $gte: dayStart, $lt: dayEnd } })
+    .sort({ startsAt: 1 }).lean();
+  assert.equal(before.length, 12, 'the Wednesday schedule must already be materialized by Prompt 9');
+
+  const booked = before[0]; // 09:00 — taken by an appointment
+  const blocked = before[1]; // 09:30 — explicitly blocked
+  const reserved = before[2]; // 10:00 — still AVAILABLE but already carrying an appointment id
+  const appointmentId = new mongoose.Types.ObjectId();
+  await DoctorSlot.updateOne({ _id: booked._id }, { $set: { status: 'BOOKED', appointmentId } });
+  await DoctorSlot.updateOne({ _id: blocked._id }, { $set: { status: 'BLOCKED' } });
+  await DoctorSlot.updateOne({ _id: reserved._id }, { $set: { appointmentId } });
+
+  const result = await call('GET', `/api/v1/slots?doctorId=${doctorProfileId}&date=2027-06-16`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(result.status, 200);
+  const starts = result.body.data.items.map((item: { startsAt: string }) => item.startsAt);
+  assert.equal(starts.length, 9, 'booked, blocked and appointment-linked slots are excluded');
+  assert.ok(!starts.includes(booked.startsAt.toISOString()), 'the BOOKED slot is never offered');
+  assert.ok(!starts.includes(blocked.startsAt.toISOString()), 'the BLOCKED slot is never offered');
+  assert.ok(!starts.includes(reserved.startsAt.toISOString()), 'an AVAILABLE row with an appointment is never offered');
+  assert.deepEqual(starts, [...starts].sort(), 'slots are returned in chronological order');
+
+  // Restore the fixture for the tests below.
+  await DoctorSlot.updateOne({ _id: booked._id }, { $set: { status: 'AVAILABLE', appointmentId: null } });
+  await DoctorSlot.updateOne({ _id: blocked._id }, { $set: { status: 'AVAILABLE', appointmentId: null } });
+  await DoctorSlot.updateOne({ _id: reserved._id }, { $set: { appointmentId: null } });
+});
+
+test('slots-browse: past slots are never offered', async () => {
+  // This row is otherwise perfectly valid for the active Monday schedule
+  // (2020-06-15 is a Monday; 10:30–11:00 sits inside the 10:00–11:00 window
+  // and starts exactly when the 10:00–10:30 break ends), so only the
+  // "not in the past" rule can keep it out of the response.
+  assert.equal(new Date(Date.UTC(2020, 5, 15)).getUTCDay(), 1, '2020-06-15 must be a Monday');
+  const past = await DoctorSlot.create({
+    doctorId: doctorProfileId,
+    startsAt: new Date('2020-06-15T04:30:00.000Z'),
+    endsAt: new Date('2020-06-15T05:00:00.000Z'),
+    status: 'AVAILABLE',
+    appointmentId: null,
+  });
+
+  const result = await call('GET', `/api/v1/slots?doctorId=${doctorProfileId}&date=2020-06-15`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body.data.items, [], 'a slot that already started must not be offered');
+
+  await DoctorSlot.deleteOne({ _id: past._id });
+});
+
+test('slots-browse: inactive doctor, user or department yield no availability', async () => {
+  const read = () => call('GET', `/api/v1/slots?doctorId=${doctorProfileId}&date=2027-06-16`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+
+  const baseline = await read();
+  assert.equal(baseline.status, 200);
+  assert.equal(baseline.body.data.items.length, 12, 'everything active → the full working day is offered');
+
+  const deactivate = await call('PATCH', `/api/v1/doctors/${doctorProfileId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { isActive: false },
+  });
+  assert.equal(deactivate.status, 200);
+  const inactiveProfile = await read();
+  assert.equal(inactiveProfile.status, 200);
+  assert.deepEqual(inactiveProfile.body.data.items, [], 'an inactive profile has no bookable slots');
+  const reactivateProfile = await call('PATCH', `/api/v1/doctors/${doctorProfileId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { isActive: true },
+  });
+  assert.equal(reactivateProfile.status, 200);
+
+  const suspend = await call('PATCH', `/api/v1/users/${doctorUserId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { status: 'suspended' },
+  });
+  assert.equal(suspend.status, 200);
+  const inactiveUser = await read();
+  assert.equal(inactiveUser.status, 200);
+  assert.deepEqual(inactiveUser.body.data.items, [], 'a suspended account has no bookable slots');
+  const restoreUser = await call('PATCH', `/api/v1/users/${doctorUserId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { status: 'active' },
+  });
+  assert.equal(restoreUser.status, 200);
+
+  const deactivateDepartment = await call('PATCH', `/api/v1/departments/${cardiologyId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { isActive: false },
+  });
+  assert.equal(deactivateDepartment.status, 200);
+  const inactiveDepartment = await read();
+  assert.equal(inactiveDepartment.status, 200);
+  assert.deepEqual(inactiveDepartment.body.data.items, [], 'an inactive department has no bookable slots');
+  const restoreDepartment = await call('PATCH', `/api/v1/departments/${cardiologyId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { isActive: true },
+  });
+  assert.equal(restoreDepartment.status, 200);
+});
+
+test('slots-browse: stale slots conflicting with schedules, breaks or exceptions are hidden', async () => {
+  // Two stale-but-AVAILABLE rows on Monday: one outside the current working
+  // window (09:30, before the 10:00 start) and one inside the 10:00–10:30 break.
+  const outsideWindow = await DoctorSlot.create({
+    doctorId: doctorProfileId,
+    startsAt: new Date('2027-06-14T03:30:00.000Z'), // 09:30 Dhaka
+    endsAt: new Date('2027-06-14T04:00:00.000Z'),
+    status: 'AVAILABLE',
+    appointmentId: null,
+  });
+  const insideBreak = await DoctorSlot.create({
+    doctorId: doctorProfileId,
+    startsAt: new Date('2027-06-14T04:00:00.000Z'), // 10:00 Dhaka — the break
+    endsAt: new Date('2027-06-14T04:30:00.000Z'),
+    status: 'AVAILABLE',
+    appointmentId: null,
+  });
+
+  const monday = await call('GET', `/api/v1/slots?doctorId=${doctorProfileId}&date=2027-06-14`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(monday.status, 200);
+  assert.deepEqual(
+    monday.body.data.items.map((item: { startsAt: string }) => item.startsAt),
+    ['2027-06-14T04:30:00.000Z'],
+    'only the slot inside the current window and clear of the break survives (09:00 is booked)',
+  );
+
+  await DoctorSlot.deleteOne({ _id: outsideWindow._id });
+  await DoctorSlot.deleteOne({ _id: insideBreak._id });
+
+  // A new exception over the middle of Wednesday hides otherwise-valid rows
+  // that are still stored as AVAILABLE (stale data).
+  const exception = await call('POST', `/api/v1/doctors/${doctorProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { type: 'unavailable', reason: 'Equipment maintenance', startsAt: '2027-06-16T11:00', endsAt: '2027-06-16T12:30' },
+  });
+  assert.equal(exception.status, 201);
+  const exceptionId = String(exception.body.data.blockedTime._id);
+
+  const wednesday = await call('GET', `/api/v1/slots?doctorId=${doctorProfileId}&date=2027-06-16`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(wednesday.status, 200);
+  const starts = wednesday.body.data.items.map((item: { startsAt: string }) => item.startsAt);
+  assert.equal(starts.length, 9, 'the exception-covered rows are hidden although they still exist');
+  assert.ok(!starts.includes('2027-06-16T05:00:00.000Z'), '11:00 Dhaka is covered');
+  assert.ok(!starts.includes('2027-06-16T05:30:00.000Z'), '11:30 Dhaka is covered');
+  assert.ok(!starts.includes('2027-06-16T06:00:00.000Z'), '12:00 Dhaka is covered');
+  assert.ok(starts.includes('2027-06-16T06:30:00.000Z'), '12:30 Dhaka starts when the block ends');
+
+  const removed = await call('DELETE', `/api/v1/blocked-times/${exceptionId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(removed.status, 200);
+});
+
+test('slots-browse: hospital-timezone day boundaries decide what a date returns', async () => {
+  // 2027-07-03 is a Saturday and 2027-07-04 a Sunday in the hospital calendar.
+  assert.equal(new Date(Date.UTC(2027, 6, 3)).getUTCDay(), 6, '2027-07-03 must be a Saturday');
+  assert.equal(new Date(Date.UTC(2027, 6, 4)).getUTCDay(), 0, '2027-07-04 must be a Sunday');
+
+  const saturday = await call('GET', `/api/v1/slots?doctorId=${doctorProfileId}&date=2027-07-03`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(saturday.status, 200);
+  assert.deepEqual(
+    saturday.body.data.items.map((item: { startsAt: string }) => item.startsAt),
+    ['2027-07-03T14:00:00.000Z', '2027-07-03T15:00:00.000Z', '2027-07-03T16:00:00.000Z'], // 20:00/21:00/22:00 Dhaka
+  );
+
+  const sunday = await call('GET', `/api/v1/slots?doctorId=${doctorProfileId}&date=2027-07-04`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(sunday.status, 200);
+  assert.deepEqual(
+    sunday.body.data.items.map((item: { startsAt: string }) => item.startsAt),
+    // 05:00 Dhaka on 2027-07-04 equals 2027-07-03T23:00Z — the previous UTC
+    // day: a UTC-day query would miss it, a hospital-day query must not.
+    ['2027-07-03T23:00:00.000Z', '2027-07-04T00:00:00.000Z', '2027-07-04T01:00:00.000Z'],
+  );
+
+  // The overnight exception from Prompt 9 still spans
+  // 2027-06-19T22:00 → 2027-06-20T06:00 Dhaka (16:00Z → 00:00Z).
+  const boundarySaturday = await call('GET', `/api/v1/slots?doctorId=${doctorProfileId}&date=2027-06-19`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.deepEqual(
+    boundarySaturday.body.data.items.map((item: { startsAt: string }) => item.startsAt),
+    ['2027-06-19T14:00:00.000Z', '2027-06-19T15:00:00.000Z'], // 20:00/21:00, the block starts at 22:00
+  );
+  const boundarySunday = await call('GET', `/api/v1/slots?doctorId=${doctorProfileId}&date=2027-06-20`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.deepEqual(
+    boundarySunday.body.data.items.map((item: { startsAt: string }) => item.startsAt),
+    ['2027-06-20T00:00:00.000Z', '2027-06-20T01:00:00.000Z'], // 06:00/07:00, the block ends at 06:00
+  );
+});
+
+test('slots-browse: invalid doctor or date queries are rejected', async () => {
+  const cases: Array<[string, string]> = [
+    ['/api/v1/slots?date=2027-06-16', 'missing doctorId'],
+    [`/api/v1/slots?doctorId=${doctorProfileId}`, 'missing date'],
+    ['/api/v1/slots?doctorId=not-an-id&date=2027-06-16', 'malformed doctorId'],
+    [`/api/v1/slots?doctorId=${doctorProfileId}&date=2027-13-01`, 'impossible month'],
+    [`/api/v1/slots?doctorId=${doctorProfileId}&date=2027-06-31`, 'impossible day'],
+    [`/api/v1/slots?doctorId=${doctorProfileId}&date=06/14/2027`, 'wrong date format'],
+    [`/api/v1/slots?doctorId=${doctorProfileId}&date=2027-06-16T00:00`, 'not a bare calendar date'],
+  ];
+  for (const [pathName, label] of cases) {
+    const result = await call('GET', pathName, { headers: { authorization: `Bearer ${patientToken}` } });
+    assert.equal(result.status, 400, `expected 400 for ${label}`);
+    assert.equal(result.body.error.code, 'VALIDATION_ERROR', label);
+  }
+
+  const unknown = await call('GET', '/api/v1/slots?doctorId=ffffffffffffffffffffffff&date=2027-06-16', {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(unknown.status, 404);
+  assert.equal(unknown.body.error.code, 'NOT_FOUND');
+});
+
+test('slots-browse: empty availability stays empty and the GET never generates', async () => {
+  // Thursday has no weekly schedule for this doctor at all.
+  const noSchedule = await call('GET', `/api/v1/slots?doctorId=${doctorProfileId}&date=2027-06-17`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(noSchedule.status, 200);
+  assert.equal(noSchedule.body.data.date, '2027-06-17');
+  assert.equal(noSchedule.body.data.doctor._id, doctorProfileId);
+  assert.ok(noSchedule.body.data.doctor.user?.fullName, 'safe doctor details accompany the empty result');
+  assert.equal(noSchedule.body.data.doctor.departmentIds[0]._id, cardiologyId);
+  assert.deepEqual(noSchedule.body.data.items, []);
+
+  // A scheduled day (Monday 2027-06-21) whose slots were never generated
+  // also stays empty — browsing must not materialize anything server-side.
+  const never = await call('GET', `/api/v1/slots?doctorId=${doctorProfileId}&date=2027-06-21`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(never.status, 200);
+  assert.deepEqual(never.body.data.items, [], 'browsing does not generate slots');
+
+  const count = await DoctorSlot.countDocuments({
+    doctorId: doctorProfileId,
+    startsAt: { $gte: new Date('2027-06-20T18:00:00.000Z'), $lt: new Date('2027-06-21T18:00:00.000Z') },
+  });
+  assert.equal(count, 0, 'GET /slots must never write to the doctorSlots collection');
+});
+
+test('slots-browse: responses never expose account or appointment data', async () => {
+  const result = await call('GET', `/api/v1/slots?doctorId=${doctorProfileId}&date=2027-06-16`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(result.status, 200);
+
+  const serialized = JSON.stringify(result.body);
+  for (const secret of ['passwordHash', 'refreshToken', 'accessToken', 'tokenHash', 'appointmentId', 'email', '@example.test']) {
+    assert.ok(!serialized.includes(secret), `"${secret}" must never appear in a slots response`);
+  }
+
+  const doctor = result.body.data.doctor;
+  assert.deepEqual(
+    Object.keys(doctor).sort(),
+    ['_id', 'consultationFeeMinor', 'currency', 'departmentIds', 'doctorCode', 'specialty', 'user'],
+    'the doctor shape carries only public booking fields',
+  );
+  assert.deepEqual(Object.keys(doctor.user).sort(), ['fullName', 'id'], 'no email, role or account status');
+  for (const item of result.body.data.items) {
+    assert.deepEqual(Object.keys(item).sort(), ['_id', 'endsAt', 'startsAt'], 'slot rows expose only times');
+  }
+});

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Activity, CalendarDays, ClipboardList, CreditCard, LayoutDashboard, LogOut, Settings, Stethoscope, Users, Building2, FileText, UserRound, UserCog, HeartPulse } from 'lucide-react';
+import { Activity, CalendarDays, CalendarPlus, ClipboardList, CreditCard, LayoutDashboard, LogOut, Settings, Stethoscope, Users, Building2, FileText, UserRound, UserCog, HeartPulse } from 'lucide-react';
 import { useAuth, type CareFlowRole } from '@/providers/auth-provider';
 
 const menus: Record<CareFlowRole, { label: string; href: string; icon: typeof LayoutDashboard }[]> = {
@@ -37,8 +37,7 @@ const menus: Record<CareFlowRole, { label: string; href: string; icon: typeof La
   ],
   patient: [
     { label: 'Dashboard', href: '/patient/dashboard', icon: LayoutDashboard },
-    // "Book Appointment" (/patient/appointments/book) is hidden until the
-    // Phase 2 booking page exists — the link previously 404'd.
+    { label: 'Book Appointment', href: '/patient/book-appointment', icon: CalendarPlus },
     { label: 'My Appointments', href: '/patient/appointments', icon: ClipboardList },
     { label: 'My Queue Status', href: '/patient/queue', icon: Activity },
     { label: 'My Prescriptions', href: '/patient/prescriptions', icon: FileText },
