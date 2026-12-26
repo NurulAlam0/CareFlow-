@@ -57,6 +57,9 @@ function BookAppointmentFlow() {
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [slotsError, setSlotsError] = useState('');
   const [selectedSlotId, setSelectedSlotId] = useState('');
+  const [bookingLoading, setBookingLoading] = useState(false);
+  const [bookingError, setBookingError] = useState('');
+  const [bookingResult, setBookingResult] = useState<any>(null);
 
   // Monotonic ticket so a slower earlier slot request can never overwrite the
   // results of a newer department/doctor/date selection.
@@ -131,6 +134,28 @@ function BookAppointmentFlow() {
   }, [doctorId, date]);
 
   useEffect(() => { void loadSlots(); }, [loadSlots]);
+
+  const bookAppointment = useCallback(async () => {
+    if (!selectedSlotId || bookingLoading || bookingResult) return;
+    setBookingLoading(true);
+    setBookingError('');
+    try {
+      const result = await apiRequest<any>('/appointments', {
+        method: 'POST',
+        body: JSON.stringify({ slotId: selectedSlotId }),
+      });
+      setBookingResult(result.appointment);
+      setSelectedSlotId('');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Booking failed. Please try again.';
+      setBookingError(message);
+      if (error instanceof Error && (error as any).code === 'SLOT_ALREADY_BOOKED') {
+        await loadSlots();
+      }
+    } finally {
+      setBookingLoading(false);
+    }
+  }, [selectedSlotId, bookingLoading, bookingResult, loadSlots]);
 
   const selectedDoctor = doctors.find((item) => item._id === doctorId) ?? null;
   const selectedDepartment = departments.find((item) => item._id === departmentId) ?? null;
@@ -311,13 +336,58 @@ function BookAppointmentFlow() {
                 <span className="cell-title">{selectedDepartment?.name ?? '—'}</span>
               </div>
             </div>
-            <p className="cell-sub" style={{ margin: '18px 0 14px' }}>
-              This is a selection only: no appointment has been created. Booking becomes available once the
-              appointment booking flow is connected, and only then is this slot reserved for you.
-            </p>
-            <button type="button" className="primary-button" disabled>
-              <CalendarPlus size={16} /> Book appointment (coming soon)
+            {bookingError && (
+              <div className="form-error" role="alert" style={{ marginBottom: 12 }}>
+                {bookingError}
+              </div>
+            )}
+            <button
+              type="button"
+              className="primary-button"
+              disabled={bookingLoading || !selectedSlotId}
+              onClick={() => void bookAppointment()}
+            >
+              <CalendarPlus size={16} /> {bookingLoading ? 'Booking…' : 'Book appointment'}
             </button>
+          </div>
+        </section>
+      )}
+      {bookingResult && (
+        <section className="panel" style={{ marginTop: 20 }}>
+          <div className="panel-header">
+            <div>
+              <h2>Booking confirmed</h2>
+              <p>Your appointment has been created.</p>
+            </div>
+          </div>
+          <div className="panel-body">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
+              <div className="field" style={{ margin: 0 }}>
+                <label>Doctor</label>
+                <span className="cell-title">{bookingResult.doctor?.fullName}</span>
+                <span className="cell-sub">{bookingResult.doctor?.specialty}</span>
+              </div>
+              <div className="field" style={{ margin: 0 }}>
+                <label>Department</label>
+                <span className="cell-title">{bookingResult.department?.name}</span>
+              </div>
+              <div className="field" style={{ margin: 0 }}>
+                <label>Date</label>
+                <span className="cell-title">{bookingResult.appointmentDate}</span>
+              </div>
+              <div className="field" style={{ margin: 0 }}>
+                <label>Time (Asia/Dhaka)</label>
+                <span className="cell-title">{toHospitalWallTime(bookingResult.startsAt).slice(11)} – {toHospitalWallTime(bookingResult.endsAt).slice(11)}</span>
+              </div>
+              <div className="field" style={{ margin: 0 }}>
+                <label>Serial number</label>
+                <span className="cell-title">{bookingResult.serialNumber}</span>
+              </div>
+              <div className="field" style={{ margin: 0 }}>
+                <label>Booking reference</label>
+                <span className="cell-title">{bookingResult.id}</span>
+              </div>
+            </div>
           </div>
         </section>
       )}
