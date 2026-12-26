@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarDays, Pencil, Plus, RefreshCw, Search, X } from 'lucide-react';
+import { CalendarDays, Pencil, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
+import { formatHospitalRange, HOSPITAL_TIMEZONE, isHospitalFullDayRange, toHospitalWallTime } from '@/lib/hospital-timezone';
 import { apiRequest, ApiError } from '@/lib/api';
 import { useAuth } from '@/providers/auth-provider';
 
@@ -35,6 +36,24 @@ type ScheduleForm = {
   isActive: boolean;
 };
 
+type ExceptionItem = {
+  _id: string;
+  doctorId: string;
+  startsAt: string;
+  endsAt: string;
+  reason: string;
+  type: 'leave' | 'unavailable';
+};
+
+type ExceptionForm = {
+  type: string;
+  mode: 'fullDay' | 'range';
+  date: string;
+  startsAt: string;
+  endsAt: string;
+  reason: string;
+};
+
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 const emptyForm: ScheduleForm = {
@@ -44,6 +63,15 @@ const emptyForm: ScheduleForm = {
   slotMinutes: '20',
   breaks: [],
   isActive: true,
+};
+
+const emptyExceptionForm: ExceptionForm = {
+  type: 'leave',
+  mode: 'fullDay',
+  date: '',
+  startsAt: '',
+  endsAt: '',
+  reason: '',
 };
 
 function formatBreaks(breaks: ScheduleBreak[]): string {
@@ -70,6 +98,12 @@ export function ScheduleManager({ mode }: { mode: 'admin' | 'own' }) {
   const [editingId, setEditingId] = useState('');
   const [form, setForm] = useState<ScheduleForm>(emptyForm);
   const [busy, setBusy] = useState(false);
+  const [exceptions, setExceptions] = useState<ExceptionItem[]>([]);
+  const [exceptionModalOpen, setExceptionModalOpen] = useState(false);
+  const [exceptionEditingId, setExceptionEditingId] = useState('');
+  const [exceptionForm, setExceptionForm] = useState<ExceptionForm>(emptyExceptionForm);
+  const [exceptionBusy, setExceptionBusy] = useState(false);
+  const [exceptionActionId, setExceptionActionId] = useState('');
 
   // Admin mode: the doctor picker. Doctor mode: resolve the signed-in
   // doctor's own profile through the doctor listing (policy-filtered), then
@@ -103,12 +137,16 @@ export function ScheduleManager({ mode }: { mode: 'admin' | 'own' }) {
   }, [mode, user?.id, user?.email]);
 
   const loadSchedules = useCallback(async () => {
-    if (!doctorId) { setSchedules([]); setLoading(false); return; }
+    if (!doctorId) { setSchedules([]); setExceptions([]); setLoading(false); return; }
     setLoading(true);
     setError('');
     try {
-      const result = await apiRequest<{ items: ScheduleItem[] }>(`/doctors/${doctorId}/schedules`);
-      setSchedules(result.items);
+      const [scheduleResult, exceptionResult] = await Promise.all([
+        apiRequest<{ items: ScheduleItem[] }>(`/doctors/${doctorId}/schedules`),
+        apiRequest<{ items: ExceptionItem[] }>(`/doctors/${doctorId}/blocked-times`),
+      ]);
+      setSchedules(scheduleResult.items);
+      setExceptions(exceptionResult.items);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load schedules.');
     } finally {
@@ -123,6 +161,7 @@ export function ScheduleManager({ mode }: { mode: 'admin' | 'own' }) {
     setForm(emptyForm);
     setNotice('');
     setError('');
+    setExceptionModalOpen(false);
     setModalOpen(true);
   }
 
@@ -138,6 +177,7 @@ export function ScheduleManager({ mode }: { mode: 'admin' | 'own' }) {
     });
     setNotice('');
     setError('');
+    setExceptionModalOpen(false);
     setModalOpen(true);
   }
 
@@ -204,13 +244,96 @@ export function ScheduleManager({ mode }: { mode: 'admin' | 'own' }) {
     setForm({ ...form, breaks: form.breaks.filter((_, position) => position !== index) });
   }
 
+  function openCreateException() {
+    setExceptionEditingId('');
+    setExceptionForm(emptyExceptionForm);
+    setNotice('');
+    setError('');
+    setModalOpen(false);
+    setExceptionModalOpen(true);
+  }
+
+  function openEditException(item: ExceptionItem) {
+    const fullDay = isHospitalFullDayRange(item.startsAt, item.endsAt);
+    setExceptionEditingId(item._id);
+    setExceptionForm({
+      type: item.type,
+      mode: fullDay ? 'fullDay' : 'range',
+      date: fullDay ? toHospitalWallTime(item.startsAt).slice(0, 10) : '',
+      startsAt: fullDay ? '' : toHospitalWallTime(item.startsAt),
+      endsAt: fullDay ? '' : toHospitalWallTime(item.endsAt),
+      reason: item.reason,
+    });
+    setNotice('');
+    setError('');
+    setModalOpen(false);
+    setExceptionModalOpen(true);
+  }
+
+  function validateExceptionForm(): string {
+    if (!exceptionForm.reason.trim()) return 'A reason is required.';
+    if (exceptionForm.mode === 'fullDay') {
+      if (!exceptionForm.date) return 'Pick the date to block.';
+      return '';
+    }
+    if (!exceptionForm.startsAt || !exceptionForm.endsAt) return 'Pick both a start and an end date and time.';
+    if (exceptionForm.startsAt >= exceptionForm.endsAt) return 'The end of the period must be after its start.';
+    return '';
+  }
+
+  async function saveException(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const validation = validateExceptionForm();
+    if (validation) { setError(validation); return; }
+    if (!doctorId) { setError('Select a doctor first.'); return; }
+
+    setExceptionBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const payload = exceptionForm.mode === 'fullDay'
+        ? { type: exceptionForm.type, reason: exceptionForm.reason.trim(), fullDay: true, date: exceptionForm.date }
+        : { type: exceptionForm.type, reason: exceptionForm.reason.trim(), startsAt: exceptionForm.startsAt, endsAt: exceptionForm.endsAt };
+      if (exceptionEditingId) {
+        await apiRequest(`/blocked-times/${exceptionEditingId}`, { method: 'PATCH', body: JSON.stringify(payload) });
+        setNotice('Blocked period updated.');
+      } else {
+        await apiRequest(`/doctors/${doctorId}/blocked-times`, { method: 'POST', body: JSON.stringify(payload) });
+        setNotice('Blocked period added.');
+      }
+      setExceptionModalOpen(false);
+      await loadSchedules();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Unable to save the blocked period.');
+    } finally {
+      setExceptionBusy(false);
+    }
+  }
+
+  async function removeException(item: ExceptionItem) {
+    const label = formatHospitalRange(item.startsAt, item.endsAt);
+    if (!window.confirm(`Remove this ${item.type} period (${label})?`)) return;
+    setExceptionActionId(item._id);
+    setError('');
+    setNotice('');
+    try {
+      await apiRequest(`/blocked-times/${item._id}`, { method: 'DELETE' });
+      setNotice('Blocked period removed.');
+      await loadSchedules();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Unable to remove the blocked period.');
+    } finally {
+      setExceptionActionId('');
+    }
+  }
+
   const selectedDoctor = mode === 'admin' ? doctors.find((doctor) => doctor._id === doctorId) : ownProfile;
   const canManage = mode === 'admin' ? Boolean(doctorId) : Boolean(ownProfile);
 
   return (
     <>
       {notice && <div className="form-success" role="status">{notice}</div>}
-      {error && !modalOpen && <div className="form-error" role="alert" style={{ marginBottom: 14 }}>{error}</div>}
+      {error && !modalOpen && !exceptionModalOpen && <div className="form-error" role="alert" style={{ marginBottom: 14 }}>{error}</div>}
       <section className="panel">
         <div className="panel-header">
           <div>
@@ -302,6 +425,48 @@ export function ScheduleManager({ mode }: { mode: 'admin' | 'own' }) {
         )}
       </section>
 
+      <section className="panel" style={{ marginTop: 20 }}>
+        <div className="panel-header">
+          <div>
+            <h2>Leave &amp; Blocked Times</h2>
+            <p>Doctor leave, unavailable dates and specific blocked periods — shown in hospital time ({HOSPITAL_TIMEZONE}), stored as UTC.</p>
+          </div>
+          <button className="primary-button" onClick={openCreateException} disabled={!canManage}><Plus size={16} /> Add Exception</button>
+        </div>
+        {!canManage ? null : loading ? (
+          <div className="empty-state">Loading exceptions…</div>
+        ) : exceptions.length === 0 ? (
+          <div className="empty-state">
+            <CalendarDays size={25} style={{ marginBottom: 8 }} />
+            <strong>No blocked periods</strong>
+            Leave and unavailable periods added for this doctor will appear here.
+          </div>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Period</th><th>Type</th><th>Reason</th><th>Actions</th></tr>
+              </thead>
+              <tbody>
+                {exceptions.map((item) => (
+                  <tr key={item._id}>
+                    <td><span className="cell-title">{formatHospitalRange(item.startsAt, item.endsAt)}</span></td>
+                    <td><span className={item.type === 'leave' ? 'status-pill' : 'status-pill warning'}>{item.type}</span></td>
+                    <td><span className="cell-sub">{item.reason}</span></td>
+                    <td>
+                      <span style={{ display: 'inline-flex', gap: 6 }}>
+                        <button className="secondary-button" style={{ padding: '8px 10px' }} onClick={() => openEditException(item)} disabled={exceptionActionId === item._id}><Pencil size={14} /> Edit</button>
+                        <button className="secondary-button" style={{ padding: '8px 10px' }} onClick={() => void removeException(item)} disabled={exceptionActionId === item._id}><Trash2 size={14} /> Remove</button>
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
       {modalOpen && (
         <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setModalOpen(false); }}>
           <section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="schedule-modal-title">
@@ -359,6 +524,64 @@ export function ScheduleManager({ mode }: { mode: 'admin' | 'own' }) {
               <div className="modal-footer">
                 <button type="button" className="secondary-button" onClick={() => setModalOpen(false)}>Cancel</button>
                 <button type="submit" className="primary-button" disabled={busy}>{busy ? 'Saving…' : editingId ? 'Save Changes' : 'Create Schedule'}</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {exceptionModalOpen && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setExceptionModalOpen(false); }}>
+          <section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="exception-modal-title">
+            <div className="modal-title">
+              <button onClick={() => setExceptionModalOpen(false)} aria-label="Close" style={{ float: 'right', border: 0, background: 'transparent', color: '#758391' }}><X size={18} /></button>
+              <h2 id="exception-modal-title">{exceptionEditingId ? 'Edit Blocked Period' : 'Add Leave / Blocked Time'}</h2>
+              <p>Times are entered in hospital time ({HOSPITAL_TIMEZONE}) and stored as UTC.</p>
+            </div>
+            <form onSubmit={saveException}>
+              <div className="modal-content">
+                <div className="form-grid">
+                  <div className="field">
+                    <label htmlFor="exceptionType">Type</label>
+                    <select id="exceptionType" value={exceptionForm.type} onChange={(event) => setExceptionForm({ ...exceptionForm, type: event.target.value })}>
+                      <option value="leave">Leave</option>
+                      <option value="unavailable">Unavailable</option>
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="exceptionMode">Blocking</label>
+                    <select id="exceptionMode" value={exceptionForm.mode} onChange={(event) => setExceptionForm({ ...exceptionForm, mode: event.target.value as 'fullDay' | 'range' })}>
+                      <option value="fullDay">Full day</option>
+                      <option value="range">Custom time range</option>
+                    </select>
+                  </div>
+                </div>
+                {exceptionForm.mode === 'fullDay' ? (
+                  <div className="field">
+                    <label htmlFor="exceptionDate">Date</label>
+                    <input id="exceptionDate" type="date" value={exceptionForm.date} onChange={(event) => setExceptionForm({ ...exceptionForm, date: event.target.value })} required />
+                  </div>
+                ) : (
+                  <div className="form-grid">
+                    <div className="field">
+                      <label htmlFor="exceptionStart">Starts</label>
+                      <input id="exceptionStart" type="datetime-local" value={exceptionForm.startsAt} onChange={(event) => setExceptionForm({ ...exceptionForm, startsAt: event.target.value })} required />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="exceptionEnd">Ends</label>
+                      <input id="exceptionEnd" type="datetime-local" value={exceptionForm.endsAt} onChange={(event) => setExceptionForm({ ...exceptionForm, endsAt: event.target.value })} required />
+                    </div>
+                  </div>
+                )}
+                <div className="field">
+                  <label htmlFor="exceptionReason">Reason</label>
+                  <input id="exceptionReason" value={exceptionForm.reason} onChange={(event) => setExceptionForm({ ...exceptionForm, reason: event.target.value })} maxLength={500} placeholder="e.g. Annual leave, conference, maintenance" required />
+                </div>
+                {error && <div className="form-error" role="alert">{error}</div>}
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="secondary-button" onClick={() => setExceptionModalOpen(false)}>Cancel</button>
+                <button type="submit" className="primary-button" disabled={exceptionBusy}>{exceptionBusy ? 'Saving…' : exceptionEditingId ? 'Save Changes' : 'Add Exception'}</button>
               </div>
             </form>
           </section>

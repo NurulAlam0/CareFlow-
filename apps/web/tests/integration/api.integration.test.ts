@@ -14,6 +14,7 @@ import { User } from '../../src/server/modules/users/user.model';
 import { Invitation } from '../../src/server/modules/users/invitation.model';
 import { DoctorProfile } from '../../src/server/modules/doctors/doctor-profile.model';
 import { DoctorSchedule } from '../../src/server/modules/schedules/doctor-schedule.model';
+import { ScheduleException } from '../../src/server/modules/schedules/schedule-exception.model';
 
 /**
  * End-to-end verification of the migrated Route Handlers.
@@ -79,6 +80,13 @@ let scheduleIdWednesday = '';
 let doctorScheduleId = '';
 let otherScheduleId = '';
 let replacementScheduleId = '';
+
+/** Prompt 8: schedule exception fixtures (hospital timezone Asia/Dhaka = UTC+06:00). */
+let fullDayExceptionId = '';
+let rangeExceptionId = '';
+let offsetExceptionId = '';
+let doctorExceptionId = '';
+let otherExceptionId = '';
 
 let server: ChildProcess | undefined;
 
@@ -174,6 +182,8 @@ before(async () => {
     // partial unique index (one ACTIVE schedule per doctor/weekday) before the
     // server starts. createIndexes(), never syncIndexes().
     DoctorSchedule.createIndexes(),
+    // Prompt 8: same treatment for the ScheduleException collection.
+    ScheduleException.createIndexes(),
   ]);
 
   await User.create({
@@ -539,6 +549,10 @@ test('security: model unique indexes are intact', async () => {
   const scheduleActiveUnique = scheduleIndexes.find((index) => index.unique && index.key && (index.key as any).doctorId === 1 && (index.key as any).weekday === 1);
   assert.ok(scheduleActiveUnique, 'DoctorSchedule must allow only one ACTIVE schedule per doctor/weekday');
   assert.equal((scheduleActiveUnique as any)?.partialFilterExpression?.isActive, true, 'the uniqueness must be partial (active rows only)');
+
+  const exceptionIndexes = await ScheduleException.collection.indexes();
+  const exceptionLookup = exceptionIndexes.find((index) => index.key && (index.key as any).doctorId === 1 && (index.key as any).startsAt === 1 && (index.key as any).endsAt === 1);
+  assert.ok(exceptionLookup, 'ScheduleException must be indexed by { doctorId, startsAt, endsAt }');
 });
 
 test('security: auth endpoints are rate limited (429 after the window is exhausted)', async () => {
@@ -1785,4 +1799,440 @@ test('schedules: schedule changes are audited', async () => {
   const doctorUpdates = await AuditLog.find({ action: 'schedule.updated', resourceId: doctorScheduleId }).lean();
   assert.ok(doctorUpdates.length >= 1, 'doctor self-service updates must be audited');
   assert.equal(String(doctorUpdates[0]?.actorUserId), doctorUserId, 'the audit attributes the change to the doctor');
+});
+
+// ---------------------------------------------------------------------------
+// Prompt 8: schedule exceptions (leave / blocked times)
+// ---------------------------------------------------------------------------
+
+test('blocked-times: unauthenticated and non-privileged callers cannot manage exceptions', async () => {
+  const body = { type: 'leave', reason: 'Blocked by policy', fullDay: true, date: '2027-09-01' };
+  const id = 'aaaaaaaaaaaaaaaaaaaaaaaa';
+
+  const anonymousPost = await call('POST', `/api/v1/doctors/${doctorProfileId}/blocked-times`, { body });
+  assert.equal(anonymousPost.status, 401);
+  assert.equal(anonymousPost.body.error.code, 'UNAUTHENTICATED');
+
+  const patientPost = await call('POST', `/api/v1/doctors/${doctorProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+    body,
+  });
+  assert.equal(patientPost.status, 403);
+  assert.equal(patientPost.body.error.code, 'FORBIDDEN');
+
+  const receptionistPost = await call('POST', `/api/v1/doctors/${doctorProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${receptionistToken}` },
+    body,
+  });
+  assert.equal(receptionistPost.status, 403);
+  assert.equal(receptionistPost.body.error.code, 'FORBIDDEN');
+
+  const anonymousPatch = await call('PATCH', `/api/v1/blocked-times/${id}`, { body: { reason: 'nope' } });
+  assert.equal(anonymousPatch.status, 401);
+  assert.equal(anonymousPatch.body.error.code, 'UNAUTHENTICATED');
+
+  const patientPatch = await call('PATCH', `/api/v1/blocked-times/${id}`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+    body: { reason: 'nope' },
+  });
+  assert.equal(patientPatch.status, 403);
+  assert.equal(patientPatch.body.error.code, 'FORBIDDEN');
+
+  const receptionistPatch = await call('PATCH', `/api/v1/blocked-times/${id}`, {
+    headers: { authorization: `Bearer ${receptionistToken}` },
+    body: { reason: 'nope' },
+  });
+  assert.equal(receptionistPatch.status, 403);
+  assert.equal(receptionistPatch.body.error.code, 'FORBIDDEN');
+
+  const anonymousDelete = await call('DELETE', `/api/v1/blocked-times/${id}`);
+  assert.equal(anonymousDelete.status, 401);
+  assert.equal(anonymousDelete.body.error.code, 'UNAUTHENTICATED');
+
+  const patientDelete = await call('DELETE', `/api/v1/blocked-times/${id}`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(patientDelete.status, 403);
+  assert.equal(patientDelete.body.error.code, 'FORBIDDEN');
+
+  const receptionistDelete = await call('DELETE', `/api/v1/blocked-times/${id}`, {
+    headers: { authorization: `Bearer ${receptionistToken}` },
+  });
+  assert.equal(receptionistDelete.status, 403);
+  assert.equal(receptionistDelete.body.error.code, 'FORBIDDEN');
+});
+
+test('blocked-times: admin adds a full-day leave stored as a UTC hospital-day range', async () => {
+  const result = await call('POST', `/api/v1/doctors/${doctorProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { type: 'leave', reason: 'Annual leave', fullDay: true, date: '2027-06-11' },
+  });
+  assert.equal(result.status, 201);
+  const item = result.body.data.blockedTime;
+  fullDayExceptionId = item._id;
+  assert.equal(item.doctorId, doctorProfileId);
+  assert.equal(item.type, 'leave');
+  assert.equal(item.reason, 'Annual leave');
+  // Hospital day 2027-06-11 (Asia/Dhaka, UTC+06:00) spans
+  // 2027-06-10T18:00Z .. 2027-06-11T18:00Z — stored as UTC BSON Dates.
+  assert.equal(new Date(item.startsAt).toISOString(), '2027-06-10T18:00:00.000Z');
+  assert.equal(new Date(item.endsAt).toISOString(), '2027-06-11T18:00:00.000Z');
+  assert.ok(item.createdAt, 'the exception carries a createdAt timestamp');
+  assert.ok(item.updatedAt, 'the exception carries an updatedAt timestamp');
+
+  const list = await call('GET', `/api/v1/doctors/${doctorProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(list.status, 200);
+  assert.equal(list.body.data.items.length, 1);
+  assert.equal(list.body.data.items[0]._id, fullDayExceptionId);
+});
+
+test('blocked-times: custom ranges and naive input use the hospital timezone', async () => {
+  const explicit = await call('POST', `/api/v1/doctors/${doctorProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: {
+      type: 'unavailable',
+      reason: 'Conference',
+      startsAt: '2027-07-01T09:00:00+06:00',
+      endsAt: '2027-07-01T17:00:00+06:00',
+    },
+  });
+  assert.equal(explicit.status, 201);
+  rangeExceptionId = explicit.body.data.blockedTime._id;
+  assert.equal(new Date(explicit.body.data.blockedTime.startsAt).toISOString(), '2027-07-01T03:00:00.000Z');
+  assert.equal(new Date(explicit.body.data.blockedTime.endsAt).toISOString(), '2027-07-01T11:00:00.000Z');
+
+  // Naive wall-clock input must be interpreted in the hospital timezone,
+  // never in the server's (or browser's) local zone.
+  const naive = await call('POST', `/api/v1/doctors/${doctorProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { type: 'unavailable', reason: 'Equipment maintenance', startsAt: '2027-07-02T14:30', endsAt: '2027-07-02T15:30' },
+  });
+  assert.equal(naive.status, 201);
+  offsetExceptionId = naive.body.data.blockedTime._id;
+  assert.equal(new Date(naive.body.data.blockedTime.startsAt).toISOString(), '2027-07-02T08:30:00.000Z');
+  assert.equal(new Date(naive.body.data.blockedTime.endsAt).toISOString(), '2027-07-02T09:30:00.000Z');
+
+  const adminList = await call('GET', `/api/v1/doctors/${doctorProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(adminList.status, 200);
+  assert.deepEqual(
+    adminList.body.data.items.map((entry: { _id: string }) => entry._id),
+    [fullDayExceptionId, rangeExceptionId, offsetExceptionId],
+    'exceptions are listed in chronological order',
+  );
+
+  // Availability reads are permitted for everyone (needed by booking later).
+  const patientList = await call('GET', `/api/v1/doctors/${doctorProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(patientList.status, 200);
+  assert.equal(patientList.body.data.items.length, 3);
+
+  const receptionistList = await call('GET', `/api/v1/doctors/${doctorProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${receptionistToken}` },
+  });
+  assert.equal(receptionistList.status, 200);
+  assert.equal(receptionistList.body.data.items.length, 3);
+
+  const anonymousList = await call('GET', `/api/v1/doctors/${doctorProfileId}/blocked-times`);
+  assert.equal(anonymousList.status, 200);
+  assert.equal(anonymousList.body.data.items.length, 3);
+
+  const serialized = JSON.stringify(patientList.body);
+  assert.ok(!serialized.includes('passwordHash'), 'exception responses must not carry account material');
+  assert.ok(!serialized.includes('refreshToken'), 'exception responses must not carry session material');
+});
+
+test('blocked-times: invalid doctors, dates, times and types are rejected', async () => {
+  const valid = { type: 'leave', reason: 'Probe', fullDay: true, date: '2027-06-11' };
+  const cases: Array<Record<string, unknown>> = [
+    { type: 'leave', reason: 'Probe' }, // neither a full day nor a range
+    { type: 'leave', reason: 'Probe', fullDay: true }, // full day without a date
+    { ...valid, startsAt: '2027-06-11T09:00' }, // full day and range conflict
+    { type: 'leave', reason: 'Probe', date: '2027-06-11' }, // date without fullDay
+    { type: 'leave', reason: 'Probe', startsAt: '2027-07-05T09:00' }, // range without end
+    { type: 'leave', reason: 'Probe', endsAt: '2027-07-05T17:00' }, // range without start
+    { type: 'leave', reason: 'Probe', startsAt: '2027-07-05T09:00', endsAt: '2027-07-05T09:00' }, // empty period
+    { type: 'leave', reason: 'Probe', startsAt: '2027-07-05T17:00', endsAt: '2027-07-05T09:00' }, // reversed period
+    { type: 'vacation', reason: 'Probe', fullDay: true, date: '2027-06-11' }, // unknown exception type
+    { ...valid, reason: '   ' }, // missing reason
+    { ...valid, unknownField: true }, // unknown key
+    { ...valid, date: '2027-02-31' }, // impossible calendar date
+    { ...valid, date: '06/11/2027' }, // wrong date format
+    { type: 'leave', reason: 'Probe', fullDay: true, date: '2027-13-01' }, // impossible month
+    { type: 'leave', reason: 'Probe', startsAt: 'not-a-date', endsAt: '2027-07-05T17:00' }, // garbage input
+  ];
+  for (const body of cases) {
+    const result = await call('POST', `/api/v1/doctors/${doctorProfileId}/blocked-times`, {
+      headers: { authorization: `Bearer ${adminToken}` },
+      body,
+    });
+    assert.equal(result.status, 422, `expected 422 for ${JSON.stringify(body).slice(0, 70)}`);
+    assert.equal(result.body.error.code, 'VALIDATION_ERROR');
+  }
+
+  const missingDoctor = await call('POST', '/api/v1/doctors/ffffffffffffffffffffffff/blocked-times', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: valid,
+  });
+  assert.equal(missingDoctor.status, 404);
+  assert.equal(missingDoctor.body.error.code, 'NOT_FOUND');
+
+  const malformedDoctor = await call('POST', '/api/v1/doctors/not-an-id/blocked-times', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: valid,
+  });
+  assert.equal(malformedDoctor.status, 400);
+  assert.equal(malformedDoctor.body.error.code, 'VALIDATION_ERROR');
+
+  const malformedGet = await call('GET', '/api/v1/doctors/not-an-id/blocked-times');
+  assert.equal(malformedGet.status, 400);
+  const missingGet = await call('GET', '/api/v1/doctors/ffffffffffffffffffffffff/blocked-times');
+  assert.equal(missingGet.status, 404);
+
+  const patchCases: Array<Record<string, unknown>> = [
+    {}, // at least one field required
+    { doctorId: 'ffffffffffffffffffffffff' }, // doctorId is never writable
+    { type: 'vacation' }, // invalid type
+    { startsAt: '2027-07-05T09:00' }, // incomplete range
+    { fullDay: true }, // full day without a date
+    { fullDay: false }, // dropping full day without a replacement range
+  ];
+  for (const body of patchCases) {
+    const result = await call('PATCH', `/api/v1/blocked-times/${fullDayExceptionId}`, {
+      headers: { authorization: `Bearer ${adminToken}` },
+      body,
+    });
+    assert.equal(result.status, 422, `expected 422 for PATCH ${JSON.stringify(body)}`);
+    assert.equal(result.body.error.code, 'VALIDATION_ERROR');
+  }
+});
+
+test('blocked-times: inactive doctor profiles cannot receive exceptions', async () => {
+  const deactivate = await call('PATCH', `/api/v1/doctors/${doctorProfileId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { isActive: false },
+  });
+  assert.equal(deactivate.status, 200);
+
+  const whileInactive = await call('POST', `/api/v1/doctors/${doctorProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { type: 'leave', reason: 'Probe', fullDay: true, date: '2027-06-12' },
+  });
+  assert.equal(whileInactive.status, 422, 'inactive doctor profiles cannot receive exceptions');
+  assert.equal(whileInactive.body.error.code, 'VALIDATION_ERROR');
+
+  // The inactive doctor also disappears from patient-facing availability reads.
+  const patientRead = await call('GET', `/api/v1/doctors/${doctorProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(patientRead.status, 404);
+  assert.equal(patientRead.body.error.code, 'NOT_FOUND');
+
+  const adminRead = await call('GET', `/api/v1/doctors/${doctorProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(adminRead.status, 200, 'admins still see the exceptions of inactive doctors');
+  assert.equal(adminRead.body.data.items.length, 3);
+
+  const reactivate = await call('PATCH', `/api/v1/doctors/${doctorProfileId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { isActive: true },
+  });
+  assert.equal(reactivate.status, 200);
+});
+
+test('blocked-times: the owning doctor manages only their own exceptions', async () => {
+  assert.ok(doctorToken, 'the doctor session from the weekly-schedule tests must still be valid');
+
+  const ownCreate = await call('POST', `/api/v1/doctors/${doctorProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${doctorToken}` },
+    body: { type: 'leave', reason: 'Personal leave', fullDay: true, date: '2027-08-15' },
+  });
+  assert.equal(ownCreate.status, 201);
+  doctorExceptionId = ownCreate.body.data.blockedTime._id;
+  assert.equal(ownCreate.body.data.blockedTime.doctorId, doctorProfileId);
+
+  const otherCreate = await call('POST', `/api/v1/doctors/${secondProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { type: 'unavailable', reason: 'Panel interview', startsAt: '2027-08-20T10:00', endsAt: '2027-08-20T12:00' },
+  });
+  assert.equal(otherCreate.status, 201);
+  otherExceptionId = otherCreate.body.data.blockedTime._id;
+
+  const crossPost = await call('POST', `/api/v1/doctors/${secondProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${doctorToken}` },
+    body: { type: 'leave', reason: 'Hijack attempt', fullDay: true, date: '2027-08-21' },
+  });
+  assert.equal(crossPost.status, 403, 'a doctor must not manage another doctors exceptions');
+  assert.equal(crossPost.body.error.code, 'FORBIDDEN');
+
+  const crossPatch = await call('PATCH', `/api/v1/blocked-times/${otherExceptionId}`, {
+    headers: { authorization: `Bearer ${doctorToken}` },
+    body: { reason: 'Hijacked' },
+  });
+  assert.equal(crossPatch.status, 403);
+  assert.equal(crossPatch.body.error.code, 'FORBIDDEN');
+
+  const crossDelete = await call('DELETE', `/api/v1/blocked-times/${otherExceptionId}`, {
+    headers: { authorization: `Bearer ${doctorToken}` },
+  });
+  assert.equal(crossDelete.status, 403);
+  assert.equal(crossDelete.body.error.code, 'FORBIDDEN');
+
+  const untouched = await call('GET', `/api/v1/doctors/${secondProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(untouched.status, 200);
+  assert.equal(untouched.body.data.items.length, 1, 'the rejected writes must leave the record intact');
+  assert.equal(untouched.body.data.items[0].reason, 'Panel interview');
+
+  const ownList = await call('GET', `/api/v1/doctors/${doctorProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${doctorToken}` },
+  });
+  assert.equal(ownList.status, 200);
+  assert.equal(ownList.body.data.items.length, 4, 'a doctor may read their own exceptions');
+  assert.ok(ownList.body.data.items.some((entry: { _id: string }) => entry._id === doctorExceptionId));
+
+  const ownPatch = await call('PATCH', `/api/v1/blocked-times/${doctorExceptionId}`, {
+    headers: { authorization: `Bearer ${doctorToken}` },
+    body: { reason: 'Personal leave (approved)' },
+  });
+  assert.equal(ownPatch.status, 200);
+  assert.equal(ownPatch.body.data.blockedTime.reason, 'Personal leave (approved)');
+
+  const ownDelete = await call('DELETE', `/api/v1/blocked-times/${doctorExceptionId}`, {
+    headers: { authorization: `Bearer ${doctorToken}` },
+  });
+  assert.equal(ownDelete.status, 200);
+  assert.equal(ownDelete.body.data.deleted, true);
+
+  const afterDelete = await call('GET', `/api/v1/doctors/${doctorProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(afterDelete.status, 200);
+  const remainingIds = afterDelete.body.data.items.map((entry: { _id: string }) => entry._id);
+  assert.equal(remainingIds.length, 3);
+  assert.ok(!remainingIds.includes(doctorExceptionId));
+});
+
+test('blocked-times: admin updates and removes exceptions', async () => {
+  const reasonOnly = await call('PATCH', `/api/v1/blocked-times/${rangeExceptionId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { reason: 'Conference (updated)' },
+  });
+  assert.equal(reasonOnly.status, 200);
+  assert.equal(reasonOnly.body.data.blockedTime.reason, 'Conference (updated)');
+  assert.equal(
+    new Date(reasonOnly.body.data.blockedTime.startsAt).toISOString(),
+    '2027-07-01T03:00:00.000Z',
+    'a reason-only update keeps the stored period',
+  );
+
+  const timeChange = await call('PATCH', `/api/v1/blocked-times/${rangeExceptionId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { startsAt: '2027-07-01T10:00:00+06:00', endsAt: '2027-07-01T18:00:00+06:00' },
+  });
+  assert.equal(timeChange.status, 200);
+  assert.equal(new Date(timeChange.body.data.blockedTime.startsAt).toISOString(), '2027-07-01T04:00:00.000Z');
+  assert.equal(new Date(timeChange.body.data.blockedTime.endsAt).toISOString(), '2027-07-01T12:00:00.000Z');
+  assert.equal(timeChange.body.data.blockedTime.reason, 'Conference (updated)', 'unset fields are preserved');
+
+  // A full-day block can be converted into an explicit time range.
+  const convert = await call('PATCH', `/api/v1/blocked-times/${fullDayExceptionId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { fullDay: false, startsAt: '2027-06-11T09:00', endsAt: '2027-06-11T17:00' },
+  });
+  assert.equal(convert.status, 200);
+  assert.equal(new Date(convert.body.data.blockedTime.startsAt).toISOString(), '2027-06-11T03:00:00.000Z');
+  assert.equal(new Date(convert.body.data.blockedTime.endsAt).toISOString(), '2027-06-11T11:00:00.000Z');
+
+  const malformedId = await call('PATCH', '/api/v1/blocked-times/not-an-id', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { reason: 'x' },
+  });
+  assert.equal(malformedId.status, 400);
+
+  const missingId = await call('PATCH', '/api/v1/blocked-times/ffffffffffffffffffffffff', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { reason: 'x' },
+  });
+  assert.equal(missingId.status, 404);
+
+  const remove = await call('DELETE', `/api/v1/blocked-times/${offsetExceptionId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(remove.status, 200);
+  assert.equal(remove.body.data.deleted, true);
+
+  const removeAgain = await call('DELETE', `/api/v1/blocked-times/${offsetExceptionId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(removeAgain.status, 404, 'a deleted exception cannot be deleted twice');
+
+  const malformedDelete = await call('DELETE', '/api/v1/blocked-times/not-an-id', {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(malformedDelete.status, 400);
+
+  const missingDelete = await call('DELETE', '/api/v1/blocked-times/ffffffffffffffffffffffff', {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(missingDelete.status, 404);
+
+  const list = await call('GET', `/api/v1/doctors/${doctorProfileId}/blocked-times`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(list.status, 200);
+  assert.deepEqual(
+    list.body.data.items.map((entry: { _id: string }) => entry._id),
+    [fullDayExceptionId, rangeExceptionId],
+    'only the two surviving exceptions remain',
+  );
+});
+
+test('blocked-times: exception create/update/delete actions are audited', async () => {
+  const allIds = [fullDayExceptionId, rangeExceptionId, offsetExceptionId, doctorExceptionId, otherExceptionId];
+  assert.ok(allIds.every((id) => id), 'every exception fixture must have been created');
+
+  const created = await AuditLog.find({
+    action: 'scheduleException.created',
+    resourceId: { $in: allIds },
+  }).lean();
+  assert.equal(created.length, 5, 'every exception creation must be audited');
+
+  const fullDayAudit = created.find((entry) => entry.resourceId === fullDayExceptionId);
+  assert.ok(fullDayAudit, 'the full-day leave creation is audited');
+  assert.notEqual(String(fullDayAudit.actorUserId), doctorUserId, 'the admin action is attributed to the admin');
+  assert.equal(String(fullDayAudit.resourceType), 'scheduleException');
+  // The audit keeps the UTC instant of the hospital-local day.
+  assert.equal(new Date(fullDayAudit.summary.startsAt as Date).toISOString(), '2027-06-10T18:00:00.000Z');
+  assert.equal(new Date(fullDayAudit.summary.endsAt as Date).toISOString(), '2027-06-11T18:00:00.000Z');
+
+  const rangeUpdates = await AuditLog.find({ action: 'scheduleException.updated', resourceId: rangeExceptionId }).lean();
+  assert.ok(rangeUpdates.length >= 2, 'the reason change and the time change must be audited');
+  assert.ok(
+    rangeUpdates.some((entry) => Array.isArray(entry.summary?.changedFields) && entry.summary.changedFields.includes('reason')),
+    'the reason-only update records its changed fields',
+  );
+  assert.ok(
+    rangeUpdates.some((entry) => Array.isArray(entry.summary?.changedFields) && entry.summary.changedFields.includes('startsAt')),
+    'the time change records its changed fields',
+  );
+
+  const doctorUpdates = await AuditLog.find({ action: 'scheduleException.updated', resourceId: doctorExceptionId }).lean();
+  assert.ok(doctorUpdates.length >= 1, 'doctor self-service updates must be audited');
+  assert.equal(String(doctorUpdates[0]?.actorUserId), doctorUserId, 'the audit attributes the change to the doctor');
+
+  const deleted = await AuditLog.find({
+    action: 'scheduleException.deleted',
+    resourceId: { $in: [doctorExceptionId, offsetExceptionId] },
+  }).lean();
+  assert.equal(deleted.length, 2, 'both deletions are audited with a copy of the removed period');
+  assert.ok(deleted.every((entry) => entry.summary?.type && entry.summary?.reason), 'the deletion copy keeps type and reason');
+  const doctorDelete = deleted.find((entry) => entry.resourceId === doctorExceptionId);
+  assert.equal(String(doctorDelete?.actorUserId), doctorUserId, 'the doctors own deletion is attributed to the doctor');
 });
