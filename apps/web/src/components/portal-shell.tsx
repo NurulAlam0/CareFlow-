@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Activity, CalendarDays, ClipboardList, CreditCard, LayoutDashboard, LogOut, Settings, Stethoscope, Users, Building2, FileText, UserRound, HeartPulse } from 'lucide-react';
+import { Activity, CalendarDays, ClipboardList, CreditCard, LayoutDashboard, LogOut, Settings, Stethoscope, Users, Building2, FileText, UserRound, UserCog, HeartPulse } from 'lucide-react';
 import { useAuth, type CareFlowRole } from '@/providers/auth-provider';
 
 const menus: Record<CareFlowRole, { label: string; href: string; icon: typeof LayoutDashboard }[]> = {
@@ -11,6 +11,7 @@ const menus: Record<CareFlowRole, { label: string; href: string; icon: typeof La
     { label: 'Departments', href: '/admin/departments', icon: Building2 },
     { label: 'Doctors', href: '/admin/doctors', icon: Stethoscope },
     { label: 'Patients', href: '/admin/patients', icon: Users },
+    { label: 'Users', href: '/admin/users', icon: UserCog },
     { label: 'Doctor Schedules', href: '/admin/schedules', icon: CalendarDays },
     { label: 'Appointments', href: '/admin/appointments', icon: ClipboardList },
     { label: 'Live Queue', href: '/admin/queue', icon: Activity },

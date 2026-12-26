@@ -34,7 +34,7 @@ function normalizePhone(value?: string): string | undefined {
   return normalized || undefined;
 }
 
-function publicUser(user: any, patientNumber?: string): SafeUser {
+export function publicUser(user: any, patientNumber?: string): SafeUser {
   return {
     id: String(user._id),
     fullName: user.fullName,

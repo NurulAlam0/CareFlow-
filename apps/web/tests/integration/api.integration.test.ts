@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { AuditLog } from '../../src/server/modules/audit/audit-log.model';
@@ -10,6 +11,7 @@ import { Department } from '../../src/server/modules/departments/department.mode
 import { Session } from '../../src/server/modules/auth/session.model';
 import { PatientProfile } from '../../src/server/modules/patients/patient-profile.model';
 import { User } from '../../src/server/modules/users/user.model';
+import { Invitation } from '../../src/server/modules/users/invitation.model';
 
 /**
  * End-to-end verification of the migrated Route Handlers.
@@ -35,6 +37,24 @@ const ADMIN_EMAIL = 'admin.integration@example.test';
 const ADMIN_PASSWORD = 'IntegrationAdmin!2345';
 const PATIENT_EMAIL = 'patient.integration@example.test';
 const PATIENT_PASSWORD = 'IntegrationPatient!2345';
+const DOCTOR_PASSWORD = 'NewDoctor!2345';
+const RECEPTIONIST_PASSWORD = 'NewReceptionist!2345';
+
+let invitedDoctorToken = '';
+let invitedDoctorEmail = '';
+let invitedReceptionistToken = '';
+let invitedThirdToken = '';
+let secondAdminId = '';
+
+/**
+ * The auth rate limiter shares one fixed window (20 requests / 15 minutes) per
+ * client across register, login, refresh, forgot-password and
+ * accept-invitation. The Prompt 3 block runs after the earlier tests have
+ * consumed most of that window, so its rate-limited calls present their own
+ * client address (Next.js preserves an incoming x-forwarded-for header) and
+ * therefore their own bucket.
+ */
+const PROMPT3_CLIENT = { 'x-forwarded-for': '203.0.113.50' };
 
 let server: ChildProcess | undefined;
 
@@ -119,6 +139,10 @@ before(async () => {
     Session.syncIndexes(),
     Department.syncIndexes(),
     PatientProfile.syncIndexes(),
+    // The Invitation collection is new in Prompt 3: create (never sync/drop)
+    // its indexes before the server starts so Mongoose's automatic index
+    // creation cannot race with the tests below.
+    Invitation.createIndexes(),
   ]);
 
   await User.create({
@@ -489,4 +513,322 @@ test('security: auth endpoints are rate limited (429 after the window is exhaust
   }
   assert.ok(allowed >= 5, `expected some requests to pass before throttling, got ${allowed}`);
   assert.ok(limited > 0, 'expected the rate limiter to engage');
+});
+// ---------------------------------------------------------------------------
+// Prompt 3: staff invitations and user management
+// ---------------------------------------------------------------------------
+
+test('users: unauthenticated access is rejected with 401', async () => {
+  const result = await call('GET', '/api/v1/users');
+  assert.equal(result.status, 401);
+  assert.equal(result.body.error.code, 'UNAUTHENTICATED');
+});
+
+test('users: non-admin access is rejected with 403', async () => {
+  const result = await call('GET', '/api/v1/users', { headers: { authorization: `Bearer ${patientToken}` } });
+  assert.equal(result.status, 403);
+  assert.equal(result.body.error.code, 'FORBIDDEN');
+});
+
+test('users: invalid role or status filters return 400', async () => {
+  const badRole = await call('GET', '/api/v1/users?role=nope', { headers: { authorization: `Bearer ${adminToken}` } });
+  assert.equal(badRole.status, 400);
+  assert.equal(badRole.body.error.code, 'VALIDATION_ERROR');
+  const badStatus = await call('GET', '/api/v1/users?status=bogus', { headers: { authorization: `Bearer ${adminToken}` } });
+  assert.equal(badStatus.status, 400);
+  assert.equal(badStatus.body.error.code, 'VALIDATION_ERROR');
+});
+
+test('users: admin lists users (admin, patient, role-attempt patient)', async () => {
+  const result = await call('GET', '/api/v1/users?limit=100', { headers: { authorization: `Bearer ${adminToken}` } });
+  assert.equal(result.status, 200);
+  assert.ok(Array.isArray(result.body.data.items));
+  // The seeded admin plus the two patient accounts created by the register tests.
+  assert.equal(result.body.data.items.length, 3, 'admin and patient accounts exist');
+  assert.equal(result.body.data.pagination.total, 3);
+  const emails = result.body.data.items.map((item: { email: string }) => item.email);
+  assert.ok(emails.includes(ADMIN_EMAIL));
+  assert.ok(emails.includes(PATIENT_EMAIL));
+});
+
+test('users: duplicate email is rejected with 409', async () => {
+  const result = await call('POST', '/api/v1/users', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { fullName: 'Duplicate Invite', email: ADMIN_EMAIL, role: 'doctor' },
+  });
+  assert.equal(result.status, 409);
+  assert.equal(result.body.error.code, 'DUPLICATE_RESOURCE');
+});
+
+test('users: invalid roles are rejected with 422', async () => {
+  for (const role of ['admin', 'patient']) {
+    const result = await call('POST', '/api/v1/users', {
+      headers: { authorization: `Bearer ${adminToken}` },
+      body: { fullName: 'Bad Role User', email: `bad.${role}@example.test`, role },
+    });
+    assert.equal(result.status, 422);
+    assert.equal(result.body.error.code, 'VALIDATION_ERROR');
+  }
+});
+
+test('users: patient cannot invite', async () => {
+  const result = await call('POST', '/api/v1/users', {
+    headers: { authorization: `Bearer ${patientToken}` },
+    body: { fullName: 'Patient Invite', email: 'patient.invite@example.test', role: 'doctor' },
+  });
+  assert.equal(result.status, 403);
+  assert.equal(result.body.error.code, 'FORBIDDEN');
+});
+
+test('users: admin invites a Doctor (invited state, hashed single-use token)', async () => {
+  const result = await call('POST', '/api/v1/users', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { fullName: 'Dr. New Doctor', email: 'new.doctor@example.test', role: 'doctor' },
+  });
+  assert.equal(result.status, 201);
+  assert.equal(result.body.data.user.role, 'doctor');
+  assert.equal(result.body.data.user.status, 'invited');
+  assert.ok(result.body.data.invitation.previewToken, 'development preview must expose the raw token');
+  invitedDoctorToken = result.body.data.invitation.previewToken;
+  invitedDoctorEmail = 'new.doctor@example.test';
+
+  const hash = createHash('sha256').update(invitedDoctorToken).digest('hex');
+  const invitation = await Invitation.findOne({ tokenHash: hash }).lean();
+  assert.ok(invitation, 'invitation must be stored with its sha-256 hash');
+  assert.equal(invitation?.usedAt, undefined);
+  assert.ok(invitation?.expiresAt.getTime() > Date.now());
+
+  const user = await User.findOne({ email: invitedDoctorEmail }).lean();
+  assert.equal(user?.status, 'invited');
+  assert.equal(user?.role, 'doctor');
+});
+
+test('users: invited account cannot log in before acceptance', async () => {
+  const result = await call('POST', '/api/v1/auth/login', {
+    headers: PROMPT3_CLIENT,
+    body: { identifier: invitedDoctorEmail, password: DOCTOR_PASSWORD },
+  });
+  assert.equal(result.status, 401);
+  assert.equal(result.body.error.code, 'INVALID_CREDENTIALS');
+});
+
+test('users: admin invites a Receptionist', async () => {
+  const result = await call('POST', '/api/v1/users', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { fullName: 'Fr. New Receptionist', email: 'new.receptionist@example.test', role: 'receptionist' },
+  });
+  assert.equal(result.status, 201);
+  invitedReceptionistToken = result.body.data.invitation.previewToken;
+});
+
+test('users: admin invites a Third User', async () => {
+  const result = await call('POST', '/api/v1/users', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { fullName: 'Dr. Third User', email: 'third.user@example.test', role: 'doctor' },
+  });
+  assert.equal(result.status, 201);
+  invitedThirdToken = result.body.data.invitation.previewToken;
+});
+
+test('users: expired invitation tokens are rejected', async () => {
+  const hash = createHash('sha256').update(invitedThirdToken).digest('hex');
+  await Invitation.updateOne({ tokenHash: hash }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+  const result = await call('POST', '/api/v1/auth/accept-invitation', {
+    headers: PROMPT3_CLIENT,
+    body: { token: invitedThirdToken, password: DOCTOR_PASSWORD },
+  });
+  assert.equal(result.status, 401);
+  assert.equal(result.body.error.code, 'UNAUTHENTICATED');
+});
+
+test('users: invited accounts cannot be activated by a status change', async () => {
+  // The third invite's token expired above, so its account is still invited:
+  // a PATCH must not move it out of `invited` (only acceptance can).
+  const invitedDoc = await User.findOne({ email: 'third.user@example.test' }).lean();
+  assert.ok(invitedDoc);
+  assert.equal(invitedDoc?.status, 'invited');
+  const result = await call('PATCH', `/api/v1/users/${String(invitedDoc?._id)}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { status: 'active' },
+  });
+  assert.equal(result.status, 409);
+  assert.equal(result.body.error.code, 'VALIDATION_ERROR');
+});
+
+test('users: concurrent invitation acceptance admits exactly one', async () => {
+  const body = { token: invitedReceptionistToken, password: RECEPTIONIST_PASSWORD };
+  const [first, second] = await Promise.all([
+    call('POST', '/api/v1/auth/accept-invitation', { headers: PROMPT3_CLIENT, body }),
+    call('POST', '/api/v1/auth/accept-invitation', { headers: PROMPT3_CLIENT, body }),
+  ]);
+  const statuses = [first.status, second.status].sort();
+  assert.deepEqual(statuses, [200, 401], 'exactly one concurrent acceptance must succeed');
+});
+
+test('users: accepted invitation activates the account and sets the password', async () => {
+  const accept = await call('POST', '/api/v1/auth/accept-invitation', {
+    headers: PROMPT3_CLIENT,
+    body: { token: invitedDoctorToken, password: DOCTOR_PASSWORD },
+  });
+  assert.equal(accept.status, 200);
+  assert.equal(accept.body.data.user.email, invitedDoctorEmail);
+  assert.equal(accept.body.data.user.status, 'active');
+
+  // Reuse of the token is rejected.
+  const reuse = await call('POST', '/api/v1/auth/accept-invitation', {
+    headers: PROMPT3_CLIENT,
+    body: { token: invitedDoctorToken, password: DOCTOR_PASSWORD },
+  });
+  assert.equal(reuse.status, 401);
+  assert.equal(reuse.body.error.code, 'UNAUTHENTICATED');
+
+  // An invalid token is rejected.
+  const invalid = await call('POST', '/api/v1/auth/accept-invitation', {
+    headers: PROMPT3_CLIENT,
+    body: { token: 'not-a-real-token', password: DOCTOR_PASSWORD },
+  });
+  assert.equal(invalid.status, 401);
+  assert.equal(invalid.body.error.code, 'UNAUTHENTICATED');
+
+  // The new doctor can log in with the accepted password.
+  const login = await call('POST', '/api/v1/auth/login', {
+    headers: PROMPT3_CLIENT,
+    body: { identifier: invitedDoctorEmail, password: DOCTOR_PASSWORD },
+  });
+  assert.equal(login.status, 200);
+  assert.equal(login.body.data.user.role, 'doctor');
+  assert.ok(refreshCookieFrom(login.setCookie), 'doctor session cookie must be set');
+});
+
+test('users: suspend revokes sessions and reactivation does not restore them', async () => {
+  // Login as the accepted doctor to obtain a session cookie.
+  const login = await call('POST', '/api/v1/auth/login', {
+    headers: PROMPT3_CLIENT,
+    body: { identifier: invitedDoctorEmail, password: DOCTOR_PASSWORD },
+  });
+  assert.equal(login.status, 200);
+  const cookie = refreshCookieFrom(login.setCookie);
+  assert.ok(cookie, 'doctor session cookie must exist');
+
+  const doctorUser = await User.findOne({ email: invitedDoctorEmail }).lean();
+  assert.ok(doctorUser);
+  const userId = String(doctorUser?._id);
+  const suspend = await call('PATCH', `/api/v1/users/${userId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { status: 'suspended' },
+  });
+  assert.equal(suspend.status, 200);
+  assert.equal(suspend.body.data.user.status, 'suspended');
+
+  // The existing refresh cookie must no longer work.
+  const refreshAfterSuspend = await call('POST', '/api/v1/auth/refresh', { headers: { ...PROMPT3_CLIENT, cookie: `${COOKIE_NAME}=${cookie}` } });
+  assert.equal(refreshAfterSuspend.status, 401);
+  assert.equal(refreshAfterSuspend.body.error.code, 'UNAUTHENTICATED');
+
+  // Reactivate; the old (revoked) session must stay revoked.
+  const reactivate = await call('PATCH', `/api/v1/users/${userId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { status: 'active' },
+  });
+  assert.equal(reactivate.status, 200);
+  assert.equal(reactivate.body.data.user.status, 'active');
+
+  const refreshAfterReactivate = await call('POST', '/api/v1/auth/refresh', { headers: { ...PROMPT3_CLIENT, cookie: `${COOKIE_NAME}=${cookie}` } });
+  assert.equal(refreshAfterReactivate.status, 401);
+});
+
+test('users: self-suspension is rejected', async () => {
+  // Create a second admin so the seeded admin is not the last active one;
+  // self-suspension is then rejected with 403 (last-admin protection only
+  // fires when the target is the sole active admin).
+  const user = await User.create({
+    fullName: 'Second Admin',
+    email: 'second.admin@example.test',
+    passwordHash: await bcrypt.hash('Whatever!2345', 12),
+    role: 'admin',
+    status: 'active',
+  });
+  secondAdminId = String(user._id);
+  const adminDoc = await User.findOne({ email: ADMIN_EMAIL }).lean();
+  assert.ok(adminDoc);
+  const result = await call('PATCH', `/api/v1/users/${String(adminDoc?._id)}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { status: 'suspended' },
+  });
+  assert.equal(result.status, 403);
+  assert.equal(result.body.error.code, 'FORBIDDEN');
+});
+
+test('users: status cannot stay the same', async () => {
+  const adminDoc = await User.findOne({ email: ADMIN_EMAIL }).lean();
+  assert.ok(adminDoc);
+  const result = await call('PATCH', `/api/v1/users/${String(adminDoc?._id)}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { status: 'active' },
+  });
+  assert.equal(result.status, 400);
+  assert.equal(result.body.error.code, 'VALIDATION_ERROR');
+});
+
+test('users: role escalation in PATCH body is rejected with 422', async () => {
+  const adminDoc = await User.findOne({ email: ADMIN_EMAIL }).lean();
+  assert.ok(adminDoc);
+  const result = await call('PATCH', `/api/v1/users/${String(adminDoc?._id)}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { status: 'suspended', role: 'admin' },
+  });
+  assert.equal(result.status, 422);
+  assert.equal(result.body.error.code, 'VALIDATION_ERROR');
+});
+
+test('users: invalid identifiers return 400', async () => {
+  const result = await call('GET', '/api/v1/users/not-an-object-id', {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(result.status, 400);
+  assert.equal(result.body.error.code, 'VALIDATION_ERROR');
+});
+
+test('users: GET /api/v1/users/:id returns safe user details (no password hash)', async () => {
+  const adminDoc = await User.findOne({ email: ADMIN_EMAIL }).lean();
+  assert.ok(adminDoc);
+  const asPatient = await call('GET', `/api/v1/users/${String(adminDoc?._id)}`, { headers: { authorization: `Bearer ${patientToken}` } });
+  assert.equal(asPatient.status, 403);
+  const asAdmin = await call('GET', `/api/v1/users/${String(adminDoc?._id)}`, { headers: { authorization: `Bearer ${adminToken}` } });
+  assert.equal(asAdmin.status, 200);
+  assert.equal(asAdmin.body.data.user.email, ADMIN_EMAIL);
+  assert.equal(asAdmin.body.data.user.passwordHash, undefined, 'password hash must never be serialized');
+});
+
+test('users: last active admin account is protected', async () => {
+  // The second admin was created by the self-suspension test above.
+  assert.ok(secondAdminId, 'a second active admin must exist');
+  const adminDoc = await User.findOne({ email: ADMIN_EMAIL }).lean();
+  assert.ok(adminDoc);
+
+  // Suspend the second admin (allowed while the seeded admin remains active).
+  const suspendSecond = await call('PATCH', `/api/v1/users/${secondAdminId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { status: 'suspended' },
+  });
+  assert.equal(suspendSecond.status, 200);
+
+  // Now the seeded admin is the last active admin: suspending it is rejected.
+  const lastAdmin = await call('PATCH', `/api/v1/users/${String(adminDoc?._id)}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { status: 'suspended' },
+  });
+  assert.equal(lastAdmin.status, 409);
+  assert.equal(lastAdmin.body.error.code, 'LAST_ADMIN_PROTECTED');
+});
+
+test('users: audit logging for invitations and status changes', async () => {
+  const invited = await Invitation.findOne({ email: invitedDoctorEmail }).lean();
+  assert.ok(invited);
+  const inviteAudit = await AuditLog.find({ action: 'user.invited', resourceId: String(invited?.userId) }).lean();
+  assert.ok(inviteAudit.length >= 1, 'user.invited must be audited');
+  const statusAudits = await AuditLog.find({ action: 'user.status.updated', resourceId: String(invited?.userId) }).lean();
+  assert.ok(statusAudits.length >= 1, 'user.status.updated must be audited');
+  const acceptAudit = await AuditLog.find({ action: 'user.invitation.accepted', resourceId: String(invited?.userId) }).lean();
+  assert.ok(acceptAudit.length >= 1, 'user.invitation.accepted must be audited');
 });

@@ -75,6 +75,11 @@ The script fails when required credentials are missing, enforces a long password
 - `GET /api/v1/departments` (active public list; Admin can request inactive records)
 - `POST /api/v1/departments` (Admin)
 - `PATCH /api/v1/departments/:id` (Admin)
+- `GET /api/v1/users` (Admin; paginated staff list with search, role and status filters)
+- `POST /api/v1/users` (Admin; invites a Doctor or Receptionist — account starts `invited`, single-use SHA-256-hashed expiring token, development-only token preview)
+- `GET /api/v1/users/:id` (Admin; safe user details)
+- `PATCH /api/v1/users/:id` (Admin; suspend/reactivate — `active` ↔ `suspended` only, revokes sessions on suspend, protects the last active admin)
+- `POST /api/v1/auth/accept-invitation` (redeems a single-use invitation token and sets the password)
 
 All API responses use `{ success, data, meta }` or `{ success, error, meta }` envelopes.
 
@@ -94,7 +99,7 @@ apps/web/
 - `npm run check:syntax` — TypeScript/TSX syntax scan only; it is not a type-check.
 - `npm run typecheck` — TypeScript compiler check.
 - `npm test` — unit tests (validation schemas, rate limiter, origin check, token hashing, response envelopes).
-- `npm run test:integration` — boots the real Next.js server against a local replica-set MongoDB and exercises health, registration/login/refresh/logout, session rotation and revocation, RBAC, department CRUD, audit logging, rate limiting, origin rejection, and index integrity (26 tests).
+- `npm run test:integration` — boots the real Next.js server against a local replica-set MongoDB and exercises health, registration/login/refresh/logout, session rotation and revocation, RBAC, department CRUD, audit logging, rate limiting, origin rejection, index integrity, and Admin staff invitations/user management (49 tests).
 - `npm run build` — production build.
 
 ## First milestone acceptance checks
@@ -105,6 +110,8 @@ apps/web/
 - Refresh token is stored only as a SHA-256 hash and rotated on refresh.
 - Protected API routes load the current user from MongoDB and check role server-side.
 - Only Admin can create/update departments.
+- Only Admin can list users and invite Doctor/Receptionist accounts; invited accounts start `invited` and become `active` only through single-use invitation acceptance.
+- Suspend/reactivate only moves accounts between `active` and `suspended`, revokes sessions on suspend, and protects the last active admin.
 - Duplicate email/phone and department slug conflicts return controlled conflict errors.
 
 ## Architecture and next build order

@@ -3,6 +3,7 @@ import { Schema, model, models, type InferSchemaType } from 'mongoose';
 export const roles = ['admin', 'doctor', 'receptionist', 'patient'] as const;
 export type Role = (typeof roles)[number];
 export const accountStatuses = ['active', 'suspended', 'invited'] as const;
+export type AccountStatus = (typeof accountStatuses)[number];
 
 const userSchema = new Schema({
   fullName: { type: String, required: true, trim: true, maxlength: 120 },
