@@ -15,6 +15,8 @@ import { Invitation } from '../../src/server/modules/users/invitation.model';
 import { DoctorProfile } from '../../src/server/modules/doctors/doctor-profile.model';
 import { DoctorSchedule } from '../../src/server/modules/schedules/doctor-schedule.model';
 import { DoctorSlot } from '../../src/server/modules/schedules/doctor-slot.model';
+import { Appointment } from '../../src/server/modules/appointments/appointment.model';
+import { QueueCounter } from '../../src/server/modules/appointments/queue-counter.model';
 import { ScheduleException } from '../../src/server/modules/schedules/schedule-exception.model';
 
 /**
@@ -3091,4 +3093,93 @@ test('slots-browse: responses never expose account or appointment data', async (
   for (const item of result.body.data.items) {
     assert.deepEqual(Object.keys(item).sort(), ['_id', 'endsAt', 'startsAt'], 'slot rows expose only times');
   }
+});
+
+﻿test('appointments: concurrent booking of the same slot admits exactly one', async () => {
+  // Ensure the doctor profile is active.
+  const reactivate = await call('PATCH', `/api/v1/doctors/${doctorProfileId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { isActive: true },
+  });
+  assert.equal(reactivate.status, 200);
+
+  // Create a second patient directly in the database + log in to get a token.
+  const secondPatientEmail = 'second.patient.integration@example.test';
+  const secondPatientPassword = 'IntegrationPatient!2345';
+  const secondUser = await User.create({
+    fullName: 'Second Integration Patient',
+    email: secondPatientEmail,
+    passwordHash: await (await import('bcryptjs')).default.hash(secondPatientPassword, 12),
+    role: 'patient',
+    status: 'active',
+  });
+  await PatientProfile.create({
+    userId: secondUser._id,
+    patientNumber: 'P-SECOND-001',
+  });
+  const secondLogin = await call('POST', '/api/v1/auth/login', {
+    body: { identifier: secondPatientEmail, password: secondPatientPassword },
+  });
+  assert.equal(secondLogin.status, 200);
+  const secondPatientToken = secondLogin.body.data.accessToken;
+
+  // Generate slots for a future Wednesday (scheduleIdWednesday exists).
+  const gen = await call('POST', `/api/v1/doctors/${doctorProfileId}/slots/generate`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { fromDate: '2027-06-16', toDate: '2027-06-16' },
+  });
+  assert.equal(gen.status, 200);
+
+  // Pick an available slot via the browse API.
+  const slots = await call('GET', `/api/v1/slots?doctorId=${doctorProfileId}&date=2027-06-16`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(slots.status, 200);
+  assert.ok(Array.isArray(slots.body.data.items) && slots.body.data.items.length > 0, 'need at least one available slot');
+  const slotId = slots.body.data.items[0]._id;
+
+  // Two concurrent bookings for the same slot.
+  const [r1, r2] = await Promise.all([
+    call('POST', '/api/v1/appointments', {
+      headers: { authorization: `Bearer ${patientToken}` },
+      body: { slotId },
+    }),
+    call('POST', '/api/v1/appointments', {
+      headers: { authorization: `Bearer ${secondPatientToken}` },
+      body: { slotId },
+    }),
+  ]);
+
+  const statuses = [r1.status, r2.status].sort();
+  assert.deepEqual(statuses, [201, 409], 'exactly one booking must succeed and the other must conflict');
+
+  const winner = r1.status === 201 ? r1 : r2;
+  const loser = r1.status === 409 ? r1 : r2;
+  assert.equal(loser.body.error.code, 'SLOT_ALREADY_BOOKED');
+
+  const appointmentId = winner.body.data.appointment.id;
+  const serialNumber = winner.body.data.appointment.serialNumber;
+
+  // Exactly one active Appointment for this slot.
+  const activeCount = await Appointment.countDocuments({ slotId, isActiveBooking: true });
+  assert.equal(activeCount, 1, 'exactly one active appointment may own the slot');
+
+  // The slot is BOOKED and linked to the successful appointment.
+  const slotDoc = await DoctorSlot.findById(slotId).lean();
+  assert.ok(slotDoc, 'the slot must still exist');
+  assert.equal(slotDoc.status, 'BOOKED');
+  assert.equal(String(slotDoc.appointmentId), appointmentId);
+
+  // QueueCounter incremented exactly once for this doctor/date.
+  const counter = await QueueCounter.findOne({ doctorId: doctorProfileId, dateKey: '2027-06-16' }).lean();
+  assert.ok(counter, 'a queue counter must exist');
+  assert.equal(counter.lastSerial, serialNumber);
+
+  // Audit record written.
+  const audit = await AuditLog.findOne({ action: 'appointment.created', resourceId: appointmentId }).lean();
+  assert.ok(audit, 'an audit record must be written for the booking');
+
+  // Failed booking leaves no orphan appointment.
+  const totalForSlot = await Appointment.countDocuments({ slotId });
+  assert.equal(totalForSlot, 1, 'no orphan appointment from the failed booking');
 });

@@ -257,3 +257,122 @@ export async function bookAppointment(auth: AuthContext, input: BookAppointmentI
     await session.endSession();
   }
 }
+
+export async function listAppointments(auth: AuthContext, options: {
+  status?: string;
+  fromDate?: string;
+  toDate?: string;
+  page: number;
+  limit: number;
+}) {
+  const filter: Record<string, unknown> = {};
+
+  if (auth.role === 'patient') {
+    const profile = await PatientProfile.findOne({ userId: auth.userId }).lean();
+    if (!profile) return { items: [], pagination: { page: options.page, limit: options.limit, total: 0, pages: 0 } };
+    filter.patientId = profile._id;
+  } else if (auth.role === 'doctor') {
+    const profile = await DoctorProfile.findOne({ userId: auth.userId }).lean();
+    if (!profile) return { items: [], pagination: { page: options.page, limit: options.limit, total: 0, pages: 0 } };
+    filter.doctorId = profile._id;
+  } else if (auth.role !== 'admin' && auth.role !== 'receptionist') {
+    return { items: [], pagination: { page: options.page, limit: options.limit, total: 0, pages: 0 } };
+  }
+
+  if (options.status) filter.status = options.status;
+  if (options.fromDate || options.toDate) {
+    const dateFilter: Record<string, string> = {};
+    if (options.fromDate) dateFilter.$gte = options.fromDate;
+    if (options.toDate) dateFilter.$lte = options.toDate;
+    filter.appointmentDate = dateFilter;
+  }
+
+  const [items, total] = await Promise.all([
+    Appointment.find(filter)
+      .sort({ appointmentDate: -1, serialNumber: -1 })
+      .skip((options.page - 1) * options.limit)
+      .limit(options.limit)
+      .populate('slotId', 'startsAt endsAt')
+      .populate('patientId', 'patientNumber userId')
+      .populate('doctorId', 'doctorCode specialty departmentIds userId')
+      .lean(),
+    Appointment.countDocuments(filter),
+  ]);
+
+  const shaped = await Promise.all(items.map((item: any) => shapeAppointment(item)));
+  return { items: shaped, pagination: { page: options.page, limit: options.limit, total, pages: Math.ceil(total / options.limit) } };
+}
+
+export async function getAppointmentById(auth: AuthContext, id: string) {
+  if (!mongoose.isValidObjectId(id)) throw new AppError(400, 'VALIDATION_ERROR', 'A resource identifier is invalid.');
+
+  const appointment: any = await Appointment.findById(id)
+    .populate('slotId', 'startsAt endsAt')
+    .populate('patientId', 'patientNumber userId')
+    .populate('doctorId', 'doctorCode specialty departmentIds userId')
+    .lean();
+  if (!appointment) throw new AppError(404, 'NOT_FOUND', 'The appointment was not found.');
+
+  if (auth.role === 'patient') {
+    const profile = await PatientProfile.findOne({ userId: auth.userId }).lean();
+    if (!profile || String(appointment.patientId?._id ?? appointment.patientId) !== String(profile._id)) {
+      throw new AppError(404, 'NOT_FOUND', 'The appointment was not found.');
+    }
+  } else if (auth.role === 'doctor') {
+    const profile = await DoctorProfile.findOne({ userId: auth.userId }).lean();
+    if (!profile || String(appointment.doctorId?._id ?? appointment.doctorId) !== String(profile._id)) {
+      throw new AppError(404, 'NOT_FOUND', 'The appointment was not found.');
+    }
+  } else if (auth.role !== 'admin' && auth.role !== 'receptionist') {
+    throw new AppError(403, 'FORBIDDEN', 'You do not have permission to perform this action.');
+  }
+
+  return shapeAppointment(appointment);
+}
+
+async function shapeAppointment(item: any) {
+  const slot = item.slotId && typeof item.slotId === 'object' ? item.slotId : null;
+  const patient = item.patientId && typeof item.patientId === 'object' ? item.patientId : null;
+  const doctor = item.doctorId && typeof item.doctorId === 'object' ? item.doctorId : null;
+
+  let patientUser = null;
+  if (patient?.userId) {
+    patientUser = await User.findById(patient.userId).select('fullName').lean();
+  }
+  let doctorUser = null;
+  if (doctor?.userId) {
+    doctorUser = await User.findById(doctor.userId).select('fullName').lean();
+  }
+
+  let department = null;
+  if (doctor?.departmentIds?.length) {
+    const dept = await Department.findById(doctor.departmentIds[0]).select('name slug').lean();
+    if (dept) department = { id: String(dept._id), name: dept.name };
+  }
+
+  return {
+    id: String(item._id),
+    slotId: slot ? String(slot._id) : String(item.slotId),
+    serialNumber: item.serialNumber,
+    status: item.status,
+    isActiveBooking: item.isActiveBooking,
+    appointmentDate: item.appointmentDate,
+    reason: item.reason ?? null,
+    startsAt: slot?.startsAt ? new Date(slot.startsAt).toISOString() : null,
+    endsAt: slot?.endsAt ? new Date(slot.endsAt).toISOString() : null,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+    patient: patient ? {
+      id: String(patient._id),
+      patientNumber: patient.patientNumber,
+      fullName: patientUser?.fullName ?? null,
+    } : null,
+    doctor: doctor ? {
+      id: String(doctor._id),
+      doctorCode: doctor.doctorCode,
+      specialty: doctor.specialty ?? null,
+      fullName: doctorUser?.fullName ?? null,
+    } : null,
+    department,
+  };
+}
