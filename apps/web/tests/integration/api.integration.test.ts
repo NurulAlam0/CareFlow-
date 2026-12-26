@@ -3185,19 +3185,21 @@ test('slots-browse: responses never expose account or appointment data', async (
   assert.equal(totalForSlot, 1, 'no orphan appointment from the failed booking');
 });
 
-﻿test("analytics: admin sees hospital-wide summary", async () => {
+test("analytics: admin sees hospital-wide summary", async () => {
+  await Appointment.deleteMany({});
+  await Bill.deleteMany({});
   await Appointment.insertMany([
     { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-06-16", serialNumber: 1, status: "BOOKED", isActiveBooking: true },
     { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-06-16", serialNumber: 2, status: "COMPLETED", isActiveBooking: true },
     { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-06-17", serialNumber: 1, status: "CANCELLED", isActiveBooking: false },
-    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-06-17", serialNumber: 1, status: "NO_SHOW", isActiveBooking: false },
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-06-17", serialNumber: 2, status: "NO_SHOW", isActiveBooking: false },
   ]);
   await Bill.insertMany([
     { appointmentId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), invoiceNumber: "INV-ADMIN-1", items: [], subtotalMinor: 500, discountMinor: 0, totalMinor: 500, paidAmountMinor: 500, status: "PAID", payments: [], currency: "BDT" },
     { appointmentId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), invoiceNumber: "INV-ADMIN-2", items: [], subtotalMinor: 300, discountMinor: 0, totalMinor: 300, paidAmountMinor: 0, status: "UNPAID", payments: [], currency: "BDT" },
   ]);
 
-  const result = await call("GET", "/analytics/admin", { headers: { authorization: "Bearer " + adminToken } });
+  const result = await call("GET", "/api/v1/analytics/admin", { headers: { authorization: "Bearer " + adminToken } });
   assert.equal(result.status, 200);
   assert.equal(result.body.data.totalAppointments, 4);
   assert.equal(result.body.data.appointmentsByStatus.BOOKED, 1);
@@ -3209,11 +3211,12 @@ test('slots-browse: responses never expose account or appointment data', async (
 });
 
 test("analytics: admin date filter", async () => {
-  const result = await call("GET", "/analytics/admin?date=2027-06-16", { headers: { authorization: "Bearer " + adminToken } });
+  const result = await call("GET", "/api/v1/analytics/admin?date=2027-06-16", { headers: { authorization: "Bearer " + adminToken } });
   assert.equal(result.status, 200);
 });
 
 test("analytics: doctor only sees own data", async () => {
+  await Appointment.deleteMany({ appointmentDate: "2027-06-16" });
   const otherDoctor = await DoctorProfile.create({
     userId: new mongoose.Types.ObjectId(),
     doctorCode: "DOC-ANALYTICS-OTHER",
@@ -3229,36 +3232,39 @@ test("analytics: doctor only sees own data", async () => {
     appointmentDate: "2027-06-16", serialNumber: 1, status: "BOOKED", isActiveBooking: true,
   });
 
-  const result = await call("GET", "/analytics/doctor?date=2027-06-16", { headers: { authorization: "Bearer " + doctorToken } });
+  const result = await call("GET", "/api/v1/analytics/doctor?date=2027-06-16", { headers: { authorization: "Bearer " + doctorToken } });
   assert.equal(result.status, 200);
   assert.equal(result.body.data.todayAppointments, 0, "doctor must not see other doctor appointments");
 });
 
 test("analytics: receptionist summary", async () => {
+  await Appointment.deleteMany({ appointmentDate: "2027-06-16" });
   await Appointment.create({
     slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId,
     appointmentDate: "2027-06-16", serialNumber: 1, status: "BOOKED", isActiveBooking: true, queueStatus: "WAITING",
   });
-  const result = await call("GET", "/analytics/reception?date=2027-06-16", { headers: { authorization: "Bearer " + receptionistToken } });
+  const result = await call("GET", "/api/v1/analytics/reception?date=2027-06-16", { headers: { authorization: "Bearer " + receptionistToken } });
   assert.equal(result.status, 200);
   assert.equal(result.body.data.todayBookings, 1);
   assert.equal(result.body.data.checkedIn, 1);
 });
 
 test("analytics: unauthorized roles rejected", async () => {
-  const patient = await call("GET", "/analytics/admin", { headers: { authorization: "Bearer " + patientToken } });
+  const patient = await call("GET", "/api/v1/analytics/admin", { headers: { authorization: "Bearer " + patientToken } });
   assert.equal(patient.status, 403);
-  const receptionistAdmin = await call("GET", "/analytics/admin", { headers: { authorization: "Bearer " + receptionistToken } });
+  const receptionistAdmin = await call("GET", "/api/v1/analytics/admin", { headers: { authorization: "Bearer " + receptionistToken } });
   assert.equal(receptionistAdmin.status, 403);
-  const doctorAdmin = await call("GET", "/analytics/admin", { headers: { authorization: "Bearer " + doctorToken } });
+  const doctorAdmin = await call("GET", "/api/v1/analytics/admin", { headers: { authorization: "Bearer " + doctorToken } });
   assert.equal(doctorAdmin.status, 403);
 
-  const anonymous = await call("GET", "/analytics/admin");
+  const anonymous = await call("GET", "/api/v1/analytics/admin");
   assert.equal(anonymous.status, 401);
 });
 
 test("analytics: empty database returns zeros", async () => {
-  const result = await call("GET", "/analytics/admin?date=1990-01-01", { headers: { authorization: "Bearer " + adminToken } });
+  await Appointment.deleteMany({});
+  await Bill.deleteMany({});
+  const result = await call("GET", "/api/v1/analytics/admin?date=1990-01-01", { headers: { authorization: "Bearer " + adminToken } });
   assert.equal(result.status, 200);
   assert.equal(result.body.data.totalAppointments, 0);
   assert.equal(result.body.data.revenueMinor, 0);
@@ -3274,13 +3280,13 @@ test("analytics: admin date filter changes results", async () => {
     { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-09-02", serialNumber: 3, status: "CANCELLED", isActiveBooking: false },
   ]);
 
-  const d1 = await call("GET", "/analytics/admin?date=2027-09-01", { headers: { authorization: "Bearer " + adminToken } });
+  const d1 = await call("GET", "/api/v1/analytics/admin?date=2027-09-01", { headers: { authorization: "Bearer " + adminToken } });
   assert.equal(d1.status, 200);
   assert.equal(d1.body.data.totalAppointments, 2);
   assert.equal(d1.body.data.appointmentsByStatus.BOOKED, 1);
   assert.equal(d1.body.data.appointmentsByStatus.COMPLETED, 1);
 
-  const d2 = await call("GET", "/analytics/admin?date=2027-09-02", { headers: { authorization: "Bearer " + adminToken } });
+  const d2 = await call("GET", "/api/v1/analytics/admin?date=2027-09-02", { headers: { authorization: "Bearer " + adminToken } });
   assert.equal(d2.status, 200);
   assert.equal(d2.body.data.totalAppointments, 3);
   assert.equal(d2.body.data.appointmentsByStatus.BOOKED, 2);
@@ -3322,7 +3328,7 @@ test("analytics: appointments by department with no double counting", async () =
     { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorB._id, appointmentDate: "2027-10-01", serialNumber: 3, status: "CANCELLED", isActiveBooking: false },
   ]);
 
-  const result = await call("GET", "/analytics/admin?date=2027-10-01", { headers: { authorization: "Bearer " + adminToken } });
+  const result = await call("GET", "/api/v1/analytics/admin?date=2027-10-01", { headers: { authorization: "Bearer " + adminToken } });
   assert.equal(result.status, 200);
   assert.equal(result.body.data.totalAppointments, 5);
 
@@ -3346,7 +3352,7 @@ test("analytics: monthly trends ordered chronologically", async () => {
     { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-03-06", serialNumber: 2, status: "BOOKED", isActiveBooking: true },
   ]);
 
-  const result = await call("GET", "/analytics/admin", { headers: { authorization: "Bearer " + adminToken } });
+  const result = await call("GET", "/api/v1/analytics/admin", { headers: { authorization: "Bearer " + adminToken } });
   assert.equal(result.status, 200);
 
   const byMonth = result.body.data.appointmentsByMonth;
