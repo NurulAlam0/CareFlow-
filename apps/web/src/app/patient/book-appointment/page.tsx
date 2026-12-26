@@ -52,6 +52,7 @@ function BookAppointmentFlow() {
   const [departmentId, setDepartmentId] = useState('');
   const [doctorId, setDoctorId] = useState('');
   const [date, setDate] = useState('');
+  const [timePreference, setTimePreference] = useState<'morning' | 'afternoon' | 'evening' | ''>('');
 
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
@@ -60,6 +61,10 @@ function BookAppointmentFlow() {
   const [bookingLoading, setBookingLoading] = useState(false);
   const [bookingError, setBookingError] = useState('');
   const [bookingResult, setBookingResult] = useState<any>(null);
+
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiResult, setAiResult] = useState<any>(null);
+  const [aiError, setAiError] = useState('');
 
   // Monotonic ticket so a slower earlier slot request can never overwrite the
   // results of a newer department/doctor/date selection.
@@ -90,6 +95,9 @@ function BookAppointmentFlow() {
     setSlotsError('');
     setSlotsLoading(false);
     setSelectedSlotId('');
+    setTimePreference('');
+    setAiResult(null);
+    setAiError('');
     if (!departmentId) { setDoctors([]); setDoctorsError(''); return; }
     let cancelled = false;
     setDoctorsLoading(true);
@@ -156,6 +164,30 @@ function BookAppointmentFlow() {
       setBookingLoading(false);
     }
   }, [selectedSlotId, bookingLoading, bookingResult, loadSlots]);
+
+  const findSuitableAppointment = useCallback(async () => {
+    if (!doctorId || !date || aiLoading) return;
+    setAiLoading(true);
+    setAiError('');
+    setAiResult(null);
+    try {
+      const result = await apiRequest<any>('/agents/appointment-navigation', {
+        method: 'POST',
+        body: JSON.stringify({
+          departmentId,
+          date,
+          timePreference: timePreference || undefined,
+          doctorId,
+        }),
+      });
+      setAiResult(result);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unable to get appointment suggestions.';
+      setAiError(message);
+    } finally {
+      setAiLoading(false);
+    }
+  }, [doctorId, date, timePreference, departmentId, aiLoading]);
 
   const selectedDoctor = doctors.find((item) => item._id === doctorId) ?? null;
   const selectedDepartment = departments.find((item) => item._id === departmentId) ?? null;
@@ -245,6 +277,21 @@ function BookAppointmentFlow() {
               />
               <span className="field-hint">Earliest available date: {today} (Asia/Dhaka)</span>
             </div>
+
+            <div className="field">
+              <label htmlFor="booking-time-preference">Time preference</label>
+              <select
+                id="booking-time-preference"
+                value={timePreference}
+                onChange={(event) => setTimePreference(event.target.value as any)}
+                disabled={!doctorId || !date}
+              >
+                <option value="">Any time</option>
+                <option value="morning">Morning (06:00–12:00)</option>
+                <option value="afternoon">Afternoon (12:00–18:00)</option>
+                <option value="evening">Evening (18:00–22:00)</option>
+              </select>
+            </div>
           </div>
 
           <div style={{ marginTop: 6 }}>
@@ -304,9 +351,98 @@ function BookAppointmentFlow() {
                 </div>
               </>
             )}
+            {doctorId && date && !slotsLoading && !slotsError && slots.length > 0 && (
+              <div style={{ marginTop: 14 }}>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={aiLoading}
+                  onClick={() => void findSuitableAppointment()}
+                >
+                  {aiLoading ? 'Finding suitable appointment…' : 'Find suitable appointment'}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </section>
+
+      {aiError && (
+        <div className="form-error" role="alert" style={{ marginBottom: 12 }}>
+          {aiError}
+        </div>
+      )}
+
+      {aiResult && (
+        <section className="panel" style={{ marginTop: 20 }}>
+          <div className="panel-header">
+            <div>
+              <h2>
+                {aiResult.mode === 'live' ? 'AI Appointment Suggestions' : 'AI unavailable — verified slots'}
+              </h2>
+              <p className="cell-sub">
+                {aiResult.output.summary}
+                {aiResult.mode === 'live' ? ` (via ${aiResult.provider}, generated ${new Date(aiResult.generatedAt).toLocaleString()})` : ''}
+              </p>
+            </div>
+          </div>
+          <div className="panel-body">
+            {aiResult.output.suggestions.length > 0 && (
+              <div style={{ marginBottom: 12 }}>
+                <strong>Suggested slots:</strong>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 10, marginTop: 8 }}>
+                  {aiResult.output.suggestions.map((suggestion: any, index: number) => (
+                    <div
+                      key={index}
+                      style={{
+                        border: '1px solid var(--border)',
+                        borderRadius: 'var(--radius)',
+                        padding: 10,
+                        background: 'var(--card)',
+                      }}
+                    >
+                      <p style={{ margin: '0 0 6px', fontSize: 14 }}>{suggestion.text}</p>
+                      {suggestion.slots?.length > 0 && (
+                        <div>
+                          {suggestion.slots.map((slot: Slot) => (
+                            <button
+                              key={slot._id}
+                              type="button"
+                              className="secondary-button"
+                              style={{ padding: '6px 8px', fontSize: 12, width: '100%' }}
+                              onClick={() => setSelectedSlotId(slot._id)}
+                            >
+                              Select {slotLabel(slot)}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {aiResult.slots.length > 0 && aiResult.output.suggestions.length === 0 && (
+              <div className="empty-state">
+                <strong>Available slots:</strong>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10, marginTop: 8 }}>
+                  {aiResult.slots.map((slot: Slot) => (
+                    <button
+                      key={slot._id}
+                      type="button"
+                      className="secondary-button"
+                      style={{ padding: '6px 8px', fontSize: 12, width: '100%' }}
+                      onClick={() => setSelectedSlotId(slot._id)}
+                    >
+                      {slotLabel(slot)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {selectedSlot && selectedDoctor && (
         <section className="panel" style={{ marginTop: 20 }}>
