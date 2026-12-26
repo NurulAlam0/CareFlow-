@@ -86,6 +86,9 @@ The script fails when required credentials are missing, enforces a long password
 - `PATCH /api/v1/doctors/:id` (Admin; profile fields and activate/deactivate — the user link and `doctorCode` cannot be rewritten)
 - `GET /api/v1/patients/me` (authenticated patient views their own account and profile — identity resolved from the server session, never from client input)
 - `PATCH /api/v1/patients/me` (authenticated patient updates their own permitted profile fields — strict schema, `patientNumber`/`userId`/`role`/`status` are never writable)
+- `GET /api/v1/doctors/:id/schedules` (weekly schedule read by the doctor-profile visibility policy — Admin sees every row, others only active schedules of available doctors)
+- `POST /api/v1/doctors/:id/schedules` (Admin may schedule any doctor, a Doctor only their own profile; weekday/`HH:mm` times/slot duration/breaks validated, one ACTIVE schedule per doctor+weekday → 409; Patients/Receptionists → 403)
+- `PATCH /api/v1/schedules/:id` (same writers; partial strict update — `doctorId` is never writable, activating checks profile availability and the one-active-per-day rule; audit `schedule.created`/`schedule.updated`)
 
 All API responses use `{ success, data, meta }` or `{ success, error, meta }` envelopes.
 
@@ -105,7 +108,7 @@ apps/web/
 - `npm run check:syntax` — TypeScript/TSX syntax scan only; it is not a type-check.
 - `npm run typecheck` — TypeScript compiler check.
 - `npm test` — unit tests (validation schemas, rate limiter, origin check, token hashing, response envelopes).
-- `npm run test:integration` — boots the real Next.js server against a local replica-set MongoDB and exercises health, registration/login/refresh/logout, session rotation and revocation, RBAC, department CRUD, audit logging, rate limiting, origin rejection, index integrity, Admin staff invitations/user management, doctor profile management, and patient self-profile management (79 tests).
+- `npm run test:integration` — boots the real Next.js server against a local replica-set MongoDB and exercises health, registration/login/refresh/logout, session rotation and revocation, RBAC, department CRUD, audit logging, rate limiting, origin rejection, index integrity, Admin staff invitations/user management, doctor profile management, patient self-profile management, and weekly doctor schedule management (88 tests).
 - `npm run build` — production build.
 
 ## First milestone acceptance checks
@@ -120,6 +123,7 @@ apps/web/
 - Suspend/reactivate only moves accounts between `active` and `suspended`, revokes sessions on suspend, and protects the last active admin.
 - Doctor profiles are Admin-only, linked to exactly one `doctor` user (unique profile), and disappear from patient-facing listings when the profile is inactive, the linked user is not active, or no referenced department is active.
 - Patients read and edit only their own profile through `/api/v1/patients/me`; identity comes from the access token, the strict schema rejects protected fields (`patientNumber`, `userId`, `role`, `status`), and no endpoint exists for editing another patient's profile.
+- Weekly schedules are Admin-managed for any doctor and self-managed by a doctor for their own profile only (`HH:mm` recurring times, positive slot duration, breaks inside working hours); at most one ACTIVE schedule exists per doctor+weekday (partial unique index + 409), and inactive doctor profiles cannot receive schedules.
 - Duplicate email/phone and department slug conflicts return controlled conflict errors.
 
 ## Architecture and next build order

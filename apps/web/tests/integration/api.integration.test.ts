@@ -13,6 +13,7 @@ import { PatientProfile } from '../../src/server/modules/patients/patient-profil
 import { User } from '../../src/server/modules/users/user.model';
 import { Invitation } from '../../src/server/modules/users/invitation.model';
 import { DoctorProfile } from '../../src/server/modules/doctors/doctor-profile.model';
+import { DoctorSchedule } from '../../src/server/modules/schedules/doctor-schedule.model';
 
 /**
  * End-to-end verification of the migrated Route Handlers.
@@ -68,6 +69,16 @@ let secondDoctorUserId = '';
 /** Prompt 5: patient profile fixtures captured from the registration flow. */
 let registeredPatientNumber = '';
 let patientProfileId = '';
+
+/** Prompt 7: weekly schedule fixtures and clients (fresh rate-limit bucket). */
+const PROMPT7_CLIENT = { 'x-forwarded-for': '203.0.113.70' };
+let doctorToken = '';
+let receptionistToken = '';
+let scheduleId = '';
+let scheduleIdWednesday = '';
+let doctorScheduleId = '';
+let otherScheduleId = '';
+let replacementScheduleId = '';
 
 let server: ChildProcess | undefined;
 
@@ -159,6 +170,10 @@ before(async () => {
     // Prompt 4: same treatment for the (already existing) DoctorProfile
     // collection, which the test suite did not touch before.
     DoctorProfile.createIndexes(),
+    // Prompt 7: DoctorSchedule is new — pre-create its lookup index and the
+    // partial unique index (one ACTIVE schedule per doctor/weekday) before the
+    // server starts. createIndexes(), never syncIndexes().
+    DoctorSchedule.createIndexes(),
   ]);
 
   await User.create({
@@ -517,6 +532,13 @@ test('security: model unique indexes are intact', async () => {
   const doctorCodeIndex = doctorIndexes.find((index) => index.key && (index.key as any).doctorCode === 1);
   assert.ok(doctorUserIndex?.unique, 'DoctorProfile.userId must be uniquely indexed');
   assert.ok(doctorCodeIndex?.unique, 'DoctorProfile.doctorCode must be uniquely indexed');
+
+  const scheduleIndexes = await DoctorSchedule.collection.indexes();
+  const scheduleLookup = scheduleIndexes.find((index) => index.key && (index.key as any).isActive === 1 && (index.key as any).weekday === 1);
+  assert.ok(scheduleLookup, 'DoctorSchedule must be indexed by { doctorId, weekday, isActive }');
+  const scheduleActiveUnique = scheduleIndexes.find((index) => index.unique && index.key && (index.key as any).doctorId === 1 && (index.key as any).weekday === 1);
+  assert.ok(scheduleActiveUnique, 'DoctorSchedule must allow only one ACTIVE schedule per doctor/weekday');
+  assert.equal((scheduleActiveUnique as any)?.partialFilterExpression?.isActive, true, 'the uniqueness must be partial (active rows only)');
 });
 
 test('security: auth endpoints are rate limited (429 after the window is exhausted)', async () => {
@@ -1407,4 +1429,360 @@ test('patients/me: profile changes are audited', async () => {
     audits.some((entry) => Array.isArray(entry.summary?.changedFields) && entry.summary.changedFields.includes('bloodGroup')),
     'the audit records which fields changed',
   );
+});
+// ---------------------------------------------------------------------------
+// Prompt 7: weekly doctor schedules
+// ---------------------------------------------------------------------------
+
+test('schedules: unauthenticated and non-privileged callers cannot write schedules', async () => {
+  const body = { weekday: 4, startTime: '09:00', endTime: '17:00', slotMinutes: 20 };
+
+  const anonymousPost = await call('POST', `/api/v1/doctors/${doctorProfileId}/schedules`, { body });
+  assert.equal(anonymousPost.status, 401);
+  assert.equal(anonymousPost.body.error.code, 'UNAUTHENTICATED');
+
+  const patientPost = await call('POST', `/api/v1/doctors/${doctorProfileId}/schedules`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+    body,
+  });
+  assert.equal(patientPost.status, 403);
+  assert.equal(patientPost.body.error.code, 'FORBIDDEN');
+
+  const anonymousPatch = await call('PATCH', '/api/v1/schedules/aaaaaaaaaaaaaaaaaaaaaaaa', { body: { isActive: false } });
+  assert.equal(anonymousPatch.status, 401);
+  assert.equal(anonymousPatch.body.error.code, 'UNAUTHENTICATED');
+
+  const patientPatch = await call('PATCH', '/api/v1/schedules/aaaaaaaaaaaaaaaaaaaaaaaa', {
+    headers: { authorization: `Bearer ${patientToken}` },
+    body: { isActive: false },
+  });
+  assert.equal(patientPatch.status, 403);
+  assert.equal(patientPatch.body.error.code, 'FORBIDDEN');
+
+  const receptionistLogin = await call('POST', '/api/v1/auth/login', {
+    headers: PROMPT7_CLIENT,
+    body: { identifier: 'new.receptionist@example.test', password: RECEPTIONIST_PASSWORD },
+  });
+  assert.equal(receptionistLogin.status, 200, 'the accepted receptionist invitation from Prompt 3 must be able to log in');
+  receptionistToken = receptionistLogin.body.data.accessToken;
+
+  const receptionistPost = await call('POST', `/api/v1/doctors/${doctorProfileId}/schedules`, {
+    headers: { authorization: `Bearer ${receptionistToken}` },
+    body,
+  });
+  assert.equal(receptionistPost.status, 403);
+  assert.equal(receptionistPost.body.error.code, 'FORBIDDEN');
+
+  const receptionistPatch = await call('PATCH', '/api/v1/schedules/aaaaaaaaaaaaaaaaaaaaaaaa', {
+    headers: { authorization: `Bearer ${receptionistToken}` },
+    body: { isActive: false },
+  });
+  assert.equal(receptionistPatch.status, 403);
+  assert.equal(receptionistPatch.body.error.code, 'FORBIDDEN');
+});
+
+test('schedules: admin creates a weekly schedule for a doctor', async () => {
+  const result = await call('POST', `/api/v1/doctors/${doctorProfileId}/schedules`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: {
+      weekday: 1,
+      startTime: '09:00',
+      endTime: '17:00',
+      slotMinutes: 20,
+      breaks: [{ startTime: '13:00', endTime: '13:30' }],
+    },
+  });
+  assert.equal(result.status, 201);
+  const schedule = result.body.data.schedule;
+  scheduleId = schedule._id;
+  assert.equal(schedule.doctorId, doctorProfileId);
+  assert.equal(schedule.weekday, 1);
+  assert.equal(schedule.startTime, '09:00');
+  assert.equal(schedule.endTime, '17:00');
+  assert.equal(schedule.slotMinutes, 20);
+  assert.deepEqual(schedule.breaks, [{ startTime: '13:00', endTime: '13:30' }]);
+  assert.equal(schedule.isActive, true);
+
+  const list = await call('GET', `/api/v1/doctors/${doctorProfileId}/schedules`, { headers: { authorization: `Bearer ${adminToken}` } });
+  assert.equal(list.status, 200);
+  assert.equal(list.body.data.items.length, 1);
+  assert.equal(list.body.data.items[0]._id, scheduleId);
+});
+
+test('schedules: duplicate active schedules for the same doctor/day are rejected', async () => {
+  const duplicate = await call('POST', `/api/v1/doctors/${doctorProfileId}/schedules`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { weekday: 1, startTime: '10:00', endTime: '14:00', slotMinutes: 15 },
+  });
+  assert.equal(duplicate.status, 409);
+  assert.equal(duplicate.body.error.code, 'DUPLICATE_RESOURCE');
+
+  const otherDay = await call('POST', `/api/v1/doctors/${doctorProfileId}/schedules`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { weekday: 3, startTime: '09:00', endTime: '15:00', slotMinutes: 30 },
+  });
+  assert.equal(otherDay.status, 201);
+  scheduleIdWednesday = otherDay.body.data.schedule._id;
+  assert.equal(otherDay.body.data.schedule.weekday, 3);
+});
+
+test('schedules: invalid weekdays, times, slots and breaks are rejected', async () => {
+  const base = { weekday: 4, startTime: '09:00', endTime: '17:00', slotMinutes: 20 };
+  const cases: Array<Record<string, unknown>> = [
+    { ...base, weekday: 7 },
+    { ...base, weekday: -1 },
+    { ...base, weekday: 1.5 },
+    { ...base, startTime: '9:00' },
+    { ...base, endTime: '24:00' },
+    { ...base, startTime: '17:00', endTime: '09:00' },
+    { ...base, slotMinutes: 0 },
+    { ...base, slotMinutes: -20 },
+    { ...base, slotMinutes: 15.5 },
+    { ...base, breaks: [{ startTime: '12:00', endTime: '11:00' }] },
+    { ...base, breaks: [{ startTime: '08:00', endTime: '10:00' }] },
+    { ...base, breaks: [{ startTime: '16:00', endTime: '18:00' }] },
+    { ...base, breaks: [{ startTime: '10:00', endTime: '11:00' }, { startTime: '10:30', endTime: '11:30' }] },
+    { ...base, unknownField: true },
+  ];
+  for (const body of cases) {
+    const result = await call('POST', `/api/v1/doctors/${doctorProfileId}/schedules`, {
+      headers: { authorization: `Bearer ${adminToken}` },
+      body,
+    });
+    assert.equal(result.status, 422, `expected 422 for ${JSON.stringify(body).slice(0, 70)}`);
+    assert.equal(result.body.error.code, 'VALIDATION_ERROR');
+  }
+});
+
+test('schedules: invalid or inactive doctor profiles are rejected', async () => {
+  const body = { weekday: 6, startTime: '09:00', endTime: '13:00', slotMinutes: 20 };
+
+  const missing = await call('POST', '/api/v1/doctors/ffffffffffffffffffffffff/schedules', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body,
+  });
+  assert.equal(missing.status, 404);
+  assert.equal(missing.body.error.code, 'NOT_FOUND');
+
+  const malformed = await call('POST', '/api/v1/doctors/not-an-id/schedules', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body,
+  });
+  assert.equal(malformed.status, 400);
+  assert.equal(malformed.body.error.code, 'VALIDATION_ERROR');
+
+  const deactivate = await call('PATCH', `/api/v1/doctors/${doctorProfileId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { isActive: false },
+  });
+  assert.equal(deactivate.status, 200);
+
+  const whileInactive = await call('POST', `/api/v1/doctors/${doctorProfileId}/schedules`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body,
+  });
+  assert.equal(whileInactive.status, 422, 'inactive doctor profiles cannot receive schedules');
+  assert.equal(whileInactive.body.error.code, 'VALIDATION_ERROR');
+
+  // The inactive doctor also disappears from patient-facing schedule reads.
+  const patientRead = await call('GET', `/api/v1/doctors/${doctorProfileId}/schedules`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(patientRead.status, 404);
+  assert.equal(patientRead.body.error.code, 'NOT_FOUND');
+
+  const adminRead = await call('GET', `/api/v1/doctors/${doctorProfileId}/schedules`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(adminRead.status, 200, 'admins still see inactive doctors schedules');
+
+  const reactivate = await call('PATCH', `/api/v1/doctors/${doctorProfileId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { isActive: true },
+  });
+  assert.equal(reactivate.status, 200);
+});
+
+test('schedules: the owning doctor can manage only their own schedule', async () => {
+  const login = await call('POST', '/api/v1/auth/login', {
+    headers: PROMPT7_CLIENT,
+    body: { identifier: 'new.doctor@example.test', password: DOCTOR_PASSWORD },
+  });
+  assert.equal(login.status, 200, 'the accepted doctor invitation from Prompt 3 must be able to log in');
+  doctorToken = login.body.data.accessToken;
+
+  const ownList = await call('GET', `/api/v1/doctors/${doctorProfileId}/schedules`, {
+    headers: { authorization: `Bearer ${doctorToken}` },
+  });
+  assert.equal(ownList.status, 200);
+
+  const ownCreate = await call('POST', `/api/v1/doctors/${doctorProfileId}/schedules`, {
+    headers: { authorization: `Bearer ${doctorToken}` },
+    body: { weekday: 5, startTime: '10:00', endTime: '14:00', slotMinutes: 30 },
+  });
+  assert.equal(ownCreate.status, 201);
+  doctorScheduleId = ownCreate.body.data.schedule._id;
+  assert.equal(ownCreate.body.data.schedule.weekday, 5);
+
+  // Admin prepares a schedule on another doctor for the cross-doctor checks.
+  const otherCreate = await call('POST', `/api/v1/doctors/${secondProfileId}/schedules`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { weekday: 1, startTime: '09:00', endTime: '12:00', slotMinutes: 20 },
+  });
+  assert.equal(otherCreate.status, 201);
+  otherScheduleId = otherCreate.body.data.schedule._id;
+
+  const crossCreate = await call('POST', `/api/v1/doctors/${secondProfileId}/schedules`, {
+    headers: { authorization: `Bearer ${doctorToken}` },
+    body: { weekday: 2, startTime: '09:00', endTime: '12:00', slotMinutes: 20 },
+  });
+  assert.equal(crossCreate.status, 403, 'a doctor must not schedule another doctor');
+  assert.equal(crossCreate.body.error.code, 'FORBIDDEN');
+
+  const crossUpdate = await call('PATCH', `/api/v1/schedules/${otherScheduleId}`, {
+    headers: { authorization: `Bearer ${doctorToken}` },
+    body: { slotMinutes: 45 },
+  });
+  assert.equal(crossUpdate.status, 403, 'a doctor must not update another doctors schedule');
+  assert.equal(crossUpdate.body.error.code, 'FORBIDDEN');
+
+  const ownUpdate = await call('PATCH', `/api/v1/schedules/${doctorScheduleId}`, {
+    headers: { authorization: `Bearer ${doctorToken}` },
+    body: { slotMinutes: 25 },
+  });
+  assert.equal(ownUpdate.status, 200);
+  assert.equal(ownUpdate.body.data.schedule.slotMinutes, 25);
+
+  // Reading an available doctor's schedule is allowed for any caller.
+  const patientRead = await call('GET', `/api/v1/doctors/${doctorProfileId}/schedules`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(patientRead.status, 200);
+  assert.ok(patientRead.body.data.items.every((item: { isActive: boolean }) => item.isActive));
+});
+
+test('schedules: admin updates a schedule and protected fields stay fixed', async () => {
+  const update = await call('PATCH', `/api/v1/schedules/${scheduleId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: {
+      weekday: 2,
+      startTime: '10:00',
+      endTime: '16:00',
+      slotMinutes: 15,
+      breaks: [{ startTime: '12:00', endTime: '13:00' }],
+    },
+  });
+  assert.equal(update.status, 200);
+  const schedule = update.body.data.schedule;
+  assert.equal(schedule.weekday, 2);
+  assert.equal(schedule.startTime, '10:00');
+  assert.equal(schedule.endTime, '16:00');
+  assert.equal(schedule.slotMinutes, 15);
+  assert.deepEqual(schedule.breaks, [{ startTime: '12:00', endTime: '13:00' }]);
+  assert.equal(schedule.doctorId, doctorProfileId, 'the linked doctor must never change');
+
+  const relink = await call('PATCH', `/api/v1/schedules/${scheduleId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { doctorId: secondDoctorUserId },
+  });
+  assert.equal(relink.status, 422, 'doctorId is not writable through PATCH');
+  assert.equal(relink.body.error.code, 'VALIDATION_ERROR');
+
+  const empty = await call('PATCH', `/api/v1/schedules/${scheduleId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: {},
+  });
+  assert.equal(empty.status, 422);
+  assert.equal(empty.body.error.code, 'VALIDATION_ERROR');
+
+  const conflict = await call('PATCH', `/api/v1/schedules/${scheduleId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { weekday: 5 },
+  });
+  assert.equal(conflict.status, 409, 'moving a schedule onto an occupied weekday is rejected');
+  assert.equal(conflict.body.error.code, 'DUPLICATE_RESOURCE');
+
+  const malformed = await call('PATCH', '/api/v1/schedules/not-an-id', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { slotMinutes: 20 },
+  });
+  assert.equal(malformed.status, 400);
+
+  const missing = await call('PATCH', '/api/v1/schedules/ffffffffffffffffffffffff', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { slotMinutes: 20 },
+  });
+  assert.equal(missing.status, 404);
+});
+
+test('schedules: deactivation allows a replacement schedule for the same day', async () => {
+  const deactivate = await call('PATCH', `/api/v1/schedules/${scheduleId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { isActive: false },
+  });
+  assert.equal(deactivate.status, 200);
+  assert.equal(deactivate.body.data.schedule.isActive, false);
+
+  const replacement = await call('POST', `/api/v1/doctors/${doctorProfileId}/schedules`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { weekday: 2, startTime: '09:00', endTime: '12:00', slotMinutes: 15 },
+  });
+  assert.equal(replacement.status, 201, 'an inactive row for the same day must not block a replacement');
+  replacementScheduleId = replacement.body.data.schedule._id;
+
+  const duplicate = await call('POST', `/api/v1/doctors/${doctorProfileId}/schedules`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { weekday: 2, startTime: '13:00', endTime: '17:00', slotMinutes: 20 },
+  });
+  assert.equal(duplicate.status, 409);
+
+  const adminList = await call('GET', `/api/v1/doctors/${doctorProfileId}/schedules`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(adminList.status, 200);
+  const adminIds = adminList.body.data.items.map((item: { _id: string }) => item._id);
+  assert.equal(adminIds.length, 4, 'the admin list includes the inactive schedule');
+  assert.ok(adminIds.includes(scheduleId));
+
+  const patientList = await call('GET', `/api/v1/doctors/${doctorProfileId}/schedules`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(patientList.status, 200);
+  const patientIds = patientList.body.data.items.map((item: { _id: string }) => item._id);
+  assert.equal(patientIds.length, 3, 'patient-facing reads only contain active schedules');
+  assert.ok(!patientIds.includes(scheduleId));
+  assert.ok(patientList.body.data.items.every((item: { isActive: boolean }) => item.isActive));
+
+  const anonymousList = await call('GET', `/api/v1/doctors/${doctorProfileId}/schedules`);
+  assert.equal(anonymousList.status, 200);
+  assert.equal(anonymousList.body.data.items.length, 3);
+
+  const doctorList = await call('GET', `/api/v1/doctors/${doctorProfileId}/schedules`, {
+    headers: { authorization: `Bearer ${doctorToken}` },
+  });
+  assert.equal(doctorList.status, 200);
+  assert.equal(doctorList.body.data.items.length, 3);
+
+  const serialized = JSON.stringify(patientList.body);
+  assert.ok(!serialized.includes('passwordHash'), 'schedule responses must not carry account material');
+  assert.ok(!serialized.includes('refreshToken'), 'schedule responses must not carry session material');
+});
+
+test('schedules: schedule changes are audited', async () => {
+  const created = await AuditLog.find({
+    action: 'schedule.created',
+    resourceId: { $in: [scheduleId, scheduleIdWednesday, doctorScheduleId, otherScheduleId, replacementScheduleId] },
+  }).lean();
+  assert.equal(created.length, 5, 'every schedule creation must be audited');
+
+  const adminUpdates = await AuditLog.find({ action: 'schedule.updated', resourceId: scheduleId }).lean();
+  assert.ok(adminUpdates.length >= 2, 'the time change and the deactivation must be audited');
+  assert.ok(
+    adminUpdates.some((entry) => Array.isArray(entry.summary?.changedFields) && entry.summary.changedFields.includes('weekday')),
+    'the audit records which fields changed',
+  );
+
+  const doctorUpdates = await AuditLog.find({ action: 'schedule.updated', resourceId: doctorScheduleId }).lean();
+  assert.ok(doctorUpdates.length >= 1, 'doctor self-service updates must be audited');
+  assert.equal(String(doctorUpdates[0]?.actorUserId), doctorUserId, 'the audit attributes the change to the doctor');
 });

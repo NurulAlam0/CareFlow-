@@ -37,7 +37,8 @@ const menus: Record<CareFlowRole, { label: string; href: string; icon: typeof La
   ],
   patient: [
     { label: 'Dashboard', href: '/patient/dashboard', icon: LayoutDashboard },
-    { label: 'Book Appointment', href: '/patient/appointments/book', icon: CalendarDays },
+    // "Book Appointment" (/patient/appointments/book) is hidden until the
+    // Phase 2 booking page exists — the link previously 404'd.
     { label: 'My Appointments', href: '/patient/appointments', icon: ClipboardList },
     { label: 'My Queue Status', href: '/patient/queue', icon: Activity },
     { label: 'My Prescriptions', href: '/patient/prescriptions', icon: FileText },
