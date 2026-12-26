@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PortalShell } from '@/components/portal-shell';
 import { RequireRole } from '@/components/require-role';
 import { apiRequest } from '@/lib/api';
@@ -30,27 +30,37 @@ function timeLabel(iso: string | null) {
 export default function PatientAppointmentsPage() {
   const [items, setItems] = useState<Appointment[]>([]);
   const [page, setPage] = useState(1);
+  const pageRef = useRef(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const loadingRef = useRef(false);
 
   const load = useCallback(async (p: number) => {
+    if (loadingRef.current) return;
+    loadingRef.current = true;
     setLoading(true);
     setError('');
     try {
       const result = await apiRequest<ListResponse>('/appointments?page=' + p + '&limit=20');
       setItems(result.items);
       setPage(result.pagination.page);
+      pageRef.current = result.pagination.page;
       setTotalPages(result.pagination.pages || 1);
     } catch (e) {
       setItems([]);
       setError(e instanceof Error ? e.message : 'Failed to load appointments.');
     } finally {
+      loadingRef.current = false;
       setLoading(false);
     }
   }, []);
 
   useEffect(() => { void load(1); }, [load]);
+  useEffect(() => {
+    const id = setInterval(() => { void load(pageRef.current); }, 5000);
+    return () => clearInterval(id);
+  }, [load, page]);
 
   return (
     <RequireRole roles={['patient']}>

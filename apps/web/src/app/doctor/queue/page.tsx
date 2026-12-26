@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PortalShell } from '@/components/portal-shell';
 import { RequireRole } from '@/components/require-role';
 import { apiRequest } from '@/lib/api';
@@ -19,9 +19,12 @@ export default function DoctorQueuePage() {
   const [items, setItems] = useState<QueueItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const loadingRef = useRef(false);
 
   const load = useCallback(async () => {
     if (!doctorId || !date) return;
+    if (loadingRef.current) return;
+    loadingRef.current = true;
     setLoading(true);
     setError('');
     try {
@@ -31,11 +34,16 @@ export default function DoctorQueuePage() {
       setItems([]);
       setError(e instanceof Error ? e.message : 'Failed to load queue.');
     } finally {
+      loadingRef.current = false;
       setLoading(false);
     }
   }, [doctorId, date]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const id = setInterval(() => { void load(); }, 5000);
+    return () => clearInterval(id);
+  }, [load]);
 
   const act = async (id: string, body: any) => {
     try {
