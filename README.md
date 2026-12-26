@@ -80,6 +80,10 @@ The script fails when required credentials are missing, enforces a long password
 - `GET /api/v1/users/:id` (Admin; safe user details)
 - `PATCH /api/v1/users/:id` (Admin; suspend/reactivate — `active` ↔ `suspended` only, revokes sessions on suspend, protects the last active admin)
 - `POST /api/v1/auth/accept-invitation` (redeems a single-use invitation token and sets the password)
+- `GET /api/v1/doctors` (listing by policy: non-admin/anonymous callers see only available doctors — active profile, active linked user, active department; Admin can pass `includeInactive=true`; search, `departmentId` and pagination filters)
+- `POST /api/v1/doctors` (Admin; links a doctor profile to an existing `doctor` user — unique profile per user, validated department and consultation fee)
+- `GET /api/v1/doctors/:id` (same visibility policy as the listing; `404` for profiles not available to the caller)
+- `PATCH /api/v1/doctors/:id` (Admin; profile fields and activate/deactivate — the user link and `doctorCode` cannot be rewritten)
 
 All API responses use `{ success, data, meta }` or `{ success, error, meta }` envelopes.
 
@@ -99,7 +103,7 @@ apps/web/
 - `npm run check:syntax` — TypeScript/TSX syntax scan only; it is not a type-check.
 - `npm run typecheck` — TypeScript compiler check.
 - `npm test` — unit tests (validation schemas, rate limiter, origin check, token hashing, response envelopes).
-- `npm run test:integration` — boots the real Next.js server against a local replica-set MongoDB and exercises health, registration/login/refresh/logout, session rotation and revocation, RBAC, department CRUD, audit logging, rate limiting, origin rejection, index integrity, and Admin staff invitations/user management (49 tests).
+- `npm run test:integration` — boots the real Next.js server against a local replica-set MongoDB and exercises health, registration/login/refresh/logout, session rotation and revocation, RBAC, department CRUD, audit logging, rate limiting, origin rejection, index integrity, Admin staff invitations/user management, and doctor profile management (68 tests).
 - `npm run build` — production build.
 
 ## First milestone acceptance checks
@@ -112,6 +116,7 @@ apps/web/
 - Only Admin can create/update departments.
 - Only Admin can list users and invite Doctor/Receptionist accounts; invited accounts start `invited` and become `active` only through single-use invitation acceptance.
 - Suspend/reactivate only moves accounts between `active` and `suspended`, revokes sessions on suspend, and protects the last active admin.
+- Doctor profiles are Admin-only, linked to exactly one `doctor` user (unique profile), and disappear from patient-facing listings when the profile is inactive, the linked user is not active, or no referenced department is active.
 - Duplicate email/phone and department slug conflicts return controlled conflict errors.
 
 ## Architecture and next build order

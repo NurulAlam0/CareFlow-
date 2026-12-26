@@ -1,4 +1,4 @@
-import { Schema, model, models } from 'mongoose';
+import { Schema, model, models, type InferSchemaType } from 'mongoose';
 
 const doctorProfileSchema = new Schema({
   userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
@@ -18,6 +18,8 @@ const doctorProfileSchema = new Schema({
 }, { timestamps: true, versionKey: false });
 
 doctorProfileSchema.index({ departmentIds: 1, isActive: 1, isPublished: 1 });
+
+export type DoctorProfileDocument = InferSchemaType<typeof doctorProfileSchema>;
 
 function buildDoctorProfileModel() {
   return model('DoctorProfile', doctorProfileSchema);

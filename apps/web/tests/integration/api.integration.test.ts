@@ -12,6 +12,7 @@ import { Session } from '../../src/server/modules/auth/session.model';
 import { PatientProfile } from '../../src/server/modules/patients/patient-profile.model';
 import { User } from '../../src/server/modules/users/user.model';
 import { Invitation } from '../../src/server/modules/users/invitation.model';
+import { DoctorProfile } from '../../src/server/modules/doctors/doctor-profile.model';
 
 /**
  * End-to-end verification of the migrated Route Handlers.
@@ -55,6 +56,14 @@ let secondAdminId = '';
  * therefore their own bucket.
  */
 const PROMPT3_CLIENT = { 'x-forwarded-for': '203.0.113.50' };
+
+/** Prompt 4: doctor profile management fixtures created through the API. */
+let cardiologyId = '';
+let neurologyId = '';
+let doctorProfileId = '';
+let secondProfileId = '';
+let doctorUserId = '';
+let secondDoctorUserId = '';
 
 let server: ChildProcess | undefined;
 
@@ -143,6 +152,9 @@ before(async () => {
     // its indexes before the server starts so Mongoose's automatic index
     // creation cannot race with the tests below.
     Invitation.createIndexes(),
+    // Prompt 4: same treatment for the (already existing) DoctorProfile
+    // collection, which the test suite did not touch before.
+    DoctorProfile.createIndexes(),
   ]);
 
   await User.create({
@@ -495,6 +507,12 @@ test('security: model unique indexes are intact', async () => {
   const departmentIndexes = await Department.collection.indexes();
   const slugIndex = departmentIndexes.find((index) => index.key && (index.key as any).slug === 1);
   assert.ok(slugIndex?.unique, 'Department.slug must be uniquely indexed');
+
+  const doctorIndexes = await DoctorProfile.collection.indexes();
+  const doctorUserIndex = doctorIndexes.find((index) => index.key && (index.key as any).userId === 1);
+  const doctorCodeIndex = doctorIndexes.find((index) => index.key && (index.key as any).doctorCode === 1);
+  assert.ok(doctorUserIndex?.unique, 'DoctorProfile.userId must be uniquely indexed');
+  assert.ok(doctorCodeIndex?.unique, 'DoctorProfile.doctorCode must be uniquely indexed');
 });
 
 test('security: auth endpoints are rate limited (429 after the window is exhausted)', async () => {
@@ -831,4 +849,324 @@ test('users: audit logging for invitations and status changes', async () => {
   assert.ok(statusAudits.length >= 1, 'user.status.updated must be audited');
   const acceptAudit = await AuditLog.find({ action: 'user.invitation.accepted', resourceId: String(invited?.userId) }).lean();
   assert.ok(acceptAudit.length >= 1, 'user.invitation.accepted must be audited');
+});
+// ---------------------------------------------------------------------------
+// Prompt 4: doctor profile management
+// ---------------------------------------------------------------------------
+
+test('doctors: anonymous listing works and starts empty', async () => {
+  const result = await call('GET', '/api/v1/doctors');
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body.data.items, []);
+  assert.equal(result.body.data.pagination.total, 0);
+});
+
+test('doctors: non-admin callers cannot create or update profiles', async () => {
+  const create = await call('POST', '/api/v1/doctors', {
+    headers: { authorization: `Bearer ${patientToken}` },
+    body: { userId: 'aaaaaaaaaaaaaaaaaaaaaaaa', departmentIds: ['bbbbbbbbbbbbbbbbbbbbbbbb'], specialty: 'Nope', consultationFeeMinor: 100 },
+  });
+  assert.equal(create.status, 403);
+  assert.equal(create.body.error.code, 'FORBIDDEN');
+
+  const update = await call('PATCH', '/api/v1/doctors/aaaaaaaaaaaaaaaaaaaaaaaa', {
+    headers: { authorization: `Bearer ${patientToken}` },
+    body: { isActive: false },
+  });
+  assert.equal(update.status, 403);
+  assert.equal(update.body.error.code, 'FORBIDDEN');
+});
+
+test('doctors: admin creates the departments used by doctor profiles', async () => {
+  const cardiology = await call('POST', '/api/v1/departments', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { name: 'Cardiology' },
+  });
+  assert.equal(cardiology.status, 201);
+  cardiologyId = String(cardiology.body.data.department._id);
+
+  const neurology = await call('POST', '/api/v1/departments', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { name: 'Neurology' },
+  });
+  assert.equal(neurology.status, 201);
+  neurologyId = String(neurology.body.data.department._id);
+});
+
+test('doctors: admin creates a doctor profile linked to a Doctor user', async () => {
+  const doctorUser = await User.findOne({ email: 'new.doctor@example.test' }).lean();
+  assert.ok(doctorUser, 'the invited-then-accepted doctor from Prompt 3 must exist');
+  doctorUserId = String(doctorUser?._id);
+
+  const result = await call('POST', '/api/v1/doctors', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: {
+      userId: doctorUserId,
+      departmentIds: [cardiologyId],
+      specialty: 'Cardiology',
+      qualifications: ['MBBS', 'MD (Cardiology)'],
+      consultationFeeMinor: 50000,
+      bio: 'Experienced cardiologist.',
+    },
+  });
+  assert.equal(result.status, 201);
+  const doctor = result.body.data.doctor;
+  doctorProfileId = doctor._id;
+  assert.match(doctor.doctorCode, /^DOC-\d{4}-[0-9A-F]{10}$/);
+  assert.equal(doctor.isActive, true);
+  assert.equal(doctor.user.id, doctorUserId);
+  assert.equal(doctor.user.fullName, 'Dr. New Doctor');
+  assert.equal(doctor.user.email, 'new.doctor@example.test');
+  assert.equal(doctor.user.role, 'doctor');
+  assert.equal(doctor.user.status, 'active');
+  assert.equal(doctor.departmentIds[0].name, 'Cardiology');
+  assert.equal(doctor.departmentIds[0].isActive, true);
+  assert.equal(doctor.consultationFeeMinor, 50000);
+  assert.deepEqual(doctor.qualifications, ['MBBS', 'MD (Cardiology)']);
+  assert.equal(doctor.passwordHash, undefined);
+});
+
+test('doctors: linking a non-doctor user is rejected', async () => {
+  const patient = await User.findOne({ email: PATIENT_EMAIL }).lean();
+  assert.ok(patient);
+  const result = await call('POST', '/api/v1/doctors', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { userId: String(patient?._id), departmentIds: [cardiologyId], specialty: 'Cardiology', consultationFeeMinor: 100 },
+  });
+  assert.equal(result.status, 422);
+  assert.equal(result.body.error.code, 'VALIDATION_ERROR');
+});
+
+test('doctors: unknown or malformed departments are rejected', async () => {
+  const unknown = await call('POST', '/api/v1/doctors', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { userId: doctorUserId, departmentIds: ['ffffffffffffffffffffffff'], specialty: 'Cardiology', consultationFeeMinor: 100 },
+  });
+  assert.equal(unknown.status, 422);
+  assert.equal(unknown.body.error.code, 'VALIDATION_ERROR');
+
+  const malformed = await call('POST', '/api/v1/doctors', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { userId: doctorUserId, departmentIds: ['not-an-object-id'], specialty: 'Cardiology', consultationFeeMinor: 100 },
+  });
+  assert.equal(malformed.status, 422);
+  assert.equal(malformed.body.error.code, 'VALIDATION_ERROR');
+});
+
+test('doctors: invalid consultation fees are rejected', async () => {
+  for (const fee of [-1, 1.5]) {
+    const result = await call('POST', '/api/v1/doctors', {
+      headers: { authorization: `Bearer ${adminToken}` },
+      body: { userId: doctorUserId, departmentIds: [cardiologyId], specialty: 'Cardiology', consultationFeeMinor: fee },
+    });
+    assert.equal(result.status, 422);
+    assert.equal(result.body.error.code, 'VALIDATION_ERROR');
+  }
+});
+
+test('doctors: a second profile for the same user is rejected', async () => {
+  const result = await call('POST', '/api/v1/doctors', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { userId: doctorUserId, departmentIds: [cardiologyId], specialty: 'Cardiology', consultationFeeMinor: 100 },
+  });
+  assert.equal(result.status, 409);
+  assert.equal(result.body.error.code, 'DUPLICATE_RESOURCE');
+});
+
+test('doctors: a profile can be created for an invited Doctor user', async () => {
+  const invited = await User.findOne({ email: 'third.user@example.test' }).lean();
+  assert.ok(invited, 'the still-invited doctor from Prompt 3 must exist');
+  secondDoctorUserId = String(invited?._id);
+
+  const result = await call('POST', '/api/v1/doctors', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { userId: secondDoctorUserId, departmentIds: [neurologyId], specialty: 'Neurology', consultationFeeMinor: 70000 },
+  });
+  assert.equal(result.status, 201);
+  secondProfileId = result.body.data.doctor._id;
+  assert.notEqual(secondProfileId, doctorProfileId);
+  assert.equal(result.body.data.doctor.user.status, 'invited');
+});
+
+test('doctors: admin list supports pagination, search and department filters', async () => {
+  const page1 = await call('GET', '/api/v1/doctors?includeInactive=true&limit=1&page=1', { headers: { authorization: `Bearer ${adminToken}` } });
+  assert.equal(page1.status, 200);
+  assert.equal(page1.body.data.items.length, 1);
+  assert.equal(page1.body.data.pagination.total, 2);
+  assert.equal(page1.body.data.pagination.pages, 2);
+
+  const search = await call('GET', '/api/v1/doctors?includeInactive=true&search=Third', { headers: { authorization: `Bearer ${adminToken}` } });
+  assert.equal(search.status, 200);
+  assert.equal(search.body.data.items.length, 1);
+  assert.equal(search.body.data.items[0]._id, secondProfileId);
+
+  const noMatch = await call('GET', '/api/v1/doctors?includeInactive=true&search=nobody-here', { headers: { authorization: `Bearer ${adminToken}` } });
+  assert.equal(noMatch.body.data.items.length, 0);
+
+  const byDepartment = await call('GET', `/api/v1/doctors?includeInactive=true&departmentId=${cardiologyId}`, { headers: { authorization: `Bearer ${adminToken}` } });
+  assert.equal(byDepartment.body.data.items.length, 1);
+  assert.equal(byDepartment.body.data.items[0]._id, doctorProfileId);
+
+  const malformed = await call('GET', '/api/v1/doctors?departmentId=not-an-id', { headers: { authorization: `Bearer ${adminToken}` } });
+  assert.equal(malformed.status, 400);
+  assert.equal(malformed.body.error.code, 'VALIDATION_ERROR');
+});
+
+test('doctors: invalid detail identifiers return 400', async () => {
+  const result = await call('GET', '/api/v1/doctors/not-an-object-id', { headers: { authorization: `Bearer ${adminToken}` } });
+  assert.equal(result.status, 400);
+  assert.equal(result.body.error.code, 'VALIDATION_ERROR');
+});
+
+test('doctors: patient-facing listing shows only available doctors', async () => {
+  // The invited (non-active) doctor user's profile must not appear for patients,
+  // even when the caller asks for includeInactive=true (admin-only flag).
+  const asPatient = await call('GET', '/api/v1/doctors?includeInactive=true', { headers: { authorization: `Bearer ${patientToken}` } });
+  assert.equal(asPatient.status, 200);
+  const patientIds = asPatient.body.data.items.map((item: { _id: string }) => item._id);
+  assert.deepEqual(patientIds, [doctorProfileId], 'only the active doctor with an active user and an active department is available');
+  assert.equal(asPatient.body.data.items[0].user.email, undefined, 'patient-facing responses must not expose user email');
+  assert.equal(asPatient.body.data.items[0].user.status, undefined, 'patient-facing responses must not expose account status');
+
+  const anonymous = await call('GET', '/api/v1/doctors');
+  assert.equal(anonymous.status, 200);
+  assert.deepEqual(anonymous.body.data.items.map((item: { _id: string }) => item._id), [doctorProfileId]);
+
+  const anonymousDetail = await call('GET', `/api/v1/doctors/${doctorProfileId}`);
+  assert.equal(anonymousDetail.status, 200);
+  assert.equal(anonymousDetail.body.data.doctor.user.email, undefined);
+
+  const admin = await call('GET', '/api/v1/doctors?includeInactive=true', { headers: { authorization: `Bearer ${adminToken}` } });
+  assert.equal(admin.body.data.items.length, 2, 'the admin management list includes the invited user profile');
+  assert.equal(admin.body.data.items[0].user.email !== undefined, true, 'admin responses include the linked account details');
+});
+
+test('doctors: deactivated profiles disappear from patient-facing views', async () => {
+  const deactivate = await call('PATCH', `/api/v1/doctors/${doctorProfileId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { isActive: false },
+  });
+  assert.equal(deactivate.status, 200);
+  assert.equal(deactivate.body.data.doctor.isActive, false);
+
+  const asPatient = await call('GET', '/api/v1/doctors', { headers: { authorization: `Bearer ${patientToken}` } });
+  assert.ok(!asPatient.body.data.items.some((item: { _id: string }) => item._id === doctorProfileId));
+
+  const detail = await call('GET', `/api/v1/doctors/${doctorProfileId}`, { headers: { authorization: `Bearer ${patientToken}` } });
+  assert.equal(detail.status, 404);
+  assert.equal(detail.body.error.code, 'NOT_FOUND');
+
+  const adminDetail = await call('GET', `/api/v1/doctors/${doctorProfileId}`, { headers: { authorization: `Bearer ${adminToken}` } });
+  assert.equal(adminDetail.status, 200, 'admins still manage deactivated profiles');
+
+  const reactivate = await call('PATCH', `/api/v1/doctors/${doctorProfileId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { isActive: true },
+  });
+  assert.equal(reactivate.status, 200);
+  assert.equal(reactivate.body.data.doctor.isActive, true);
+});
+
+test('doctors: suspended linked users disappear from patient-facing views', async () => {
+  const suspend = await call('PATCH', `/api/v1/users/${doctorUserId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { status: 'suspended' },
+  });
+  assert.equal(suspend.status, 200);
+
+  const asPatient = await call('GET', '/api/v1/doctors', { headers: { authorization: `Bearer ${patientToken}` } });
+  assert.ok(!asPatient.body.data.items.some((item: { _id: string }) => item._id === doctorProfileId));
+
+  const admin = await call('GET', '/api/v1/doctors?includeInactive=true', { headers: { authorization: `Bearer ${adminToken}` } });
+  assert.ok(admin.body.data.items.some((item: { _id: string }) => item._id === doctorProfileId), 'admins still manage the profile');
+
+  const reactivate = await call('PATCH', `/api/v1/users/${doctorUserId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { status: 'active' },
+  });
+  assert.equal(reactivate.status, 200);
+});
+
+test('doctors: inactive departments remove doctors from patient-facing views', async () => {
+  const deactivate = await call('PATCH', `/api/v1/departments/${cardiologyId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { isActive: false },
+  });
+  assert.equal(deactivate.status, 200);
+
+  const asPatient = await call('GET', '/api/v1/doctors', { headers: { authorization: `Bearer ${patientToken}` } });
+  assert.ok(!asPatient.body.data.items.some((item: { _id: string }) => item._id === doctorProfileId));
+
+  const admin = await call('GET', '/api/v1/doctors?includeInactive=true', { headers: { authorization: `Bearer ${adminToken}` } });
+  assert.ok(admin.body.data.items.some((item: { _id: string }) => item._id === doctorProfileId), 'admins still manage the profile');
+
+  const reactivate = await call('PATCH', `/api/v1/departments/${cardiologyId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { isActive: true },
+  });
+  assert.equal(reactivate.status, 200);
+});
+
+test('doctors: admin updates profile fields', async () => {
+  const update = await call('PATCH', `/api/v1/doctors/${doctorProfileId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: {
+      specialty: 'Interventional Cardiology',
+      consultationFeeMinor: 75000,
+      bio: 'Updated bio.',
+      qualifications: ['MBBS', 'MD', 'DM (Cardiology)'],
+    },
+  });
+  assert.equal(update.status, 200);
+  assert.equal(update.body.data.doctor.specialty, 'Interventional Cardiology');
+  assert.equal(update.body.data.doctor.consultationFeeMinor, 75000);
+  assert.equal(update.body.data.doctor.bio, 'Updated bio.');
+  assert.deepEqual(update.body.data.doctor.qualifications, ['MBBS', 'MD', 'DM (Cardiology)']);
+
+  const asPatient = await call('GET', `/api/v1/doctors/${doctorProfileId}`, { headers: { authorization: `Bearer ${patientToken}` } });
+  assert.equal(asPatient.status, 200);
+  assert.equal(asPatient.body.data.doctor.specialty, 'Interventional Cardiology');
+  assert.equal(asPatient.body.data.doctor.consultationFeeMinor, 75000);
+});
+
+test('doctors: the user link and doctor code cannot be rewritten', async () => {
+  const relink = await call('PATCH', `/api/v1/doctors/${doctorProfileId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { userId: secondDoctorUserId },
+  });
+  assert.equal(relink.status, 422);
+  assert.equal(relink.body.error.code, 'VALIDATION_ERROR');
+
+  const recode = await call('PATCH', `/api/v1/doctors/${doctorProfileId}`, {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { doctorCode: 'DOC-2000-0000000000' },
+  });
+  assert.equal(recode.status, 422);
+  assert.equal(recode.body.error.code, 'VALIDATION_ERROR');
+});
+
+test('doctors: responses never expose authentication material', async () => {
+  const results = await Promise.all([
+    call('GET', '/api/v1/doctors?includeInactive=true', { headers: { authorization: `Bearer ${adminToken}` } }),
+    call('GET', `/api/v1/doctors/${doctorProfileId}`, { headers: { authorization: `Bearer ${adminToken}` } }),
+    call('GET', '/api/v1/doctors', { headers: { authorization: `Bearer ${patientToken}` } }),
+    call('GET', `/api/v1/doctors/${doctorProfileId}`, { headers: { authorization: `Bearer ${patientToken}` } }),
+  ]);
+  for (const result of results) {
+    assert.equal(result.status, 200);
+    const serialized = JSON.stringify(result.body);
+    assert.ok(!serialized.includes('passwordHash'), 'password hash must never be serialized');
+    assert.ok(!serialized.includes('refreshToken'), 'refresh tokens must never be serialized');
+    assert.ok(!serialized.includes('accessToken'), 'access tokens must never be serialized');
+    assert.ok(!serialized.includes('tokenHash'), 'token hashes must never be serialized');
+  }
+});
+
+test('doctors: profile changes are audited', async () => {
+  const created = await AuditLog.find({ action: 'doctor.created', resourceId: { $in: [doctorProfileId, secondProfileId] } }).lean();
+  assert.equal(created.length, 2, 'both profile creations must be audited');
+
+  const updated = await AuditLog.find({ action: 'doctor.updated', resourceId: doctorProfileId }).lean();
+  assert.ok(updated.length >= 1, 'profile updates must be audited');
+  assert.ok(updated.some((entry) => Array.isArray(entry.summary?.changedFields)), 'updates record the changed fields');
 });
