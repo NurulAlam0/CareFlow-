@@ -3264,3 +3264,97 @@ test("analytics: empty database returns zeros", async () => {
   assert.equal(result.body.data.revenueMinor, 0);
   assert.equal(result.body.data.unpaidBills, 0);
 });
+
+test("analytics: admin date filter changes results", async () => {
+  await Appointment.insertMany([
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-09-01", serialNumber: 1, status: "BOOKED", isActiveBooking: true },
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-09-01", serialNumber: 2, status: "COMPLETED", isActiveBooking: true },
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-09-02", serialNumber: 1, status: "BOOKED", isActiveBooking: true },
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-09-02", serialNumber: 2, status: "BOOKED", isActiveBooking: true },
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-09-02", serialNumber: 3, status: "CANCELLED", isActiveBooking: false },
+  ]);
+
+  const d1 = await call("GET", "/analytics/admin?date=2027-09-01", { headers: { authorization: "Bearer " + adminToken } });
+  assert.equal(d1.status, 200);
+  assert.equal(d1.body.data.totalAppointments, 2);
+  assert.equal(d1.body.data.appointmentsByStatus.BOOKED, 1);
+  assert.equal(d1.body.data.appointmentsByStatus.COMPLETED, 1);
+
+  const d2 = await call("GET", "/analytics/admin?date=2027-09-02", { headers: { authorization: "Bearer " + adminToken } });
+  assert.equal(d2.status, 200);
+  assert.equal(d2.body.data.totalAppointments, 3);
+  assert.equal(d2.body.data.appointmentsByStatus.BOOKED, 2);
+  assert.equal(d2.body.data.appointmentsByStatus.CANCELLED, 1);
+
+  assert.notEqual(d1.body.data.totalAppointments, d2.body.data.totalAppointments, "date filter must change results");
+});
+
+test("analytics: appointments by department with no double counting", async () => {
+  const deptCardio = await Department.create({ name: "Analytics Cardiology", slug: "analytics-cardiology", isActive: true });
+  const deptNeuro = await Department.create({ name: "Analytics Neurology", slug: "analytics-neurology", isActive: true });
+
+  const doctorA = await DoctorProfile.create({
+    userId: new mongoose.Types.ObjectId(),
+    doctorCode: "DOC-ANALYTICS-A",
+    departmentIds: [deptCardio._id],
+    specialty: "Cardiology",
+    consultationFeeMinor: 100,
+    currency: "BDT",
+    averageConsultationMinutes: 20,
+    isActive: true,
+  });
+  const doctorB = await DoctorProfile.create({
+    userId: new mongoose.Types.ObjectId(),
+    doctorCode: "DOC-ANALYTICS-B",
+    departmentIds: [deptNeuro._id],
+    specialty: "Neurology",
+    consultationFeeMinor: 100,
+    currency: "BDT",
+    averageConsultationMinutes: 20,
+    isActive: true,
+  });
+
+  await Appointment.insertMany([
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorA._id, appointmentDate: "2027-10-01", serialNumber: 1, status: "BOOKED", isActiveBooking: true },
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorA._id, appointmentDate: "2027-10-01", serialNumber: 2, status: "COMPLETED", isActiveBooking: true },
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorB._id, appointmentDate: "2027-10-01", serialNumber: 1, status: "BOOKED", isActiveBooking: true },
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorB._id, appointmentDate: "2027-10-01", serialNumber: 2, status: "BOOKED", isActiveBooking: true },
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorB._id, appointmentDate: "2027-10-01", serialNumber: 3, status: "CANCELLED", isActiveBooking: false },
+  ]);
+
+  const result = await call("GET", "/analytics/admin?date=2027-10-01", { headers: { authorization: "Bearer " + adminToken } });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.data.totalAppointments, 5);
+
+  const byDept = result.body.data.appointmentsByDepartment;
+  assert.ok(Array.isArray(byDept));
+  const cardio = byDept.find((d) => d.name === "Analytics Cardiology");
+  const neuro = byDept.find((d) => d.name === "Analytics Neurology");
+  assert.equal(cardio?.count, 2);
+  assert.equal(neuro?.count, 3);
+
+  const sum = byDept.reduce((s, d) => s + d.count, 0);
+  assert.equal(sum, result.body.data.totalAppointments, "department counts must not double count multi-department doctors");
+});
+
+test("analytics: monthly trends ordered chronologically", async () => {
+  await Appointment.insertMany([
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-03-05", serialNumber: 1, status: "BOOKED", isActiveBooking: true },
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-01-10", serialNumber: 1, status: "BOOKED", isActiveBooking: true },
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-02-20", serialNumber: 1, status: "COMPLETED", isActiveBooking: true },
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-02-21", serialNumber: 2, status: "CANCELLED", isActiveBooking: false },
+    { slotId: new mongoose.Types.ObjectId(), patientId: new mongoose.Types.ObjectId(), doctorId: doctorProfileId, appointmentDate: "2027-03-06", serialNumber: 2, status: "BOOKED", isActiveBooking: true },
+  ]);
+
+  const result = await call("GET", "/analytics/admin", { headers: { authorization: "Bearer " + adminToken } });
+  assert.equal(result.status, 200);
+
+  const byMonth = result.body.data.appointmentsByMonth;
+  assert.equal(byMonth["2027-01"], 1);
+  assert.equal(byMonth["2027-02"], 2);
+  assert.equal(byMonth["2027-03"], 2);
+
+  const months = Object.keys(byMonth);
+  const sorted = [...months].sort();
+  assert.deepEqual(months, sorted, "monthly trend keys must be in chronological order");
+});

@@ -10,6 +10,13 @@ type AdminAnalytics = {
   appointmentsByStatus: Record<string, number>;
   appointmentsByDoctor: Record<string, number>;
   appointmentsByDate: Record<string, number>;
+  appointmentsByDepartment: Array<{
+    departmentId: string | null;
+    name: string;
+    slug: string | null;
+    count: number;
+  }>;
+  appointmentsByMonth: Record<string, number>;
   revenueMinor: number;
   unpaidBills: number;
   partiallyPaidBills: number;
@@ -90,7 +97,8 @@ export default function AdminDashboardPage() {
             {error && <div className="form-error" role="alert">{error}</div>}
             {!loading && Object.keys(statusCounts).length === 0 && <div className="empty-state">No appointments yet.</div>}
             {!loading && Object.keys(statusCounts).length > 0 && (
-              <div style={{ marginTop: 16 }}>
+              <>
+                <div style={{ marginTop: 16 }}>
                 <h3>Appointments by Date</h3>
                 <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 8 }}>
                   <thead>
@@ -111,6 +119,50 @@ export default function AdminDashboardPage() {
                   </tbody>
                 </table>
               </div>
+              <div style={{ marginTop: 16 }}>
+                <h3>Appointments by Department</h3>
+                <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 8 }}>
+                  <thead>
+                    <tr>
+                      <th align="left">Department</th>
+                      <th align="right">Count</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(data?.appointmentsByDepartment ?? [])
+                      .slice()
+                      .sort((a, b) => (a.name < b.name ? -1 : 1))
+                      .map((d) => (
+                        <tr key={d.departmentId ?? d.name}>
+                          <td>{d.name}</td>
+                          <td align="right">{d.count}</td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+              <div style={{ marginTop: 16 }}>
+                <h3>Monthly Trends</h3>
+                <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 8 }}>
+                  <thead>
+                    <tr>
+                      <th align="left">Month</th>
+                      <th align="right">Count</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(data?.appointmentsByMonth ?? {})
+                      .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+                      .map(([m, c]) => (
+                        <tr key={m}>
+                          <td>{m}</td>
+                          <td align="right">{c}</td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+              </>
             )}
           </div>
         </section>

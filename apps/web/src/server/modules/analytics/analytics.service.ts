@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose, { PipelineStage } from 'mongoose';
 import { AppError } from '../../errors/app-error';
 import { Appointment } from '../appointments/appointment.model';
 import { Bill } from '../billing/bill.model';
@@ -7,13 +7,16 @@ import type { AuthContext } from '../../auth/authenticate';
 
 export async function adminAnalytics(auth: AuthContext, date?: string) {
   if (auth.role !== 'admin') throw new AppError(403, 'FORBIDDEN', 'You do not have permission.');
-  const dateFilter: Record<string, unknown> = {};
-  if (date) dateFilter.appointmentDate = date;
 
-  const [byStatus, byDoctor, byDate, bills] = await Promise.all([
-    Appointment.aggregate([{ $group: { _id: '\$status', count: { $sum: 1 } } }]),
-    Appointment.aggregate([{ $group: { _id: '\$doctorId', count: { $sum: 1 } } }]),
-    Appointment.aggregate([{ $group: { _id: '\$appointmentDate', count: { $sum: 1 } } }]),
+  const matchStage: PipelineStage[] = [];
+  if (date) matchStage.push({ $match: { appointmentDate: date } });
+
+  const [byStatus, byDoctor, byDate, byDepartment, byMonth, bills] = await Promise.all([
+    Appointment.aggregate([...matchStage, { $group: { _id: '$status', count: { $sum: 1 } } }]),
+    Appointment.aggregate([...matchStage, { $group: { _id: '$doctorId', count: { $sum: 1 } } }]),
+    Appointment.aggregate([...matchStage, { $group: { _id: '$appointmentDate', count: { $sum: 1 } } }]),
+    appointmentsByDepartment(matchStage),
+    appointmentsByMonth(matchStage),
     Bill.find({}).lean(),
   ]);
 
@@ -34,10 +37,80 @@ export async function adminAnalytics(auth: AuthContext, date?: string) {
     appointmentsByStatus,
     appointmentsByDoctor,
     appointmentsByDate,
+    appointmentsByDepartment,
+    appointmentsByMonth,
     revenueMinor: revenue,
     unpaidBills,
     partiallyPaidBills: partialBills,
   };
+}
+
+/** Appointment counts attributed to each doctor's primary (first) department.
+ * A doctor may belong to several departments, so each appointment is counted
+ * exactly once under the doctor's primary department — no double counting.
+ */
+async function appointmentsByDepartment(matchStage: PipelineStage[]) {
+  const rows = await Appointment.aggregate([
+    ...matchStage,
+    {
+      $lookup: {
+        from: 'doctorprofiles',
+        localField: 'doctorId',
+        foreignField: '_id',
+        as: 'doctor',
+      },
+    },
+    {
+      $addFields: {
+        departmentIds: { $ifNull: ['$doctor.departmentIds', []] },
+        primaryDepartmentId: {
+          $cond: {
+            if: { $gt: [{ $size: { $ifNull: ['$doctor.departmentIds', []] } }, 0] },
+            then: { $arrayElemAt: ['$doctor.departmentIds', 0] },
+            else: null,
+          },
+        },
+      },
+    },
+    {
+      $lookup: {
+        from: 'departments',
+        localField: 'primaryDepartmentId',
+        foreignField: '_id',
+        as: 'department',
+      },
+    },
+    {
+      $group: {
+        _id: '$primaryDepartmentId',
+        count: { $sum: 1 },
+        departmentId: { $first: '$primaryDepartmentId' },
+        name: { $first: { $arrayElemAt: ['$department.name', 0] } },
+        slug: { $first: { $arrayElemAt: ['$department.slug', 0] } },
+      },
+    },
+    { $sort: { name: 1 } },
+  ]);
+
+  return rows.map((row) => ({
+    departmentId: row.departmentId ? String(row.departmentId) : null,
+    name: row.name ?? 'Unassigned',
+    slug: row.slug ?? null,
+    count: row.count,
+  }));
+}
+
+/** Monthly appointment counts (YYYY-MM) in stable chronological order. */
+async function appointmentsByMonth(matchStage: PipelineStage[]) {
+  const rows = await Appointment.aggregate([
+    ...matchStage,
+    { $group: { _id: { $substr: ['$appointmentDate', 0, 7] }, count: { $sum: 1 } } },
+    { $sort: { _id: 1 } },
+  ]);
+
+  const appointmentsByMonth: Record<string, number> = {};
+  for (const row of rows) appointmentsByMonth[String(row._id)] = row.count;
+  return appointmentsByMonth;
 }
 
 export async function doctorAnalytics(auth: AuthContext, date?: string) {
