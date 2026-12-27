@@ -16,6 +16,8 @@ type DoctorOption = {
   user: { id: string; fullName: string } | null;
   departmentIds: { _id: string; name: string }[];
   specialty: string;
+  consultationFeeMinor: number;
+  currency: string;
 };
 
 type Slot = { _id: string; startsAt: string; endsAt: string };
@@ -36,9 +38,10 @@ function slotLabel(slot: Slot): string {
 
 /**
  * Slot browsing for patients: department → doctor → date → real available
- * slots from `GET /api/v1/slots`, ending in a selection review. No booking is
- * performed here — an appointment is only created once the booking flow lands,
- * so this page never claims anything has been booked.
+ * slots from `GET /api/v1/slots`, ending in a selection review, then a real
+ * booking through `POST /api/v1/appointments`. The confirmation panel (serial
+ * number, booking reference) only renders after a successful API response —
+ * never before.
  */
 function BookAppointmentFlow() {
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -54,6 +57,7 @@ function BookAppointmentFlow() {
   const [doctorId, setDoctorId] = useState('');
   const [date, setDate] = useState('');
   const [timePreference, setTimePreference] = useState<'morning' | 'afternoon' | 'evening' | ''>('');
+  const [reason, setReason] = useState('');
 
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
@@ -136,6 +140,7 @@ function BookAppointmentFlow() {
     setSlotsLoading(false);
     setSelectedSlotId('');
     setTimePreference('');
+    setReason('');
     setAiResult(null);
     setAiError('');
     if (!departmentId) { setDoctors([]); setDoctorsError(''); return; }
@@ -190,7 +195,7 @@ function BookAppointmentFlow() {
     try {
       const result = await apiRequest<any>('/appointments', {
         method: 'POST',
-        body: JSON.stringify({ slotId: selectedSlotId }),
+        body: JSON.stringify({ slotId: selectedSlotId, reason: reason.trim() }),
       });
       setBookingResult(result.appointment);
       setSelectedSlotId('');
@@ -235,6 +240,30 @@ function BookAppointmentFlow() {
 
   return (
     <>
+      <div className="notice-card" role="note" style={{ marginBottom: 16 }}>
+        <span className="notice-icon" aria-hidden="true">৳</span>
+        <div>
+          <strong>Booking is free.</strong>
+          <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
+            Book your appointment for free. Consultation fees, if applicable, are paid at the hospital after your visit.
+          </p>
+            </div>
+          </div>
+
+          <div className="field" style={{ marginTop: 12 }}>
+            <label htmlFor="booking-reason">Reason for Visit / Symptoms to Discuss</label>
+            <textarea
+              id="booking-reason"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              maxLength={500}
+              rows={3}
+              placeholder="Describe your symptoms or reason for consulting the doctor"
+              disabled={!doctorId || !date}
+            />
+            <span className="field-hint">Required. Up to 500 characters. Shared only with your doctor.</span>
+          </div>
+
       <section className="panel">
         <div className="panel-header">
           <div>
@@ -520,6 +549,27 @@ function BookAppointmentFlow() {
                 {bookingError}
               </div>
             )}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, marginBottom: 12 }}>
+              <div className="field" style={{ margin: 0 }}>
+                <label>Appointment booking fee</label>
+                <span className="cell-title">BDT 0</span>
+              </div>
+              <div className="field" style={{ margin: 0 }}>
+                <label>Consultation fee</label>
+                <span className="cell-title">
+                  {selectedDoctor ? `${selectedDoctor.currency} ${(selectedDoctor.consultationFeeMinor / 100).toLocaleString()}` : '—'}
+                </span>
+              </div>
+              <div className="field" style={{ margin: 0 }}>
+                <label>Total payable</label>
+                <span className="cell-title">
+                  {selectedDoctor ? `${selectedDoctor.currency} ${(selectedDoctor.consultationFeeMinor / 100).toLocaleString()}` : '—'}
+                </span>
+              </div>
+            </div>
+            <p className="field-hint" style={{ marginBottom: 12 }}>
+              Appointment booking is free. Consultation fees are separate and charged by the doctor.
+            </p>
             <button
               type="button"
               className="primary-button"

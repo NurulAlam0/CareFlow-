@@ -166,6 +166,8 @@ export async function bookAppointment(auth: AuthContext, input: BookAppointmentI
           status: 'BOOKED',
           isActiveBooking: true,
           reason: input.reason,
+          consultationFeeMinor: profile.consultationFeeMinor,
+          currency: profile.currency ?? 'BDT',
         }], { session });
         appointment = created[0];
       } catch (error) {
@@ -218,6 +220,8 @@ export async function bookAppointment(auth: AuthContext, input: BookAppointmentI
           startsAt: reserved.startsAt.toISOString(),
           endsAt: reserved.endsAt.toISOString(),
           reason: appointment.reason ?? null,
+          consultationFeeMinor: appointment.consultationFeeMinor ?? null,
+          currency: appointment.currency ?? 'BDT',
           doctor: {
             id: String(profile._id),
             fullName: doctorUser.fullName,

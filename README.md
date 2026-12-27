@@ -4,12 +4,15 @@ CareFlow is a single Next.js App Router modular monolith (TypeScript) for managi
 
 ## Features
 - Role-based auth (Admin, Doctor, Receptionist, Patient) with JWT access tokens + rotating HttpOnly refresh cookies.
+- **Free booking policy**: booking an appointment is always free — no payment step in the flow; consultation fees, if applicable, are paid at the hospital after the visit (exact copy shown on the home page and booking interfaces).
 - Admin-managed departments, doctor profiles, weekly schedules, blocked times, slot generation.
-- Atomic appointment booking with MongoDB transactions and unique indexes to prevent double-booking.
-- Live serial queue (check-in, call next, status transitions).
-- Prescriptions and bills with backend-calculated totals.
+- Atomic appointment booking with MongoDB transactions and unique indexes to prevent double-booking; staff cancellation releases the slot transactionally and is audited.
+- Live serial queue (check-in, call next, status transitions) plus the patient's own queue view (`/patient/queue`: serial, now serving, waiting ahead).
+- Receptionist book-for-existing-patient flow with patient search and real slot availability.
+- Prescriptions and bills with backend-calculated totals and formatted BDT money views.
 - Role-scoped analytics dashboards.
-- EJP-14 AI Gateway with Appointment Navigation and Reception Queue Brief agents (AI disabled by default, deterministic fallback).
+- Staff patient directory (`GET /api/v1/patients`, Admin + Receptionist only) and doctor self-profile (`GET /api/v1/doctors/me`).
+- EJP-14 AI Gateway with Appointment Navigation and Reception Queue Brief agents (AI disabled by default, deterministic fallback, read-only agents).
 - Synthetic demo seed for all four roles.
 
 ## Tech stack
@@ -61,7 +64,7 @@ Never commit the password. Remove it after seeding. The rich seeder is idempoten
 Root: `dev`, `build`, `typecheck`, `test`, `test:integration`, `seed:admin`, `check:syntax`. Web: also `start`, `seed:demo`.
 
 ## API endpoint summary
-Base path `/api/v1`. Routes: auth, departments, users, doctors, patients/me, schedules, blocked-times, slots, appointments (+prescription, +bill), queue, prescriptions, bills (+payment), analytics (admin/doctor/reception), agents (appointment-navigation, reception-queue-brief). Health: `/api/health/live`, `/api/health/ready`. See `docs/API_DOCUMENTATION.md`.
+Base path `/api/v1`. Routes: auth, departments, users, doctors (+ `GET /doctors/me`), patients (staff directory `GET /patients`, self `GET/PATCH /patients/me`), schedules, blocked-times, slots, appointments (+ `PATCH /appointments/:id` staff cancellation, +prescription, +bill), queue (+ `GET /queue/me` patient view), prescriptions, bills (+payment), analytics (admin/doctor/reception), agents (appointment-navigation, reception-queue-brief). Health: `/api/health/live`, `/api/health/ready`. See `docs/API_DOCUMENTATION.md`.
 
 ## Appointment booking and double-booking prevention
 Slot documents in `doctorSlots` with unique `{doctorId, startsAt}`. Appointments have unique partial index on `slotId` where `isActiveBooking:true`. Booking uses a MongoDB transaction with conditional `findOneAndUpdate` reserving an AVAILABLE slot; concurrent conflicts return 409. See `docs/PROJECT_ARCHITECTURE.md` §6.
@@ -75,17 +78,19 @@ Server-side only, OpenRouter, disabled by default (`AI_AGENTS_ENABLED=false`), Z
 ## Testing
 - `npm run typecheck` — TypeScript.
 - `npm test` — 64 unit tests (validation, rate limit, origin, hashing, envelopes, AI gateway/agents).
-- `npm run test:integration` — Mongo-backed integration suite (requires replica set).
+- `npm run test:integration` — 131 Mongo-backed integration tests (requires replica set; boots a real Next.js server against `careflow_integration`).
 - `npm run build` — production build.
-Verified: typecheck PASS, unit tests 64/64 PASS, build PASS.
+- Browser E2E — four-role logins, booking/queue/prescription/billing workflows, persistence + refresh, unauthorized-access and responsive checks (390/768/1280/1440px) run against a seeded disposable database (`careflow_e2e`), never the dev/prod data.
+Verified: typecheck PASS, unit tests 64/64 PASS, integration 131/131 PASS, build PASS.
 
 ## Deployment
 See `docs/DEPLOYMENT_GUIDE.md`. Requires MongoDB replica set/Atlas, env vars, HTTPS, index creation, synthetic seed only, AI disabled until configured.
 
 ## Known limitations
 - AI optional; disabled by default.
-- Forgot password returns 501 until delivery configured.
-- No online payment gateway.
+- Forgot password returns 501 until delivery configured (honest error, never a fake email-sent success).
+- No online payment gateway — booking is free; fees are collected at the hospital.
+- Appointment cancellation is staff-operated (Admin/Receptionist); patients ask the front desk.
 - No video consult/pharmacy/lab/insurance modules.
 - Integration test environment requires local replica-set MongoDB.
 - No screenshots/links fabricated; deployment not claimed without evidence.

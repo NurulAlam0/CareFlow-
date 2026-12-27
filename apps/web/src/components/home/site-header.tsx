@@ -57,7 +57,7 @@ export function SiteHeader() {
         <div className="hf-nav-actions">
           <Link className="hf-btn hf-btn-ghost hf-hide-sm" href="/auth/login">Sign In</Link>
           <Link className="hf-btn hf-btn-secondary hf-hide-sm" href="/auth/register">Register</Link>
-          <Link className="hf-btn hf-btn-primary" href="/patient/book-appointment">Book Appointment</Link>
+          <Link className="hf-btn hf-btn-primary hf-hide-sm" href="/patient/book-appointment">Book Appointment</Link>
           <button
             type="button"
             className="hf-menu-btn"

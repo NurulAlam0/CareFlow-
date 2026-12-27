@@ -1,6 +1,12 @@
 const API_BASE = '/api/v1';
 let accessToken: string | null = null;
 let refreshPromise: Promise<string | null> | null = null;
+// One shared "first restore of this page load" promise. Page components mount
+// (and fire their effects) before AuthProvider finishes restoring the session,
+// so the first tokenless request waits here instead of racing ahead with no
+// Authorization header — which produced console 401s on every authenticated
+// page load even though a valid refresh cookie existed.
+let sessionBootstrap: Promise<string | null> | null = null;
 
 export type ApiEnvelope<T> = { success: true; data: T; meta?: { requestId?: string } };
 export type ApiErrorShape = { success: false; error: { code: string; message: string; fieldErrors?: Record<string, string[]> | null } };
@@ -55,6 +61,13 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
     return fetch(`${API_BASE}${path}`, { ...init, headers, credentials: 'include' });
   };
+
+  // Auth endpoints (login/register/logout/refresh/me) don't need a restored
+  // session — never make them wait on the bootstrap refresh.
+  if (!accessToken && !path.startsWith('/auth/')) {
+    sessionBootstrap ??= refreshToken();
+    await sessionBootstrap;
+  }
 
   let response = await run();
   if (response.status === 401 && !path.startsWith('/auth/refresh') && !path.startsWith('/auth/login')) {

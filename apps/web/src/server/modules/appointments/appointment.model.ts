@@ -21,6 +21,10 @@ const appointmentSchema = new Schema({
   status: { type: String, enum: [...APPOINTMENT_STATUSES], default: 'BOOKED', required: true },
   isActiveBooking: { type: Boolean, required: true, default: true },
   reason: { type: String, trim: true, maxlength: 500 },
+  /** Immutable consultation fee snapshot (minor units) captured at booking. */
+  consultationFeeMinor: { type: Number, min: 0 },
+  /** Currency of the consultation fee snapshot. */
+  currency: { type: String, enum: ['BDT'], default: 'BDT' },
   queueStatus: { type: String, enum: [...QUEUE_STATUSES], default: 'NOT_CHECKED_IN', required: true },
   checkedInAt: { type: Date },
   calledAt: { type: Date },

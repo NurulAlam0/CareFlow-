@@ -28,6 +28,9 @@ export function HowItWorks() {
             </article>
           ))}
         </div>
+        <p className="hf-center hf-text-sm" style={{ marginTop: 22, color: '#087e75', fontWeight: 600 }}>
+          Book your appointment for free. Consultation fees, if applicable, are paid at the hospital after your visit.
+        </p>
       </div>
     </section>
   );

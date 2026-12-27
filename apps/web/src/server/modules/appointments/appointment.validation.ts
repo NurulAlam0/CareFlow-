@@ -13,7 +13,7 @@ const objectId = z.string().trim().refine((value) => mongoose.isValidObjectId(va
 export const bookAppointmentSchema = z.object({
   slotId: objectId,
   patientId: objectId.optional(),
-  reason: z.string().trim().min(1, 'A reason cannot be empty.').max(500).optional(),
+  reason: z.string().trim().min(1, 'A reason cannot be empty.').max(500),
 }).strict();
 
 export type BookAppointmentInput = z.infer<typeof bookAppointmentSchema>;

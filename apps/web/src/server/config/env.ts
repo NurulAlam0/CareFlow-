@@ -29,6 +29,10 @@ const envSchema = z.object({
   SEED_ADMIN_NAME: z.string().optional(),
   SEED_ADMIN_EMAIL: z.string().email().optional(),
   SEED_ADMIN_PASSWORD: z.string().optional(),
+  // Optional SSLCommerz Sandbox configuration (Prompt 32).
+  SSLCOMMERZ_SANDBOX: z.enum(['true', 'false']).optional().default('true').transform((value) => value === 'true'),
+  SSLCOMMERZ_STORE_ID: z.string().optional(),
+  SSLCOMMERZ_STORE_PASSWORD: z.string().optional(),
 });
 
 export type ServerEnv = z.infer<typeof envSchema>;

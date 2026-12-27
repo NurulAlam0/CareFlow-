@@ -8,18 +8,38 @@ import { apiRequest } from '@/lib/api';
 type QueueItem = {
   id: string;
   serialNumber: number;
+  status: string;
   queueStatus: string;
   appointmentDate: string;
   patient: { id: string; patientNumber: string; fullName: string | null } | null;
 };
 
+type DoctorOption = { _id: string; doctorCode: string; user: { fullName: string } | null };
+
 export default function ReceptionistQueuePage() {
+  const [doctors, setDoctors] = useState<DoctorOption[]>([]);
   const [doctorId, setDoctorId] = useState('');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [items, setItems] = useState<QueueItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const loadingRef = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const result = await apiRequest<{ items: DoctorOption[] }>('/doctors?limit=100');
+        if (!cancelled) {
+          setDoctors(result.items);
+          setDoctorId((current) => current || result.items[0]?._id || '');
+        }
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Unable to load doctors.');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const load = useCallback(async () => {
     if (!doctorId || !date) return;
@@ -29,7 +49,7 @@ export default function ReceptionistQueuePage() {
     setError('');
     try {
       const result = await apiRequest<{ items: QueueItem[] }>(`/queue?doctorId=${doctorId}&date=${date}`);
-      setItems(result.items);
+      setItems(result.items.filter((item) => item.status !== 'CANCELLED'));
     } catch (e) {
       setItems([]);
       setError(e instanceof Error ? e.message : 'Failed to load queue.');
@@ -60,22 +80,27 @@ export default function ReceptionistQueuePage() {
     <RequireRole roles={['receptionist']}>
       <PortalShell role="receptionist" title="Queue">
         <section className="panel">
-          <div className="panel-header"><div><h2>Today's queue</h2></div></div>
+          <div className="panel-header"><div><h2>Today's queue</h2><p>Pick a doctor and a date — the list refreshes every 5 seconds.</p></div></div>
           <div className="panel-body">
             <div className="form-grid">
               <div className="field">
-                <label>Doctor ID</label>
-                <input value={doctorId} onChange={(e) => setDoctorId(e.target.value)} placeholder="Doctor profile id" />
+                <label htmlFor="queue-doctor">Doctor</label>
+                <select id="queue-doctor" value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
+                  <option value="">{doctors.length ? 'Select a doctor…' : 'Loading doctors…'}</option>
+                  {doctors.map((doctor) => (
+                    <option key={doctor._id} value={doctor._id}>{doctor.user?.fullName ?? doctor.doctorCode}</option>
+                  ))}
+                </select>
               </div>
               <div className="field">
-                <label>Date</label>
-                <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+                <label htmlFor="queue-date">Date</label>
+                <input id="queue-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
               </div>
             </div>
             <button type="button" className="secondary-button" onClick={() => void load()} style={{ marginTop: 8 }}>Refresh</button>
             {error && <div className="form-error" role="alert" style={{ marginTop: 8 }}>{error}</div>}
-            {loading && <div className="empty-state">Loading…</div>}
-            {!loading && items.length === 0 && <div className="empty-state">No appointments.</div>}
+            {loading && items.length === 0 && <div className="empty-state">Loading…</div>}
+            {!loading && items.length === 0 && <div className="empty-state">No appointments for this doctor on {date}.</div>}
             {!loading && items.length > 0 && (
               <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
                 {items.map((q) => (

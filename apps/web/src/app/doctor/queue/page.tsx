@@ -8,6 +8,7 @@ import { apiRequest } from '@/lib/api';
 type QueueItem = {
   id: string;
   serialNumber: number;
+  status: string;
   queueStatus: string;
   appointmentDate: string;
   patient: { id: string; patientNumber: string; fullName: string | null } | null;
@@ -15,11 +16,29 @@ type QueueItem = {
 
 export default function DoctorQueuePage() {
   const [doctorId, setDoctorId] = useState('');
+  const [doctorName, setDoctorName] = useState('');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [items, setItems] = useState<QueueItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const loadingRef = useRef(false);
+
+  // Resolve the signed-in doctor's own profile — never a pasted identifier.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const result = await apiRequest<{ doctor: { _id: string; user: { fullName: string } | null } }>('/doctors/me');
+        if (!cancelled) {
+          setDoctorId(result.doctor._id);
+          setDoctorName(result.doctor.user?.fullName ?? '');
+        }
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Unable to load your doctor profile.');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const load = useCallback(async () => {
     if (!doctorId || !date) return;
@@ -29,7 +48,7 @@ export default function DoctorQueuePage() {
     setError('');
     try {
       const result = await apiRequest<{ items: QueueItem[] }>(`/queue?doctorId=${doctorId}&date=${date}`);
-      setItems(result.items);
+      setItems(result.items.filter((item) => item.status !== 'CANCELLED'));
     } catch (e) {
       setItems([]);
       setError(e instanceof Error ? e.message : 'Failed to load queue.');
@@ -72,8 +91,8 @@ export default function DoctorQueuePage() {
           <div className="panel-body">
             <div className="form-grid">
               <div className="field">
-                <label>Doctor ID</label>
-                <input value={doctorId} onChange={(e) => setDoctorId(e.target.value)} placeholder="Doctor profile id" />
+                <label>Doctor</label>
+                <input value={doctorName || (doctorId ? doctorId : 'Loading your profile…')} readOnly />
               </div>
               <div className="field">
                 <label>Date</label>
