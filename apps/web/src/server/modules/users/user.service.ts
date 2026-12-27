@@ -7,6 +7,7 @@ import { AuditLog } from '../audit/audit-log.model';
 import { Session } from '../auth/session.model';
 import { User, type AccountStatus, type Role, type UserDocument } from './user.model';
 import { Invitation } from './invitation.model';
+import { PatientProfile } from '../patients/patient-profile.model';
 import { publicUser } from '../auth/auth.service';
 import { createOpaqueToken, hashToken } from '../../security/crypto';
 import type { AcceptInvitationInput, InviteInput, UpdateStatusInput } from './user.validation';
@@ -26,7 +27,17 @@ export async function listUsers(options: { search?: string; role?: Role; status?
     User.find(filter).sort({ createdAt: -1 }).skip((options.page - 1) * options.limit).limit(options.limit).lean(),
     User.countDocuments(filter),
   ]);
-  return { items, pagination: { page: options.page, limit: options.limit, total, pages: Math.ceil(total / options.limit) } };
+  // Patient numbers live on PatientProfile — join them so patient rows show
+  // their record ID. publicUser() gives the same safe shape the rest of the
+  // API returns (id + profile fields only; never lastLoginAt/passwordHash/etc).
+  const patientProfiles = await PatientProfile.find({ userId: { $in: items.map((item) => item._id) } })
+    .select('userId patientNumber')
+    .lean();
+  const numberByUser = new Map(patientProfiles.map((profile) => [String(profile.userId), profile.patientNumber]));
+  return {
+    items: items.map((item) => publicUser(item, numberByUser.get(String(item._id)))),
+    pagination: { page: options.page, limit: options.limit, total, pages: Math.ceil(total / options.limit) },
+  };
 }
 
 export async function createInvitedUser(input: InviteInput, actorUserId: string, requestId?: string) {

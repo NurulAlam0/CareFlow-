@@ -635,6 +635,15 @@ test('users: admin lists users (admin, patient, role-attempt patient)', async ()
   const emails = result.body.data.items.map((item: { email: string }) => item.email);
   assert.ok(emails.includes(ADMIN_EMAIL));
   assert.ok(emails.includes(PATIENT_EMAIL));
+  // Safe public shape: a stable id for the UI (React keys, status toggles) and
+  // never any account metadata or credentials.
+  for (const item of result.body.data.items as Array<{ id?: string }>) {
+    assert.ok(item.id, 'each user item exposes a stable id');
+  }
+  const serialized = JSON.stringify(result.body);
+  for (const forbidden of ['passwordHash', 'lastLoginAt', 'emailVerifiedAt', 'refreshToken', 'accessToken', 'tokenHash']) {
+    assert.ok(!serialized.includes(forbidden), `${forbidden} must never be serialized`);
+  }
 });
 
 test('users: duplicate email is rejected with 409', async () => {
@@ -3183,6 +3192,199 @@ test('slots-browse: responses never expose account or appointment data', async (
   // Failed booking leaves no orphan appointment.
   const totalForSlot = await Appointment.countDocuments({ slotId });
   assert.equal(totalForSlot, 1, 'no orphan appointment from the failed booking');
+});
+
+test('patients directory: staff search works and other roles are rejected', async () => {
+  const anonymous = await call('GET', '/api/v1/patients');
+  assert.equal(anonymous.status, 401);
+
+  const byPatient = await call('GET', '/api/v1/patients', {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(byPatient.status, 403);
+  assert.equal(byPatient.body.error.code, 'FORBIDDEN');
+
+  const byDoctor = await call('GET', '/api/v1/patients', {
+    headers: { authorization: `Bearer ${doctorToken}` },
+  });
+  assert.equal(byDoctor.status, 403, 'doctors resolve patients only through their own appointments');
+
+  const byReceptionist = await call('GET', '/api/v1/patients?search=patient.integration', {
+    headers: { authorization: `Bearer ${receptionistToken}` },
+  });
+  assert.equal(byReceptionist.status, 200);
+  const match = byReceptionist.body.data.items.find((item: any) => item.email === PATIENT_EMAIL);
+  assert.ok(match, 'searching by email must find the registered patient');
+  assert.ok(match.patientNumber, 'the staff directory carries the patient number');
+
+  const serialized = JSON.stringify(byReceptionist.body);
+  for (const secret of ['passwordHash', 'refreshToken', 'accessToken', 'tokenHash']) {
+    assert.ok(!serialized.includes(secret), `"${secret}" must never appear in the patient directory`);
+  }
+
+  const byAdmin = await call('GET', '/api/v1/patients?limit=100', {
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(byAdmin.status, 200);
+  assert.ok(byAdmin.body.data.pagination.total >= 2, 'both integration patients must be listed');
+});
+
+test('doctors/me: the signed-in doctor resolves only their own profile', async () => {
+  const anonymous = await call('GET', '/api/v1/doctors/me');
+  assert.equal(anonymous.status, 401);
+
+  const byPatient = await call('GET', '/api/v1/doctors/me', { headers: { authorization: `Bearer ${patientToken}` } });
+  assert.equal(byPatient.status, 403);
+
+  const byAdmin = await call('GET', '/api/v1/doctors/me', { headers: { authorization: `Bearer ${adminToken}` } });
+  assert.equal(byAdmin.status, 403, 'the endpoint is doctor-only — never an identifier lookup');
+
+  const own = await call('GET', '/api/v1/doctors/me', { headers: { authorization: `Bearer ${doctorToken}` } });
+  assert.equal(own.status, 200);
+  const doctor = own.body.data.doctor;
+  assert.equal(doctor.user.email, 'new.doctor@example.test');
+  assert.equal(doctor.user.role, 'doctor');
+  assert.ok(doctor.doctorCode, 'the own-profile shape carries the generated doctor code');
+  assert.ok(Array.isArray(doctor.departmentIds), 'the linked departments come back as safe references');
+  const serialized = JSON.stringify(own.body);
+  assert.ok(!serialized.includes('passwordHash'), 'never expose authentication material');
+});
+
+test('queue/me: patients see only their own live queue for the hospital day', async () => {
+  const anonymous = await call('GET', '/api/v1/queue/me');
+  assert.equal(anonymous.status, 401);
+
+  const byDoctor = await call('GET', '/api/v1/queue/me', { headers: { authorization: `Bearer ${doctorToken}` } });
+  assert.equal(byDoctor.status, 403, 'staff never read the patient queue endpoint');
+
+  const today = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  assert.ok(patientProfileId, 'the registered patient profile must exist');
+
+  const otherProfile = await PatientProfile.findOne({ patientNumber: 'P-SECOND-001' }).lean();
+  assert.ok(otherProfile, 'the second patient profile from the booking race test must exist');
+
+  // Another patient is first in line and still waiting…
+  await Appointment.create({
+    slotId: new mongoose.Types.ObjectId(),
+    patientId: otherProfile._id,
+    doctorId: doctorProfileId,
+    appointmentDate: today,
+    serialNumber: 1,
+    status: 'BOOKED',
+    isActiveBooking: true,
+    queueStatus: 'WAITING',
+  });
+  // …the caller is the one being seen now (serial 2)…
+  await Appointment.create({
+    slotId: new mongoose.Types.ObjectId(),
+    patientId: new mongoose.Types.ObjectId(patientProfileId),
+    doctorId: doctorProfileId,
+    appointmentDate: today,
+    serialNumber: 2,
+    status: 'BOOKED',
+    isActiveBooking: true,
+    queueStatus: 'CALLED',
+  });
+  // …and a cancelled row must never appear in the live list.
+  await Appointment.create({
+    slotId: new mongoose.Types.ObjectId(),
+    patientId: new mongoose.Types.ObjectId(patientProfileId),
+    doctorId: doctorProfileId,
+    appointmentDate: today,
+    serialNumber: 3,
+    status: 'CANCELLED',
+    isActiveBooking: false,
+    queueStatus: 'NOT_CHECKED_IN',
+  });
+
+  const mine = await call('GET', '/api/v1/queue/me', { headers: { authorization: `Bearer ${patientToken}` } });
+  assert.equal(mine.status, 200);
+  assert.equal(mine.body.data.date, today, 'the queue is scoped to the hospital-local day');
+  assert.equal(mine.body.data.items.length, 1, 'only the caller’s own live appointment is returned');
+  const row = mine.body.data.items[0];
+  assert.equal(row.serialNumber, 2);
+  assert.equal(row.queueStatus, 'CALLED');
+  assert.equal(row.waitingAhead, 1, 'the waiting patient ahead is counted against the whole roster');
+  assert.equal(row.nowServing, 2, 'the roster reports who the doctor is seeing');
+  const serialized = JSON.stringify(mine.body);
+  assert.ok(!serialized.includes('passwordHash'), 'queue rows carry no authentication material');
+  assert.ok(!serialized.includes('@example.test'), 'queue rows carry no account email');
+});
+
+test('appointments cancel: staff cancellation releases the slot and is audited', async () => {
+  // A real booking on the fixture Wednesday — the race test left slots open.
+  const slots = await call('GET', `/api/v1/slots?doctorId=${doctorProfileId}&date=2027-06-16`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+  });
+  assert.equal(slots.status, 200);
+  assert.ok(slots.body.data.items.length > 0, 'available slots must remain after the booking race test');
+  const slotId = slots.body.data.items[0]._id;
+
+  const booked = await call('POST', '/api/v1/appointments', {
+    headers: { authorization: `Bearer ${patientToken}` },
+    body: { slotId },
+  });
+  assert.equal(booked.status, 201);
+  const appointmentId = booked.body.data.appointment.id;
+
+  // Every unauthorized or malformed attempt is rejected before any change.
+  const anonymous = await call('PATCH', `/api/v1/appointments/${appointmentId}`, { body: { status: 'CANCELLED' } });
+  assert.equal(anonymous.status, 401);
+
+  const byPatient = await call('PATCH', `/api/v1/appointments/${appointmentId}`, {
+    headers: { authorization: `Bearer ${patientToken}` },
+    body: { status: 'CANCELLED' },
+  });
+  assert.equal(byPatient.status, 403, 'patients do not cancel through the staff endpoint');
+
+  const byDoctor = await call('PATCH', `/api/v1/appointments/${appointmentId}`, {
+    headers: { authorization: `Bearer ${doctorToken}` },
+    body: { status: 'CANCELLED' },
+  });
+  assert.equal(byDoctor.status, 403);
+
+  const wrongStatus = await call('PATCH', `/api/v1/appointments/${appointmentId}`, {
+    headers: { authorization: `Bearer ${receptionistToken}` },
+    body: { status: 'BOOKED' },
+  });
+  assert.equal(wrongStatus.status, 422, 'the strict schema only accepts an explicit cancellation');
+
+  const badId = await call('PATCH', '/api/v1/appointments/not-an-id', {
+    headers: { authorization: `Bearer ${adminToken}` },
+    body: { status: 'CANCELLED' },
+  });
+  assert.equal(badId.status, 400);
+
+  const untouched = await Appointment.findById(appointmentId).lean();
+  assert.equal(untouched?.status, 'BOOKED', 'rejected attempts must not change anything');
+
+  const cancelled = await call('PATCH', `/api/v1/appointments/${appointmentId}`, {
+    headers: { authorization: `Bearer ${receptionistToken}` },
+    body: { status: 'CANCELLED' },
+  });
+  assert.equal(cancelled.status, 200);
+  assert.equal(cancelled.body.data.appointment.status, 'CANCELLED');
+  assert.equal(cancelled.body.data.appointment.slotReleased, true, 'the future slot returns to availability');
+
+  const doc = await Appointment.findById(appointmentId).lean();
+  assert.ok(doc);
+  assert.equal(doc.status, 'CANCELLED');
+  assert.equal(doc.isActiveBooking, false);
+
+  const slotDoc = await DoctorSlot.findById(slotId).lean();
+  assert.ok(slotDoc);
+  assert.equal(slotDoc.status, 'AVAILABLE');
+  assert.equal(slotDoc.appointmentId, null);
+
+  const audit = await AuditLog.findOne({ action: 'appointment.cancelled', resourceId: appointmentId }).lean();
+  assert.ok(audit, 'the cancellation must be audited inside the transaction');
+
+  const again = await call('PATCH', `/api/v1/appointments/${appointmentId}`, {
+    headers: { authorization: `Bearer ${receptionistToken}` },
+    body: { status: 'CANCELLED' },
+  });
+  assert.equal(again.status, 409);
+  assert.equal(again.body.error.code, 'INVALID_TRANSITION');
 });
 
 test("analytics: admin sees hospital-wide summary", async () => {

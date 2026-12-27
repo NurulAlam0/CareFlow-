@@ -119,6 +119,20 @@ export async function getDoctorById(id: string, isAdmin: boolean) {
   return shapeDoctor(profile, isAdmin);
 }
 
+/**
+ * GET /api/v1/doctors/me — the signed-in doctor's own profile (Doctor role).
+ * The owner sees their own linked-account fields (email, status) exactly like
+ * Admin would; password hashes and session material are never part of the shape.
+ */
+export async function getOwnDoctorProfile(userId: string) {
+  const profile = await DoctorProfile.findOne({ userId })
+    .populate('userId', 'fullName email role status')
+    .populate('departmentIds', 'name slug isActive')
+    .lean();
+  if (!profile) throw new AppError(404, 'NOT_FOUND', 'Doctor profile was not found.');
+  return shapeDoctor(profile, true);
+}
+
 export async function createDoctor(input: CreateDoctorInput, actorUserId: string, requestId?: string) {
   const user = await User.findById(input.userId).lean();
   if (!user) throw new AppError(404, 'NOT_FOUND', 'The linked user account was not found.');

@@ -4,8 +4,10 @@ import { connectDatabase } from '@/server/config/db';
 import { routeHandler } from '@/server/http/route-handler';
 import { successResponse } from '@/server/http/response';
 import { bookAppointment, listAppointments } from '@/server/modules/appointments/appointment.service';
-import { bookAppointmentSchema } from '@/server/modules/appointments/appointment.validation';
+import { bookAppointmentSchema, cancelAppointmentSchema } from '@/server/modules/appointments/appointment.validation';
 import { parseBody, readJsonBody } from '@/server/validation/validate';
+import mongoose from 'mongoose';
+import { AppError } from '@/server/errors/app-error';
 
 /**
  * POST /api/v1/appointments — atomic booking (architecture §6.2).
@@ -26,7 +28,15 @@ export const GET = routeHandler(async ({ request, requestId }) => {
   const status = url.searchParams.get('status') || undefined;
   const fromDate = url.searchParams.get('fromDate') || undefined;
   const toDate = url.searchParams.get('toDate') || undefined;
-  const result = await listAppointments(auth, { status, fromDate, toDate, page, limit });
+  const patientId = url.searchParams.get('patientId') || undefined;
+  const doctorId = url.searchParams.get('doctorId') || undefined;
+  if (patientId && !mongoose.isValidObjectId(patientId)) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Invalid patient identifier.');
+  }
+  if (doctorId && !mongoose.isValidObjectId(doctorId)) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Invalid doctor identifier.');
+  }
+  const result = await listAppointments(auth, { status, fromDate, toDate, patientId, doctorId, page, limit });
   return successResponse(200, result, requestId);
 });
 

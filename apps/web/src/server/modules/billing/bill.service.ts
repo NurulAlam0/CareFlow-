@@ -4,6 +4,7 @@ import { AuditLog } from '../audit/audit-log.model';
 import { Appointment } from '../appointments/appointment.model';
 import { PatientProfile } from '../patients/patient-profile.model';
 import { Bill } from './bill.model';
+import { User } from '../users/user.model';
 import type { AuthContext } from '../../auth/authenticate';
 import type { CreateBillInput, PaymentInput } from './bill.validation';
 
@@ -65,10 +66,24 @@ export async function listBills(auth: AuthContext, page: number, limit: number) 
   } else if (auth.role !== 'admin' && auth.role !== 'receptionist') {
     throw new AppError(403, 'FORBIDDEN', 'You do not have permission.');
   }
-  const [items, total] = await Promise.all([
-    Bill.find(filter).sort({ createdAt: -1 }).skip((page-1)*limit).limit(limit).lean(),
+  const [docs, total] = await Promise.all([
+    Bill.find(filter).sort({ createdAt: -1 }).skip((page-1)*limit).limit(limit)
+      .populate('patientId', 'patientNumber userId')
+      .lean(),
     Bill.countDocuments(filter),
   ]);
+  // Additive safe shaping: linked patient name for staff views; the raw
+  // patientId stays available for existing clients.
+  const items = await Promise.all(docs.map(async (doc: any) => {
+    const patient = doc.patientId && typeof doc.patientId === 'object' ? doc.patientId : null;
+    const user = patient?.userId ? await User.findById(patient.userId).select('fullName').lean() : null;
+    return {
+      ...doc,
+      patient: patient
+        ? { id: String(patient._id), patientNumber: patient.patientNumber, fullName: user?.fullName ?? null }
+        : null,
+    };
+  }));
   return { items, pagination: { page, limit, total, pages: Math.ceil(total/limit) } };
 }
 

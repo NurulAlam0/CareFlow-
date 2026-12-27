@@ -17,3 +17,14 @@ export const bookAppointmentSchema = z.object({
 }).strict();
 
 export type BookAppointmentInput = z.infer<typeof bookAppointmentSchema>;
+
+/**
+ * PATCH /api/v1/appointments/:id — cancellation is the only status mutation
+ * exposed to staff today (Admin/Receptionist). The body must state it
+ * explicitly so an accidental empty PATCH can never cancel anything.
+ */
+export const cancelAppointmentSchema = z.object({
+  status: z.literal('CANCELLED'),
+}).strict();
+
+export type CancelAppointmentInput = z.infer<typeof cancelAppointmentSchema>;

@@ -6,6 +6,7 @@ import { PatientProfile } from '../patients/patient-profile.model';
 import { User } from '../users/user.model';
 import { Appointment } from '../appointments/appointment.model';
 import { QUEUE_STATUSES } from '../appointments/appointment.model';
+import { toHospitalWallTime } from '@/lib/hospital-timezone';
 import type { AuthContext } from '../../auth/authenticate';
 
 const VALID_TRANSITIONS: Record<string, string[]> = {
@@ -74,6 +75,72 @@ export async function getQueue(auth: AuthContext, doctorId: string, date: string
     };
   }));
   return { items: shaped };
+}
+
+/**
+ * GET /api/v1/queue/me — the signed-in patient's own queue status for the
+ * current hospital-local day: their appointment(s), serial, queue state and
+ * how many checked-in patients are still ahead of them in the doctor's line.
+ * Only the session's own patient profile is ever read; other roles → 403.
+ */
+export async function getMyQueue(auth: AuthContext) {
+  if (auth.role !== 'patient') {
+    throw new AppError(403, 'FORBIDDEN', 'You do not have permission to perform this action.');
+  }
+  const date = toHospitalWallTime(new Date()).slice(0, 10);
+  const profile = await PatientProfile.findOne({ userId: auth.userId }).lean();
+  if (!profile) return { date, items: [] as unknown[] };
+
+  const items = await Appointment.find({ patientId: profile._id, appointmentDate: date, status: { $ne: 'CANCELLED' } })
+    .sort({ serialNumber: 1 })
+    .populate('slotId', 'startsAt endsAt')
+    .populate('doctorId', 'doctorCode specialty userId')
+    .lean();
+
+  // Day roster per involved doctor: positions are computed against the whole
+  // line, never against the caller's own filtered view.
+  const doctorIds = [...new Set(items.map((item: any) => String(item.doctorId?._id ?? item.doctorId)))];
+  const rosters = await Promise.all(doctorIds.map(async (doctorId) => ({
+    doctorId,
+    rows: await Appointment.find({ doctorId, appointmentDate: date, status: { $ne: 'CANCELLED' } })
+      .sort({ serialNumber: 1 }).lean(),
+  })));
+  const rosterByDoctor = new Map(rosters.map((roster) => [roster.doctorId, roster.rows]));
+
+  const shaped = await Promise.all(items.map(async (item: any) => {
+    const slot = item.slotId && typeof item.slotId === 'object' ? item.slotId : null;
+    const doctor = item.doctorId && typeof item.doctorId === 'object' ? item.doctorId : null;
+    const doctorUser = doctor?.userId ? await User.findById(doctor.userId).select('fullName').lean() : null;
+    const roster = rosterByDoctor.get(String(doctor?._id ?? item.doctorId)) ?? [];
+    const aheadStatuses = ['WAITING', 'CALLED', 'IN_CONSULTATION'];
+    const waitingAhead = roster.filter((row: any) =>
+      row.serialNumber < item.serialNumber && aheadStatuses.includes(row.queueStatus)).length;
+    const nowServing = roster.find((row: any) => ['CALLED', 'IN_CONSULTATION'].includes(row.queueStatus))?.serialNumber ?? null;
+
+    return {
+      id: String(item._id),
+      serialNumber: item.serialNumber,
+      status: item.status,
+      queueStatus: item.queueStatus,
+      appointmentDate: item.appointmentDate,
+      startsAt: slot?.startsAt ? new Date(slot.startsAt).toISOString() : null,
+      endsAt: slot?.endsAt ? new Date(slot.endsAt).toISOString() : null,
+      checkedInAt: item.checkedInAt ?? null,
+      calledAt: item.calledAt ?? null,
+      consultationStartedAt: item.consultationStartedAt ?? null,
+      queueUpdatedAt: item.queueUpdatedAt ?? null,
+      waitingAhead,
+      nowServing,
+      doctor: doctor ? {
+        id: String(doctor._id),
+        fullName: doctorUser?.fullName ?? null,
+        doctorCode: doctor.doctorCode,
+        specialty: doctor.specialty ?? null,
+      } : null,
+    };
+  }));
+
+  return { date, items: shaped };
 }
 
 export async function checkIn(auth: AuthContext, appointmentId: string, requestId?: string) {

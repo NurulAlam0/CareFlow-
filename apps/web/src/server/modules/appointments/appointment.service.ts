@@ -262,10 +262,19 @@ export async function listAppointments(auth: AuthContext, options: {
   status?: string;
   fromDate?: string;
   toDate?: string;
+  /** Staff-only narrowing (Admin/Receptionist) to one patient or doctor. */
+  patientId?: string;
+  doctorId?: string;
   page: number;
   limit: number;
 }) {
   const filter: Record<string, unknown> = {};
+
+  if ((options.patientId || options.doctorId) && auth.role !== 'admin' && auth.role !== 'receptionist') {
+    throw new AppError(403, 'FORBIDDEN', 'You do not have permission to perform this action.');
+  }
+  if (options.patientId) filter.patientId = options.patientId;
+  if (options.doctorId) filter.doctorId = options.doctorId;
 
   if (auth.role === 'patient') {
     const profile = await PatientProfile.findOne({ userId: auth.userId }).lean();
@@ -328,6 +337,89 @@ export async function getAppointmentById(auth: AuthContext, id: string) {
   }
 
   return shapeAppointment(appointment);
+}
+
+/**
+ * PATCH /api/v1/appointments/:id — cancel a booking (Admin/Receptionist).
+ *
+ * ONE transaction (architecture §6.2 style): flip the appointment to
+ * CANCELLED and clear `isActiveBooking` (freeing the partial unique slot
+ * index), release a still-future slot back to AVAILABLE so the time becomes
+ * bookable again, and write the audit record — all-or-nothing. Past slots
+ * keep their historical state; the daily serial is never reused.
+ */
+export async function cancelAppointment(auth: AuthContext, id: string, requestId?: string) {
+  if (auth.role !== 'admin' && auth.role !== 'receptionist') {
+    throw new AppError(403, 'FORBIDDEN', 'You do not have permission to perform this action.');
+  }
+  if (!mongoose.isValidObjectId(id)) throw new AppError(400, 'VALIDATION_ERROR', 'A resource identifier is invalid.');
+
+  const session = await mongoose.startSession();
+  try {
+    let result: Record<string, unknown> | null = null;
+
+    await session.withTransaction(async () => {
+      const appointment: any = await Appointment.findById(id).session(session).lean();
+      if (!appointment) throw new AppError(404, 'NOT_FOUND', 'The appointment was not found.');
+      if (!['BOOKED', 'CONFIRMED'].includes(appointment.status)) {
+        throw new AppError(409, 'INVALID_TRANSITION', 'Only booked or confirmed appointments can be cancelled.');
+      }
+
+      const updated: any = await Appointment.findOneAndUpdate(
+        { _id: appointment._id, status: { $in: ['BOOKED', 'CONFIRMED'] } },
+        { $set: { status: 'CANCELLED', isActiveBooking: false } },
+        { new: true, session },
+      ).lean();
+      if (!updated) {
+        throw new AppError(409, 'INVALID_TRANSITION', 'The appointment changed while cancelling. Please refresh.');
+      }
+
+      // Release only a future slot that this appointment still owns, so the
+      // time returns to the public availability list without touching slots
+      // that other records point at.
+      let slotReleased = false;
+      const slot: any = await DoctorSlot.findById(updated.slotId).session(session).lean();
+      if (slot && slot.startsAt.getTime() > Date.now() && String(slot.appointmentId) === String(updated._id)) {
+        const released = await DoctorSlot.updateOne(
+          { _id: slot._id, appointmentId: updated._id, status: 'BOOKED' },
+          { $set: { status: 'AVAILABLE', appointmentId: null } },
+          { session },
+        );
+        slotReleased = released.matchedCount > 0;
+      }
+
+      await AuditLog.create([{
+        actorUserId: auth.userId,
+        action: 'appointment.cancelled',
+        resourceType: 'appointment',
+        resourceId: String(updated._id),
+        summary: {
+          slotId: String(updated.slotId),
+          doctorId: String(updated.doctorId),
+          appointmentDate: updated.appointmentDate,
+          serialNumber: updated.serialNumber,
+          slotReleased,
+        },
+        requestId,
+      }], { session });
+
+      result = {
+        appointment: {
+          id: String(updated._id),
+          status: 'CANCELLED',
+          isActiveBooking: false,
+          appointmentDate: updated.appointmentDate,
+          serialNumber: updated.serialNumber,
+          slotReleased,
+        },
+      };
+    });
+
+    if (!result) throw new AppError(500, 'INTERNAL_ERROR', 'The appointment could not be cancelled. Please try again.');
+    return result;
+  } finally {
+    await session.endSession();
+  }
 }
 
 async function shapeAppointment(item: any) {

@@ -47,11 +47,34 @@ export async function listPrescriptions(auth: AuthContext, page: number, limit: 
   } else if (auth.role !== 'admin') {
     throw new AppError(403, 'FORBIDDEN', 'You do not have permission.');
   }
-  const [items, total] = await Promise.all([
-    Prescription.find(filter).sort({ createdAt: -1 }).skip((page-1)*limit).limit(limit).lean(),
+  const [docs, total] = await Promise.all([
+    Prescription.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .populate('patientId', 'patientNumber userId')
+      .populate('doctorId', 'doctorCode userId')
+      .lean(),
     Prescription.countDocuments(filter),
   ]);
-  return { items, pagination: { page, limit, total, pages: Math.ceil(total/limit) } };
+  // Additive safe shaping: linked names for staff/doctor views; the raw
+  // patient/doctor ObjectIds stay available for existing clients.
+  const items = await Promise.all(docs.map(async (doc: any) => {
+    const patient = doc.patientId && typeof doc.patientId === 'object' ? doc.patientId : null;
+    const doctor = doc.doctorId && typeof doc.doctorId === 'object' ? doc.doctorId : null;
+    const patientUser = patient?.userId ? await User.findById(patient.userId).select('fullName').lean() : null;
+    const doctorUser = doctor?.userId ? await User.findById(doctor.userId).select('fullName').lean() : null;
+    return {
+      ...doc,
+      patient: patient
+        ? { id: String(patient._id), patientNumber: patient.patientNumber, fullName: patientUser?.fullName ?? null }
+        : null,
+      doctor: doctor
+        ? { id: String(doctor._id), doctorCode: doctor.doctorCode, fullName: doctorUser?.fullName ?? null }
+        : null,
+    };
+  }));
+  return { items, pagination: { page, limit, total, pages: Math.ceil(total / limit) } };
 }
 
 export async function getPrescription(auth: AuthContext, id: string) {
