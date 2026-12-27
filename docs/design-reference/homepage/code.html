@@ -1,0 +1,759 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CareFlow — Modern Hospital Appointment &amp; Care Platform</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-navy': '#173B57',
+        'on-primary-navy': '#FFFFFF',
+        'primary-hover': '#0C334E',
+        'primary-tint': '#E8F2FF',
+        'medical-teal': '#159A91',
+        'medical-teal-dark': '#006A64',
+        'medical-teal-tint': '#F2FFFC',
+        'background': '#F7F9FB',
+        'white': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#263746',
+        'main-text': '#263746',
+        'secondary-text': '#64707D',
+        'border': '#E7ECF0',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+        'success': '#006A64',
+        'on-success': '#FFFFFF',
+        'success-container': '#F2FFFC',
+        'on-success-container': '#003733',
+        'warning': '#795826',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEEDB',
+        'on-warning-container': '#442B00',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    html { scroll-behavior: smooth; }
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-main-text font-body antialiased overflow-x-hidden">
+
+  <!-- 3. STICKY NAVIGATION HEADER -->
+  <header class="sticky top-0 z-40 border-b border-border bg-surface/95">
+    <div class="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+      <!-- Left: CareFlow Brand -->
+      <a href="#top" class="flex items-center gap-2.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-medical-teal rounded">
+        <div class="flex h-9 w-9 items-center justify-center rounded bg-primary-navy text-white shrink-0" aria-hidden="true">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10.5 4.5H13.5V10.5H19.5V13.5H13.5V19.5H10.5V13.5H4.5V10.5H10.5V4.5Z" fill="#159A91"></path>
+            <path d="M12 2.5C6.753 2.5 2.5 6.753 2.5 12C2.5 17.247 6.753 21.5 12 21.5C17.247 21.5 21.5 17.247 21.5 12" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round"></path>
+          </svg>
+        </div>
+        <span data-design-text-token="headline-md" class="font-headline text-headline-md text-primary-navy tracking-tight">CareFlow</span>
+      </a>
+
+      <!-- Center Navigation (Desktop) -->
+      <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-7 font-label text-label-md text-main-text">
+        <a href="#top" class="hover:text-medical-teal-dark transition-colors">Home</a>
+        <a href="#departments" class="hover:text-medical-teal-dark transition-colors">Departments</a>
+        <a href="#featured-doctors" class="hover:text-medical-teal-dark transition-colors">Find Doctors</a>
+        <a href="#how-it-works" class="hover:text-medical-teal-dark transition-colors">How It Works</a>
+        <a href="#about" class="hover:text-medical-teal-dark transition-colors">About Us</a>
+        <a href="#contact" class="hover:text-medical-teal-dark transition-colors">Contact</a>
+      </nav>
+
+      <!-- Right Actions -->
+      <div class="hidden md:flex items-center gap-3 shrink-0">
+        <a href="../login/CareFlowLogin.html" class="rounded border border-border bg-surface px-4 py-2 font-label text-label-md text-primary-navy hover:bg-background transition-colors">Sign In</a>
+        <a href="../patient/BookAppointment.html" class="rounded bg-medical-teal-dark px-4 py-2 font-label text-label-md text-white hover:bg-medical-teal transition-colors">Book Appointment</a>
+      </div>
+
+      <!-- Mobile Hamburger -->
+      <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" class="lg:hidden inline-flex items-center justify-center rounded border border-border bg-surface p-2 text-primary-navy hover:bg-background">
+        <span id="mobile-menu-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">menu</span>
+      </button>
+    </div>
+
+    <!-- Mobile Drawer Navigation -->
+    <div id="mobile-nav" hidden class="lg:hidden border-t border-border bg-surface px-4 py-4">
+      <nav aria-label="Mobile navigation" class="flex flex-col gap-3 font-label text-label-md text-main-text">
+        <a href="#top" class="mobile-nav-link py-1 hover:text-medical-teal-dark">Home</a>
+        <a href="#departments" class="mobile-nav-link py-1 hover:text-medical-teal-dark">Departments</a>
+        <a href="#featured-doctors" class="mobile-nav-link py-1 hover:text-medical-teal-dark">Find Doctors</a>
+        <a href="#how-it-works" class="mobile-nav-link py-1 hover:text-medical-teal-dark">How It Works</a>
+        <a href="#about" class="mobile-nav-link py-1 hover:text-medical-teal-dark">About Us</a>
+        <a href="#contact" class="mobile-nav-link py-1 hover:text-medical-teal-dark">Contact</a>
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-3 border-t border-border">
+          <a href="../login/CareFlowLogin.html" class="w-full text-center rounded border border-border bg-surface px-4 py-2.5 font-label text-label-md text-primary-navy">Sign In</a>
+          <a href="../patient/BookAppointment.html" class="w-full text-center rounded bg-medical-teal-dark px-4 py-2.5 font-label text-label-md text-white">Book Appointment</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- 2. UNIQUE HERO SECTION -->
+    <section class="bg-surface border-b border-border">
+      <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-10 sm:py-14 lg:py-16">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+
+          <!-- Left Column: Editorial Copy & CTAs -->
+          <div class="lg:col-span-6 flex flex-col gap-6">
+            <span class="inline-flex items-center gap-2 self-start rounded-full border border-border bg-medical-teal-tint px-3 py-1 font-label text-label-sm uppercase tracking-wider text-medical-teal-dark">
+              YOUR HEALTH, BETTER CONNECTED
+            </span>
+
+            <h1 data-design-text-token="display-lg" class="font-display text-display-lg-mobile sm:text-display-lg text-primary-navy leading-tight text-balance">
+              Healthcare, Without the Waiting Around.
+            </h1>
+
+            <p data-design-text-token="body-lg" class="font-body text-body-lg text-secondary-text max-w-xl text-pretty">
+              Find the right doctor, book an appointment, and stay connected with your care journey — all in one place.
+            </p>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+              <a href="../patient/BookAppointment.html" class="inline-flex items-center justify-center gap-2 rounded bg-medical-teal-dark px-6 py-3.5 font-label text-label-lg text-white hover:bg-medical-teal transition-colors">
+                <span>Book an Appointment</span>
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+              </a>
+              <a href="#featured-doctors" class="inline-flex items-center justify-center gap-2 rounded border border-border bg-surface px-6 py-3.5 font-label text-label-lg text-primary-navy hover:bg-background transition-colors">
+                <span>Explore Doctors</span>
+              </a>
+            </div>
+
+            <p class="font-label text-label-sm text-secondary-text pt-1">
+              Simple booking. Clear schedules. Connected care.
+            </p>
+          </div>
+
+          <!-- Right Column: Unique Editorial Photography -->
+          <div class="lg:col-span-6 relative">
+            <div class="relative overflow-hidden rounded-lg border border-border bg-background shadow-md">
+              <img src="images/image_1.png" alt="Bangladeshi physician speaking naturally with a patient in a sunlit modern CareFlow consultation room" class="w-full h-[280px] sm:h-[380px] lg:h-[440px] object-cover object-center">
+            </div>
+
+            <!-- Subtle Floating Availability Card -->
+            <div class="mt-3 sm:mt-0 sm:absolute sm:bottom-5 sm:left-5 rounded-md border border-border bg-surface px-4 py-3 shadow-md flex items-center gap-3 max-w-xs">
+              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-medical-teal-tint text-medical-teal-dark">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">medical_services</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="font-label text-label-md text-primary-navy">Find Your Doctor</span>
+                <span class="font-body text-body-sm text-secondary-text">Appointments made simpler</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. QUICK APPOINTMENT SEARCH -->
+    <section aria-label="Quick Appointment Search" class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 -mt-0 py-8 sm:py-10">
+      <div class="rounded-md border border-border bg-surface p-5 sm:p-6 shadow-sm flex flex-col gap-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-border pb-3">
+          <h2 data-design-text-token="title-md" class="font-headline text-title-md text-primary-navy">Find the Care You Need</h2>
+          <span class="font-body text-body-sm text-secondary-text">Check available specialists and consultation dates</span>
+        </div>
+
+        <form id="quick-search-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+          <label class="lg:col-span-3 flex flex-col gap-1.5">
+            <span class="font-label text-label-sm text-main-text">Select Department</span>
+            <select id="search-dept" class="w-full rounded border border-border bg-surface px-3 py-2.5 font-body text-body-md text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+              <option value="all">All Departments</option>
+              <option value="Cardiology">Cardiology</option>
+              <option value="Dermatology">Dermatology</option>
+              <option value="General Medicine">General Medicine</option>
+              <option value="Pediatrics">Pediatrics</option>
+              <option value="Orthopedics">Orthopedics</option>
+            </select>
+          </label>
+
+          <label class="lg:col-span-3 flex flex-col gap-1.5">
+            <span class="font-label text-label-sm text-main-text">Select Doctor</span>
+            <select id="search-doctor" class="w-full rounded border border-border bg-surface px-3 py-2.5 font-body text-body-md text-main-text focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+              <option value="all">Any Available Doctor</option>
+              <option value="Dr. Sarah Ahmed">Dr. Sarah Ahmed (Cardiology)</option>
+              <option value="Dr. Samira Islam">Dr. Samira Islam (Dermatology)</option>
+              <option value="Dr. Tanvir Hossain">Dr. Tanvir Hossain (General Medicine)</option>
+              <option value="Dr. Nusrat Jahan">Dr. Nusrat Jahan (Pediatrics)</option>
+              <option value="Dr. Arif Rahman">Dr. Arif Rahman (Orthopedics)</option>
+            </select>
+          </label>
+
+          <label class="lg:col-span-3 flex flex-col gap-1.5">
+            <span class="font-label text-label-sm text-main-text">Select Appointment Date</span>
+            <input id="search-date" type="date" value="2026-12-27" class="w-full rounded border border-border bg-surface px-3 py-2.5 font-body text-body-md text-main-text tabular-nums focus:border-medical-teal focus:outline-none focus:ring-2 focus:ring-medical-teal/20">
+          </label>
+
+          <div class="lg:col-span-3">
+            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded bg-primary-navy px-5 py-2.5 font-label text-label-lg text-white hover:bg-primary-hover transition-colors">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+              <span>Search Availability</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Availability Result Strip -->
+        <div id="search-result-strip" hidden class="rounded border border-medical-teal/30 bg-medical-teal-tint px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-title-md text-medical-teal-dark" aria-hidden="true">event_available</span>
+            <span id="search-result-text" class="font-body text-body-sm text-main-text"></span>
+          </div>
+          <a href="../patient/BookAppointment.html" class="inline-flex items-center justify-center rounded bg-medical-teal-dark px-4 py-2 font-label text-label-sm text-white hover:bg-medical-teal shrink-0">
+            Proceed to Booking
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. DEPARTMENTS SECTION -->
+    <section id="departments" class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-10 sm:py-14">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div class="flex flex-col gap-2 max-w-2xl">
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-primary-navy">Care Across Every Specialty</h2>
+          <p class="font-body text-body-md text-secondary-text">Explore medical specialties and find the right care for your needs.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Cardiology -->
+        <article class="rounded-md border border-border bg-surface p-6 flex flex-col justify-between gap-4 hover:border-medical-teal transition-colors">
+          <div class="flex flex-col gap-3">
+            <span class="flex h-10 w-10 items-center justify-center rounded bg-medical-teal-tint text-medical-teal-dark">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">favorite</span>
+            </span>
+            <h3 class="font-headline text-title-md text-primary-navy">Cardiology</h3>
+            <p class="font-body text-body-sm text-secondary-text">Comprehensive evaluation and ongoing management for heart and vascular health.</p>
+          </div>
+          <a href="#featured-doctors" data-dept-filter="Cardiology" class="dept-explore-link inline-flex items-center gap-1.5 font-label text-label-md text-medical-teal-dark hover:underline">
+            <span>Explore Doctors</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+          </a>
+        </article>
+
+        <!-- Dermatology -->
+        <article class="rounded-md border border-border bg-surface p-6 flex flex-col justify-between gap-4 hover:border-medical-teal transition-colors">
+          <div class="flex flex-col gap-3">
+            <span class="flex h-10 w-10 items-center justify-center rounded bg-medical-teal-tint text-medical-teal-dark">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">dermatology</span>
+            </span>
+            <h3 class="font-headline text-title-md text-primary-navy">Dermatology</h3>
+            <p class="font-body text-body-sm text-secondary-text">Clinical consultations for skin, hair, and allergy-related conditions.</p>
+          </div>
+          <a href="#featured-doctors" data-dept-filter="Dermatology" class="dept-explore-link inline-flex items-center gap-1.5 font-label text-label-md text-medical-teal-dark hover:underline">
+            <span>Explore Doctors</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+          </a>
+        </article>
+
+        <!-- General Medicine -->
+        <article class="rounded-md border border-border bg-surface p-6 flex flex-col justify-between gap-4 hover:border-medical-teal transition-colors">
+          <div class="flex flex-col gap-3">
+            <span class="flex h-10 w-10 items-center justify-center rounded bg-medical-teal-tint text-medical-teal-dark">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">stethoscope</span>
+            </span>
+            <h3 class="font-headline text-title-md text-primary-navy">General Medicine</h3>
+            <p class="font-body text-body-sm text-secondary-text">Primary adult consultations, preventive checkups, and chronic care follow-ups.</p>
+          </div>
+          <a href="#featured-doctors" data-dept-filter="General Medicine" class="dept-explore-link inline-flex items-center gap-1.5 font-label text-label-md text-medical-teal-dark hover:underline">
+            <span>Explore Doctors</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+          </a>
+        </article>
+
+        <!-- Pediatrics -->
+        <article class="rounded-md border border-border bg-surface p-6 flex flex-col justify-between gap-4 hover:border-medical-teal transition-colors">
+          <div class="flex flex-col gap-3">
+            <span class="flex h-10 w-10 items-center justify-center rounded bg-medical-teal-tint text-medical-teal-dark">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">child_care</span>
+            </span>
+            <h3 class="font-headline text-title-md text-primary-navy">Pediatrics</h3>
+            <p class="font-body text-body-sm text-secondary-text">Dedicated outpatient care, growth monitoring, and consultations for children.</p>
+          </div>
+          <a href="#featured-doctors" data-dept-filter="Pediatrics" class="dept-explore-link inline-flex items-center gap-1.5 font-label text-label-md text-medical-teal-dark hover:underline">
+            <span>Explore Doctors</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+          </a>
+        </article>
+
+        <!-- Orthopedics -->
+        <article class="rounded-md border border-border bg-surface p-6 flex flex-col justify-between gap-4 hover:border-medical-teal transition-colors">
+          <div class="flex flex-col gap-3">
+            <span class="flex h-10 w-10 items-center justify-center rounded bg-medical-teal-tint text-medical-teal-dark">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">orthopedics</span>
+            </span>
+            <h3 class="font-headline text-title-md text-primary-navy">Orthopedics</h3>
+            <p class="font-body text-body-sm text-secondary-text">Specialized assessment for bone, joint, spine, and mobility recovery.</p>
+          </div>
+          <a href="#featured-doctors" data-dept-filter="Orthopedics" class="dept-explore-link inline-flex items-center gap-1.5 font-label text-label-md text-medical-teal-dark hover:underline">
+            <span>Explore Doctors</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+          </a>
+        </article>
+      </div>
+    </section>
+
+    <!-- 6. HOW CAREFLOW WORKS -->
+    <section id="how-it-works" class="bg-surface border-y border-border">
+      <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-12 sm:py-16">
+        <div class="flex flex-col gap-2 max-w-2xl mb-10">
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-primary-navy">Your Journey to Better Care, Made Simple.</h2>
+          <p class="font-body text-body-md text-secondary-text">Three straightforward steps from choosing a specialist to managing your visit.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="rounded-md border border-border bg-background p-6 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="font-headline text-headline-md text-medical-teal-dark tabular-nums">01</span>
+              <span class="material-symbols-outlined text-headline-md text-primary-navy" aria-hidden="true">person_search</span>
+            </div>
+            <h3 class="font-headline text-title-md text-primary-navy">Find Your Doctor</h3>
+            <p class="font-body text-body-sm text-secondary-text">Explore departments and doctor profiles.</p>
+          </div>
+
+          <div class="rounded-md border border-border bg-background p-6 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="font-headline text-headline-md text-medical-teal-dark tabular-nums">02</span>
+              <span class="material-symbols-outlined text-headline-md text-primary-navy" aria-hidden="true">calendar_month</span>
+            </div>
+            <h3 class="font-headline text-title-md text-primary-navy">Choose Your Time</h3>
+            <p class="font-body text-body-sm text-secondary-text">Browse genuinely available appointment slots.</p>
+          </div>
+
+          <div class="rounded-md border border-border bg-background p-6 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="font-headline text-headline-md text-medical-teal-dark tabular-nums">03</span>
+              <span class="material-symbols-outlined text-headline-md text-primary-navy" aria-hidden="true">notifications_active</span>
+            </div>
+            <h3 class="font-headline text-title-md text-primary-navy">Stay Connected</h3>
+            <p class="font-body text-body-sm text-secondary-text">Track your booking, queue status and prescriptions.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. FEATURED DOCTORS -->
+    <section id="featured-doctors" class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-12 sm:py-16">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div class="flex flex-col gap-2">
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-primary-navy">Meet Our Medical Professionals</h2>
+          <p class="font-body text-body-md text-secondary-text">Consult with experienced specialists across CareFlow hospital departments.</p>
+        </div>
+        <select id="doctor-dept-filter" aria-label="Filter doctors by department" class="rounded border border-border bg-surface px-3 py-2 font-label text-label-sm text-main-text self-start sm:self-auto">
+          <option value="all">All Departments</option>
+          <option value="Cardiology">Cardiology</option>
+          <option value="Dermatology">Dermatology</option>
+          <option value="General Medicine">General Medicine</option>
+          <option value="Pediatrics">Pediatrics</option>
+          <option value="Orthopedics">Orthopedics</option>
+        </select>
+      </div>
+
+      <div id="doctors-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- 8. PATIENT PORTAL FEATURE SECTION -->
+    <section id="patient-portal" class="bg-surface border-y border-border">
+      <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-12 sm:py-16">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+
+          <div class="lg:col-span-5 flex flex-col gap-5">
+            <span class="font-label text-label-sm uppercase tracking-wider text-medical-teal-dark">CAREFLOW PATIENT PORTAL</span>
+            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-primary-navy">Your Care Journey, All in One Place.</h2>
+            <p class="font-body text-body-md text-secondary-text text-pretty">
+              Stay informed before, during, and after your visit. View upcoming appointments, live queue serials, doctor prescriptions, and billing records from one clear dashboard.
+            </p>
+            <div class="pt-1">
+              <a href="../patient/PatientDashboard.html" class="inline-flex items-center gap-2 rounded bg-primary-navy px-6 py-3 font-label text-label-lg text-white hover:bg-primary-hover transition-colors">
+                <span>Explore Patient Portal</span>
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Realistic Product UI Preview -->
+          <div class="lg:col-span-7">
+            <div class="rounded-lg border border-border bg-background p-4 sm:p-6 shadow-md flex flex-col gap-4">
+              <div class="flex items-center justify-between border-b border-border pb-3">
+                <div class="flex items-center gap-2">
+                  <span class="h-2.5 w-2.5 rounded-full bg-medical-teal"></span>
+                  <span class="font-label text-label-md text-primary-navy">Patient Portal Overview</span>
+                </div>
+                <span class="rounded-full bg-medical-teal-tint px-2.5 py-0.5 font-label text-label-sm text-medical-teal-dark">Live Sync</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Upcoming Appointment & Status -->
+                <div class="rounded-md border border-border bg-surface p-4 flex flex-col gap-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-label text-label-sm text-secondary-text">Upcoming Appointment</span>
+                    <span class="rounded-full bg-medical-teal-tint px-2 py-0.5 font-label text-xs text-medical-teal-dark">Confirmed</span>
+                  </div>
+                  <span class="font-headline text-title-md text-primary-navy">Dr. Sarah Ahmed</span>
+                  <span class="font-body text-body-sm text-secondary-text">Cardiology · 27 Dec 2026, 10:30 AM</span>
+                </div>
+
+                <!-- Queue Serial -->
+                <div class="rounded-md border border-border bg-surface p-4 flex flex-col gap-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-label text-label-sm text-secondary-text">Queue Serial</span>
+                    <span class="font-label text-xs text-primary-navy">Checked In</span>
+                  </div>
+                  <span class="font-headline text-headline-md text-medical-teal-dark tabular-nums">Serial #04</span>
+                  <span class="font-body text-body-sm text-secondary-text">Room 204 · Waiting in queue</span>
+                </div>
+
+                <!-- Prescriptions -->
+                <div class="rounded-md border border-border bg-surface p-4 flex flex-col gap-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-label text-label-sm text-secondary-text">Prescriptions</span>
+                    <span class="material-symbols-outlined text-title-md text-medical-teal" aria-hidden="true">prescriptions</span>
+                  </div>
+                  <span class="font-headline text-title-md text-primary-navy">Latest Digital Rx</span>
+                  <span class="font-body text-body-sm text-secondary-text">Issued 18 Dec 2026 · View &amp; print</span>
+                </div>
+
+                <!-- Bills and Invoices -->
+                <div class="rounded-md border border-border bg-surface p-4 flex flex-col gap-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-label text-label-sm text-secondary-text">Bills &amp; Invoices</span>
+                    <span class="rounded-full bg-medical-teal-tint px-2 py-0.5 font-label text-xs text-medical-teal-dark">Paid</span>
+                  </div>
+                  <span class="font-headline text-headline-md text-primary-navy tabular-nums">৳1,200</span>
+                  <span class="font-body text-body-sm text-secondary-text">Consultation Invoice · Receipt ready</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. WHY CAREFLOW -->
+    <section id="about" class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-12 sm:py-16">
+      <div class="flex flex-col gap-2 max-w-2xl mb-8">
+        <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-primary-navy">Why CareFlow</h2>
+        <p class="font-body text-body-md text-secondary-text">Built for clarity and calm coordination across patients, doctors, and hospital staff.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="rounded-md border border-border bg-surface p-5 flex flex-col gap-3">
+          <span class="material-symbols-outlined text-headline-md text-medical-teal-dark" aria-hidden="true">event_available</span>
+          <h3 class="font-headline text-label-lg text-primary-navy">Simple Appointment Booking</h3>
+          <p class="font-body text-body-sm text-secondary-text text-balance">Schedule consultations online in a few clear steps without unnecessary calls.</p>
+        </div>
+        <div class="rounded-md border border-border bg-surface p-5 flex flex-col gap-3">
+          <span class="material-symbols-outlined text-headline-md text-medical-teal-dark" aria-hidden="true">schedule</span>
+          <h3 class="font-headline text-label-lg text-primary-navy">Real Appointment Availability</h3>
+          <p class="font-body text-body-sm text-secondary-text text-balance">View genuine doctor consultation hours and open slots before you travel.</p>
+        </div>
+        <div class="rounded-md border border-border bg-surface p-5 flex flex-col gap-3">
+          <span class="material-symbols-outlined text-headline-md text-medical-teal-dark" aria-hidden="true">folder_shared</span>
+          <h3 class="font-headline text-label-lg text-primary-navy">Connected Patient Experience</h3>
+          <p class="font-body text-body-sm text-secondary-text text-balance">Keep appointments, queue updates, prescriptions, and bills together in one portal.</p>
+        </div>
+        <div class="rounded-md border border-border bg-surface p-5 flex flex-col gap-3">
+          <span class="material-symbols-outlined text-headline-md text-medical-teal-dark" aria-hidden="true">domain</span>
+          <h3 class="font-headline text-label-lg text-primary-navy">Organized Hospital Operations</h3>
+          <p class="font-body text-body-sm text-secondary-text text-balance">Structured coordination across reception, doctors, and clinical departments.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. FINAL CALL TO ACTION -->
+    <section class="bg-primary-navy text-white border-t border-border">
+      <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-14 sm:py-16">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
+          <div class="flex flex-col gap-3 max-w-2xl">
+            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-white">Take the Next Step in Your Healthcare Journey.</h2>
+            <p class="font-body text-body-lg text-white/90">Find a doctor and book your appointment with confidence.</p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-3 shrink-0">
+            <a href="../patient/BookAppointment.html" class="inline-flex items-center justify-center gap-2 rounded bg-medical-teal-dark px-6 py-3.5 font-label text-label-lg text-white hover:bg-medical-teal transition-colors">
+              <span>Book an Appointment</span>
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+            </a>
+            <a href="../login/CareFlowLogin.html" class="inline-flex items-center justify-center rounded border border-white/30 px-6 py-3.5 font-label text-label-lg text-white hover:bg-white/10 transition-colors">
+              Sign In
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 11. FOOTER -->
+  <footer id="contact" class="bg-surface border-t border-border">
+    <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-12">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 pb-10 border-b border-border">
+
+        <div class="lg:col-span-2 flex flex-col gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-8 w-8 items-center justify-center rounded bg-primary-navy text-white shrink-0" aria-hidden="true">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M10.5 4.5H13.5V10.5H19.5V13.5H13.5V19.5H10.5V13.5H4.5V10.5H10.5V4.5Z" fill="#159A91"></path>
+                <path d="M12 2.5C6.753 2.5 2.5 6.753 2.5 12C2.5 17.247 6.753 21.5 12 21.5C17.247 21.5 21.5 17.247 21.5 12" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round"></path>
+              </svg>
+            </div>
+            <span class="font-headline text-title-md text-primary-navy">CareFlow</span>
+          </div>
+          <p class="font-body text-body-sm text-secondary-text max-w-sm">
+            CareFlow is a modern Hospital Appointment Management System connecting patients, doctors, and clinical teams with clear scheduling.
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-2.5">
+          <h3 class="font-label text-label-md text-primary-navy">Quick Links</h3>
+          <ul class="flex flex-col gap-2 font-body text-body-sm text-secondary-text">
+            <li><a href="#top" class="hover:text-medical-teal-dark">Home</a></li>
+            <li><a href="#departments" class="hover:text-medical-teal-dark">Departments</a></li>
+            <li><a href="#featured-doctors" class="hover:text-medical-teal-dark">Find Doctors</a></li>
+            <li><a href="#how-it-works" class="hover:text-medical-teal-dark">How It Works</a></li>
+          </ul>
+        </div>
+
+        <div class="flex flex-col gap-2.5">
+          <h3 class="font-label text-label-md text-primary-navy">Departments</h3>
+          <ul class="flex flex-col gap-2 font-body text-body-sm text-secondary-text">
+            <li><a href="#featured-doctors" class="hover:text-medical-teal-dark">Cardiology</a></li>
+            <li><a href="#featured-doctors" class="hover:text-medical-teal-dark">Dermatology</a></li>
+            <li><a href="#featured-doctors" class="hover:text-medical-teal-dark">General Medicine</a></li>
+            <li><a href="#featured-doctors" class="hover:text-medical-teal-dark">Pediatrics &amp; Orthopedics</a></li>
+          </ul>
+        </div>
+
+        <div class="flex flex-col gap-2.5">
+          <h3 class="font-label text-label-md text-primary-navy">Patient Resources &amp; Contact</h3>
+          <ul class="flex flex-col gap-2 font-body text-body-sm text-secondary-text">
+            <li><a href="../patient/BookAppointment.html" class="hover:text-medical-teal-dark">Book Appointment</a></li>
+            <li><a href="../login/CareFlowLogin.html" class="hover:text-medical-teal-dark">Patient Sign In</a></li>
+            <li><a href="../login/PatientRegistration.html" class="hover:text-medical-teal-dark">Patient Registration</a></li>
+            <li>Hospital Reception Desk (Configured per site)</li>
+            <li>Support Contact (Configured per site)</li>
+          </ul>
+        </div>
+
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-6 font-body text-body-sm text-secondary-text">
+        <span>© 2026 CareFlow. All rights reserved.</span>
+        <div class="flex items-center gap-5">
+          <span>Privacy Policy</span>
+          <span>Terms of Service</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Doctor Profile Modal -->
+  <div id="doctor-modal" hidden class="fixed inset-0 z-50 flex items-center justify-center bg-primary-navy/50 p-4" role="dialog" aria-modal="true" aria-labelledby="modal-doc-name">
+    <div class="w-full max-w-md rounded-md border border-border bg-surface p-6 shadow-xl flex flex-col gap-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <img id="modal-doc-img" src alt class="h-14 w-14 rounded-full object-cover object-top border border-border">
+          <div>
+            <h3 id="modal-doc-name" class="font-headline text-title-md text-primary-navy"></h3>
+            <p id="modal-doc-dept" class="font-label text-label-sm text-medical-teal-dark"></p>
+          </div>
+        </div>
+        <button id="close-doc-modal" type="button" aria-label="Close doctor profile" class="rounded p-1 text-secondary-text hover:bg-background hover:text-main-text">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="rounded border border-border bg-background p-3.5 flex flex-col gap-1.5 font-body text-body-sm">
+        <div><span class="text-secondary-text">Specialty:</span> <strong id="modal-doc-spec" class="text-main-text"></strong></div>
+        <div><span class="text-secondary-text">Qualification:</span> <strong id="modal-doc-qual" class="text-main-text"></strong></div>
+        <div><span class="text-secondary-text">Department:</span> <strong id="modal-doc-dept-full" class="text-main-text"></strong></div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="modal-close-btn" type="button" class="rounded border border-border bg-surface px-4 py-2 font-label text-label-sm text-main-text hover:bg-background">Close</button>
+        <a href="../patient/BookAppointment.html" class="rounded bg-medical-teal-dark px-4 py-2 font-label text-label-sm text-white hover:bg-medical-teal">Book Appointment</a>
+      </div>
+    </div>
+  </div>
+
+  <script data-stitch-original-script="bd5da0358e1d4012===../../images/doctor_sarah_ahmed.jpg|||cb647540d864a404===../../images/doctor_samira_islam.jpg|||296b4243fb38c00a===../../images/doctor_tanvir_hossain.jpg|||6744a9b4ecec8894===../../images/doctor_nusrat_jahan.jpg|||0da8137d9c3ed9dd===../../images/doctor_arif_rahman.jpg|||2269260f1d15c0ba===../../images/doctor_mahmud_hasan.jpg">
+    (function () {
+      var doctors = [
+        { name: 'Dr. Sarah Ahmed', specialty: 'Interventional & Clinical Cardiology', qualification: 'MBBS, MD (Cardiology)', department: 'Cardiology', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDf6F1JKmXsQKr4F-t5WiYa5B7d4v-ooxGn6h5_DVlf3Uy9dKqRZSlE3y0kgcfac5mn8GClmYg4EqWjw3U2tGi-F5DdpjeO1qCx4KSSSyPfeMrx79DHTOeCGtO7nehYca7TeYtl6rln2g0m7uJ4JiiPaCCpBVhzu2ERl7bzKavjBA87nAe29IAbbBG8QPM5aZ4T6mI77HOMgtUOflXoPQzjGJnuVrPxGFkxGT0QUDVUbqukEmNojLuD-Zc_' },
+        { name: 'Dr. Samira Islam', specialty: 'Clinical Dermatology', qualification: 'MBBS, DDV (Dermatology)', department: 'Dermatology', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDX6YJjd52v7WRv2yjrJbSdg0WjukYfYulQcfbHRXH0m0HKl2uFZ1-9sNl-NQxDOLktpJ_4ifHEgLH2Bo606g3dpErVW9jLGJFoZ6JBTwSAPvbgAshxKAqAFjAUdeoexKuVGvZxhAWYXCnstwzhwKm-QR0d0dtZUd_r7o_qTcVHQSmdAgPWjPtQ7sVRb2KxcGB7QJK2UzE6UOTg2pttQKl8n5Q4z63DJIkoUdKj5PfYr5oPjW0LcWJtKRO8PAg' },
+        { name: 'Dr. Tanvir Hossain', specialty: 'Internal & General Medicine', qualification: 'MBBS, FCPS (Medicine)', department: 'General Medicine', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDrUj0_G9QiXh0rGma2jeFhPiTqrJ7xEt9F1OIwwVb_OAkypgpTIebaQiQgbhAfflG7vE3OADyaBK6mMbFvZ6Unc8sRXi-H9gJ4T1t8Wa-K2YCr82RzCUOxs3SAEzG4xH4jT1YjitjVgs0KSXH7FLoigKwyvDDhTTmSg7HPF2WIYdNlqyN0JzJ_EWie10p8SqYi1rlWHrOB9J2d4O--Aa9cWjzYvdLjgUwkJGgTY2PYT0eqE8iePKNSvtvDx5H2' },
+        { name: 'Dr. Nusrat Jahan', specialty: 'Child & Adolescent Health', qualification: 'MBBS, DCH (Pediatrics)', department: 'Pediatrics', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBB91rOWp8kKkH9pA7dNgE2d7IvdSfOZPLOuyQq9LJmiu_YyMVc1t00oManl4hI8CuFd2vB_KNUnq_6qSFI34Htzz4gTFmz2AABtAHG9Duneq9bcupREjp5sE9kNi3SoB6bQiqzQdV4Me5u6GTssX9aSsDuSUuAOm1OoVTPbumwQjfl3qWh3x6BucIrmd3hT6bLMETNawYaEv4_ND99WjvL8oOAv23y6BM3LV22H_XNfsoKkt6vVnqQircyxzE' },
+        { name: 'Dr. Arif Rahman', specialty: 'Orthopedic & Joint Care', qualification: 'MBBS, MS (Orthopedics)', department: 'Orthopedics', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBLOGXA-s0S0LotQyjx2EWnQgPjQJXFIEJoUWMuZHxNnEzBP6LCgX7hgl5Pvrj6vN-TyRPvIsXk243j3i7oX9-Ji73a6RmADgW3vkCL5D2U6W-a_G_eajaEYbIcDv_2D342zxenmTy_bh0_ZJCdPte6St7IgHZv9ZIkDqIcZAK1wkUsW3AiY-NuRdvUcNmD52H9c0UxEBTKUs0LQaN6tMOayKnmZmH_6rd618npyF8c0acThE-HrEDRL-buTQ' },
+        { name: 'Dr. Mahmud Hasan', specialty: 'Clinical Neurology', qualification: 'MBBS, MD (Neurology)', department: 'General Medicine', img: 'https://lh3.googleusercontent.com/aida/ALJJyrAOAqj5lRQHMfkwUdfcfaNDKS23Ts-4TjaZPv_XeGlWpmdFUPB9bBOmnSlvnw-CsuHRzM7v4fJXSiIQzobQ6GyMKMfiXl7tZuisAJDKJvVDpqQ7NxjhYv-Dbb7xlRV0aHjtPWg9M2J9tRFBbosrU218ZrrYnMvhubbMnc9cFb5IQHGEtVLohuRv1OrhG8MD4CCr9OgEvdZ61_9GtipX_vxYmRgOxFwQ-9GQkQ38Yx42f3FbOTeaJgtNVBDMMGg' }
+      ];
+
+      var grid = document.getElementById('doctors-grid');
+      var filterSelect = document.getElementById('doctor-dept-filter');
+      var modal = document.getElementById('doctor-modal');
+
+      function renderDoctors(dept) {
+        var list = doctors.filter(function (d) { return dept === 'all' || d.department === dept; });
+        grid.innerHTML = list.map(function (doc, idx) {
+          return '<article class="rounded-md border border-border bg-surface overflow-hidden flex flex-col justify-between hover:border-medical-teal transition-colors">' +
+            '<div class="aspect-[4/3] w-full overflow-hidden bg-background border-b border-border">' +
+              '<img src="' + doc.img + '" alt="' + doc.name + '" class="h-full w-full object-cover object-top">' +
+            '</div>' +
+            '<div class="p-5 flex flex-col gap-3 flex-1 justify-between">' +
+              '<div class="flex flex-col gap-1">' +
+                '<span class="font-label text-label-sm text-medical-teal-dark">' + doc.department + '</span>' +
+                '<h3 class="font-headline text-title-md text-primary-navy">' + doc.name + '</h3>' +
+                '<p class="font-body text-body-sm text-main-text">' + doc.specialty + '</p>' +
+                '<p class="font-body text-xs text-secondary-text">' + doc.qualification + '</p>' +
+              '</div>' +
+              '<button type="button" data-doc-name="' + doc.name + '" class="view-doc-btn self-start inline-flex items-center gap-1.5 font-label text-label-md text-primary-navy hover:text-medical-teal-dark pt-1">' +
+                '<span>View Profile</span>' +
+                '<span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>' +
+              '</button>' +
+            '</div>' +
+          '</article>';
+        }).join('');
+
+        document.querySelectorAll('.view-doc-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var name = btn.getAttribute('data-doc-name');
+            var doc = doctors.find(function (d) { return d.name === name; });
+            if (!doc) return;
+            document.getElementById('modal-doc-img').src = doc.img;
+            document.getElementById('modal-doc-img').alt = doc.name;
+            document.getElementById('modal-doc-name').textContent = doc.name;
+            document.getElementById('modal-doc-dept').textContent = doc.department;
+            document.getElementById('modal-doc-spec').textContent = doc.specialty;
+            document.getElementById('modal-doc-qual').textContent = doc.qualification;
+            document.getElementById('modal-doc-dept-full').textContent = doc.department;
+            modal.hidden = false;
+          });
+        });
+      }
+
+      renderDoctors('all');
+
+      filterSelect.addEventListener('change', function () {
+        renderDoctors(this.value);
+      });
+
+      document.querySelectorAll('.dept-explore-link').forEach(function (link) {
+        link.addEventListener('click', function () {
+          var dept = link.getAttribute('data-dept-filter');
+          filterSelect.value = dept;
+          renderDoctors(dept);
+        });
+      });
+
+      document.getElementById('close-doc-modal').addEventListener('click', function () { modal.hidden = true; });
+      document.getElementById('modal-close-btn').addEventListener('click', function () { modal.hidden = true; });
+
+      // Quick Search Form
+      document.getElementById('quick-search-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var dept = document.getElementById('search-dept').value;
+        var doc = document.getElementById('search-doctor').value;
+        var date = document.getElementById('search-date').value || '2026-12-27';
+        var deptLabel = dept === 'all' ? 'All Departments' : dept;
+        var docLabel = doc === 'all' ? 'Available Specialists' : doc;
+        document.getElementById('search-result-text').textContent =
+          'Available consultation slots found for ' + docLabel + ' (' + deptLabel + ') on ' + date + '.';
+        document.getElementById('search-result-strip').hidden = false;
+      });
+
+      // Mobile Navigation Toggle
+      var mobileBtn = document.getElementById('mobile-menu-btn');
+      var mobileNav = document.getElementById('mobile-nav');
+      var mobileIcon = document.getElementById('mobile-menu-icon');
+
+      mobileBtn.addEventListener('click', function () {
+        var open = !mobileNav.hidden;
+        mobileNav.hidden = open;
+        mobileBtn.setAttribute('aria-expanded', open ? 'false' : 'true');
+        mobileIcon.textContent = open ? 'menu' : 'close';
+      });
+
+      document.querySelectorAll('.mobile-nav-link').forEach(function (lnk) {
+        lnk.addEventListener('click', function () {
+          mobileNav.hidden = true;
+          mobileBtn.setAttribute('aria-expanded', 'false');
+          mobileIcon.textContent = 'menu';
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

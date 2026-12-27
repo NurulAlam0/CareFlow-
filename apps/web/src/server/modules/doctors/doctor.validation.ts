@@ -9,6 +9,7 @@ const profileFields = {
   qualifications: z.array(z.string().trim().min(1).max(120)).max(20).optional(),
   consultationFeeMinor: z.number().int().min(0).max(100_000_000),
   bio: z.string().trim().max(2000).optional(),
+  profileImageUrl: z.string().trim().max(500).optional(),
   isActive: z.boolean().optional(),
 };
 

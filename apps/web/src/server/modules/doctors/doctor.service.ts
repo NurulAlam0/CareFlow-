@@ -39,6 +39,7 @@ function shapeDoctor(item: any, isAdmin: boolean) {
     consultationFeeMinor: item.consultationFeeMinor,
     currency: item.currency,
     bio: item.bio ?? '',
+    profileImageUrl: item.profileImageUrl ?? '',
     isActive: item.isActive,
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,

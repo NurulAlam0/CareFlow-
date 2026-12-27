@@ -1,3 +1,5 @@
+import mongoose from 'mongoose';
+
 import bcrypt from 'bcryptjs';
 import { connectDatabase } from '../src/server/config/db';
 import { Department } from '../src/server/modules/departments/department.model';
@@ -200,7 +202,11 @@ async function main() {
   console.info('Remove DEMO_SEED_PASSWORD from the environment now.');
 }
 
-main().catch((error) => {
-  console.error('Demo seed failed:', error);
-  process.exitCode = 1;
-});
+main()
+  .catch((error) => {
+    console.error('Demo seed failed:', error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await mongoose.disconnect().catch(() => {});
+  });

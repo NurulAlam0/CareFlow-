@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarPlus, RefreshCw } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { PortalShell } from '@/components/portal-shell';
 import { RequireRole } from '@/components/require-role';
 import { apiRequest } from '@/lib/api';
-import { toHospitalWallTime } from '@/lib/hospital-timezone';
+import { isHospitalDate, toHospitalWallTime } from '@/lib/hospital-timezone';
 
 type Department = { _id: string; name: string; slug?: string };
 
@@ -71,6 +72,11 @@ function BookAppointmentFlow() {
   const slotsTicket = useRef(0);
   const today = hospitalToday();
 
+  const searchParams = useSearchParams();
+  const hydratedRef = useRef(false);
+  const doctorHydratedRef = useRef(false);
+  const initialParamsRef = useRef<{ department?: string; doctor?: string; date?: string } | null>(null);
+
   const loadDepartments = useCallback(async () => {
     setDepartmentsLoading(true);
     setDepartmentsError('');
@@ -86,6 +92,40 @@ function BookAppointmentFlow() {
   }, []);
 
   useEffect(() => { void loadDepartments(); }, [loadDepartments]);
+
+  // Hydrate department/doctor/date from URL query params (homepage quick search).
+  useEffect(() => {
+    if (hydratedRef.current || departmentsLoading) return;
+    hydratedRef.current = true;
+    const departmentParam = searchParams.get('department');
+    const doctorParam = searchParams.get('doctor');
+    const dateParam = searchParams.get('date');
+
+    if (departmentParam) {
+      const department = departments.find((item) => item._id === departmentParam || item.slug === departmentParam);
+      if (department) setDepartmentId(department._id);
+    }
+    if (dateParam && isHospitalDate(dateParam)) {
+      setDate(dateParam >= today ? dateParam : today);
+    }
+    initialParamsRef.current = {
+      department: departmentParam || undefined,
+      doctor: doctorParam || undefined,
+      date: dateParam || undefined,
+    };
+  }, [departmentsLoading, departments, searchParams, today]);
+
+  useEffect(() => {
+    const initial = initialParamsRef.current;
+    if (!initial?.doctor || !departmentId || doctorsLoading) return;
+    if (doctorHydratedRef.current) return;
+    const doctor = doctors.find((item) => item._id === initial.doctor || item.doctorCode === initial.doctor);
+    if (!doctor) return;
+    doctorHydratedRef.current = true;
+    setDoctorId(doctor._id);
+  }, [departmentId, doctors, doctorsLoading]);
+
+  // Mark the doctor as manually chosen so URL hydration does not override it.
 
   // Department chosen → reload the doctor list and reset everything below it.
   useEffect(() => {
@@ -245,7 +285,10 @@ function BookAppointmentFlow() {
               <select
                 id="booking-doctor"
                 value={doctorId}
-                onChange={(event) => setDoctorId(event.target.value)}
+                  onChange={(event) => {
+                    doctorHydratedRef.current = true;
+                    setDoctorId(event.target.value);
+                  }}
                 disabled={!departmentId || doctorsLoading}
               >
                 <option value="">
@@ -533,10 +576,12 @@ function BookAppointmentFlow() {
 
 export default function BookAppointmentPage() {
   return (
-    <RequireRole roles={['patient']}>
-      <PortalShell role="patient" title="Book Appointment">
-        <BookAppointmentFlow />
-      </PortalShell>
-    </RequireRole>
+    <Suspense fallback={<div className="portal-content"><div className="empty-state">Loading booking…</div></div>}>
+      <RequireRole roles={['patient']}>
+        <PortalShell role="patient" title="Book Appointment">
+          <BookAppointmentFlow />
+        </PortalShell>
+      </RequireRole>
+    </Suspense>
   );
 }

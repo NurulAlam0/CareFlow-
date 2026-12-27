@@ -44,12 +44,18 @@ All server-side. Key vars: `MONGODB_URI`, `MONGODB_DB`, `JWT_ACCESS_SECRET`, `AP
 Set `SEED_ADMIN_NAME/EMAIL/PASSWORD`, run `npm run seed:admin`. No public admin registration endpoint.
 
 ## Synthetic demo seed
-Set `DEMO_SEED_ENABLED=true` and `DEMO_SEED_PASSWORD` (≥12 chars), run `npm run seed:demo`. Creates four accounts (shared password from env):
+Set `DEMO_SEED_ENABLED=true` and `DEMO_SEED_PASSWORD` (≥12 chars), run `npm run seed:demo` for the minimal seed or `npm run seed:demo-rich` for the full demo (5 departments, 4 doctors, 5 patients, ~35 appointments across queue statuses, bills and prescriptions). Both create accounts (shared password from env):
 - admin.demo@example.test
 - doctor.demo@example.test
+- doctor2.demo@example.test
+- doctor3.demo@example.test
+- doctor4.demo@example.test
 - receptionist.demo@example.test
 - patient.demo@example.test
-Never commit the password. Remove it after seeding.
+- patient2.demo@example.test
+- patient3.demo@example.test
+- patient4.demo@example.test
+Never commit the password. Remove it after seeding. The rich seeder is idempotent (resets and rebuilds demo data).
 
 ## npm scripts
 Root: `dev`, `build`, `typecheck`, `test`, `test:integration`, `seed:admin`, `check:syntax`. Web: also `start`, `seed:demo`.
