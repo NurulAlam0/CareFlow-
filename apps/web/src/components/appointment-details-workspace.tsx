@@ -6,6 +6,8 @@ import { CreditCard, Loader2, RefreshCw } from 'lucide-react';
 import { apiRequest } from '@/lib/api';
 import { MedicalIntakePanel } from '@/components/medical-intake-panel';
 import { ZoomConsultationPanel } from '@/components/zoom-consultation-panel';
+import { PrescriptionPanel } from '@/components/prescription-panel';
+import { FollowUpPanel } from '@/components/follow-up-panel';
 
 type AppointmentDetails = {
   id: string;
@@ -70,14 +72,6 @@ function newIdempotencyKey(): string {
 }
 
 const FUTURE_SECTIONS = [
-  {
-    title: 'Prescription',
-    note: 'Doctor-created prescriptions and patient viewing will be handled here.',
-  },
-  {
-    title: 'Follow-up',
-    note: 'Follow-up scheduling and viewing will be handled here.',
-  },
   {
     title: 'Consultation History',
     note: 'Authorized consultation notes and records will be available here.',
@@ -216,6 +210,10 @@ export function AppointmentDetailsWorkspace({
           />
 
           <ZoomConsultationPanel appointmentId={appointmentId} role={role} />
+
+          <PrescriptionPanel appointmentId={appointmentId} role={role} />
+
+          <FollowUpPanel appointmentId={appointmentId} role={role} />
 
           <section className="panel" style={{ marginBottom: 18 }}>
             <div className="panel-header">
