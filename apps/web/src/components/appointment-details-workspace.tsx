@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { CreditCard, Loader2, RefreshCw } from 'lucide-react';
 import { apiRequest } from '@/lib/api';
 import { MedicalIntakePanel } from '@/components/medical-intake-panel';
+import { ZoomConsultationPanel } from '@/components/zoom-consultation-panel';
 
 type AppointmentDetails = {
   id: string;
@@ -69,10 +70,6 @@ function newIdempotencyKey(): string {
 }
 
 const FUTURE_SECTIONS = [
-  {
-    title: 'Online Consultation',
-    note: 'Video meeting details and join controls will live in this workspace.',
-  },
   {
     title: 'Prescription',
     note: 'Doctor-created prescriptions and patient viewing will be handled here.',
@@ -217,6 +214,8 @@ export function AppointmentDetailsWorkspace({
             role={role}
             appointmentStatus={appointment.status}
           />
+
+          <ZoomConsultationPanel appointmentId={appointmentId} role={role} />
 
           <section className="panel" style={{ marginBottom: 18 }}>
             <div className="panel-header">

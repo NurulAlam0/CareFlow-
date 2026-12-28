@@ -37,6 +37,23 @@ const envSchema = z.object({
   MEDICAL_UPLOAD_DIR: z.string().optional(),
   MEDICAL_MAX_FILE_SIZE_MB: z.coerce.number().int().positive().default(10).transform((value) => Number(value)),
   MEDICAL_MAX_UPLOADS_PER_APPOINTMENT: z.coerce.number().int().positive().default(10).transform((value) => Number(value)),
+  // Zoom video consultation (Prompt 34E). Server-to-Server OAuth credentials
+  // from the Zoom App Marketplace. There is no NEXT_PUBLIC_ prefix, so these
+  // values are never inlined into a browser bundle.
+  ZOOM_ACCOUNT_ID: z.string().optional().default(''),
+  ZOOM_CLIENT_ID: z.string().optional().default(''),
+  ZOOM_CLIENT_SECRET: z.string().optional().default(''),
+  /**
+   * Optional shared Zoom host. Only set this when that single Zoom account is
+   * licensed and allowed to host meetings for every doctor; otherwise leave it
+   * empty and map each doctor through ZOOM_DOCTOR_HOST_MAP so meetings are
+   * created under the doctor's own Zoom user.
+   */
+  ZOOM_DEFAULT_HOST_EMAIL: z.string().optional().default(''),
+  /** JSON object mapping CareFlow `doctorCode` -> Zoom host email. */
+  ZOOM_DOCTOR_HOST_MAP: z.string().optional().default(''),
+  /** Per-request Zoom HTTP timeout in milliseconds. */
+  ZOOM_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
 });
 
 export type ServerEnv = z.infer<typeof envSchema>;
