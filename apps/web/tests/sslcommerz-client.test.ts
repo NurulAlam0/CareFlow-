@@ -33,6 +33,7 @@ const baseParams: InitiateSessionRequest = {
   success_url: 'http://localhost:3000/api/v1/payments/callback/success',
   fail_url: 'http://localhost:3000/api/v1/payments/callback/fail',
   cancel_url: 'http://localhost:3000/api/v1/payments/callback/cancel',
+  ipn_url: 'http://localhost:3000/api/v1/payments/ipn',
   cus_name: 'John Doe',
   cus_email: 'john@example.com',
   cus_add1: '123 Main St',

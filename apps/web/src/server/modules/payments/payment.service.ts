@@ -458,6 +458,9 @@ const CALLBACK_PATHS = {
   cancel: '/api/v1/payments/callback/cancel',
 };
 
+/** Server-to-server Instant Payment Notification endpoint (public, unauthenticated). */
+export const IPN_PATH = '/api/v1/payments/ipn';
+
 function resolveCallbackUrl(path: string): string {
   return `${env.APP_ORIGIN}${path}`;
 }
@@ -542,6 +545,7 @@ export async function initiatePaymentSession(
     success_url: resolveCallbackUrl(CALLBACK_PATHS.success),
     fail_url: resolveCallbackUrl(CALLBACK_PATHS.fail),
     cancel_url: resolveCallbackUrl(CALLBACK_PATHS.cancel),
+    ipn_url: resolveCallbackUrl(IPN_PATH),
     cus_name: fullName,
     cus_email: email,
     cus_add1: addressLine1,

@@ -50,7 +50,6 @@ export default function DoctorAppointmentsPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [selected, setSelected] = useState<Appointment | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -72,16 +71,6 @@ export default function DoctorAppointmentsPage() {
   }, [page, status, fromDate, toDate]);
 
   useEffect(() => { const timer = setTimeout(() => { void load(); }, 250); return () => clearTimeout(timer); }, [load]);
-
-  async function openDetail(id: string) {
-    setError('');
-    try {
-      const result = await apiRequest<{ appointment: Appointment }>(`/appointments/${id}`);
-      setSelected(result.appointment);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load the appointment.');
-    }
-  }
 
   return (
     <RequireRole roles={['doctor']}>
@@ -114,7 +103,7 @@ export default function DoctorAppointmentsPage() {
                     <td><span className="cell-title">{a.patient?.fullName ?? 'Patient'}</span><span className="cell-sub">{a.patient?.patientNumber ?? '—'}</span></td>
                     <td><span className={statusPill(a.status)}>{a.status}</span></td>
                     <td><span className="cell-sub">{a.queueStatus}</span></td>
-                    <td><button className="secondary-button" style={{ padding: '8px 10px' }} onClick={() => void openDetail(a.id)}>View</button></td>
+                    <td><Link className="secondary-button" style={{ padding: '8px 10px', display: 'inline-block' }} href={`/doctor/appointments/${a.id}`}>View</Link></td>
                   </tr>
                 ))}</tbody>
               </table></div>
@@ -126,39 +115,6 @@ export default function DoctorAppointmentsPage() {
             </>
           )}
         </section>
-
-        {selected && (
-          <div className="modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelected(null); }}>
-            <section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="doctor-appt-title">
-              <div className="modal-title">
-                <button onClick={() => setSelected(null)} aria-label="Close" style={{ float: 'right', border: 0, background: 'transparent', color: '#758391' }}>×</button>
-                <h2 id="doctor-appt-title">Appointment details</h2>
-                <p>Reference {selected.id}</p>
-              </div>
-              <div className="modal-content">
-                <div className="form-grid">
-                  <div className="field"><label>Patient</label><span>{selected.patient?.fullName ?? '—'} ({selected.patient?.patientNumber ?? '—'})</span></div>
-                  <div className="field"><label>Department</label><span>{selected.department?.name ?? '—'}</span></div>
-                  <div className="field"><label>Date</label><span>{selected.appointmentDate}</span></div>
-                  <div className="field"><label>Time</label><span>{timeLabel(selected.startsAt)}–{timeLabel(selected.endsAt)} (Asia/Dhaka)</span></div>
-                  <div className="field"><label>Serial</label><span>#{selected.serialNumber}</span></div>
-                  <div className="field"><label>Status</label><span className={statusPill(selected.status)}>{selected.status}</span></div>
-                  <div className="field"><label>Queue status</label><span>{selected.queueStatus}</span></div>
-                  <div className="field"><label>Reason</label><span>{selected.reason || '—'}</span></div>
-                  {selected.checkedInAt && <div className="field"><label>Checked in</label><span>{new Date(selected.checkedInAt).toLocaleString()}</span></div>}
-                  {selected.calledAt && <div className="field"><label>Called</label><span>{new Date(selected.calledAt).toLocaleString()}</span></div>}
-                  {selected.consultationStartedAt && <div className="field"><label>Consultation started</label><span>{new Date(selected.consultationStartedAt).toLocaleString()}</span></div>}
-                </div>
-              </div>
-              <div className="modal-footer">
-                <button type="button" className="secondary-button" onClick={() => setSelected(null)}>Close</button>
-                {selected.status !== 'CANCELLED' && (
-                  <Link className="primary-button" href={`/doctor/prescriptions?appointmentId=${selected.id}`}>Create prescription</Link>
-                )}
-              </div>
-            </section>
-          </div>
-        )}
       </PortalShell>
     </RequireRole>
   );

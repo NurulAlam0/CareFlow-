@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { PortalShell } from '@/components/portal-shell';
 import { RequireRole } from '@/components/require-role';
 import { apiRequest } from '@/lib/api';
@@ -95,6 +96,9 @@ export default function PatientAppointmentsPage() {
                       Date: {a.appointmentDate} · Time: {timeLabel(a.startsAt)}–{timeLabel(a.endsAt)} · Serial: {a.serialNumber} · Queue: {a.queueStatus}
                     </div>
                     <div className="cell-sub">Reference: {a.id}</div>
+                    <div style={{ marginTop: 10 }}>
+                      <Link className="text-link" href={`/patient/appointments/${a.id}`}>Open appointment details →</Link>
+                    </div>
                   </div>
                 ))}
               </div>

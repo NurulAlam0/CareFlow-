@@ -43,6 +43,8 @@ export interface InitiateSessionRequest {
   success_url: string;
   fail_url: string;
   cancel_url: string;
+  /** Server-to-server IPN endpoint (SSLCommerz posts the final result here). */
+  ipn_url: string;
   cus_name: string;
   cus_email: string;
   cus_add1: string;

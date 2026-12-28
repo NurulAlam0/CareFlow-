@@ -426,6 +426,77 @@ export async function cancelAppointment(auth: AuthContext, id: string, requestId
   }
 }
 
+/**
+ * Confirm a BOOKED appointment after a verified payment (idempotent).
+ *
+ * Only BOOKED -> CONFIRMED is allowed; CONFIRMED is a no-op and any other
+ * terminal/non-confirmable state is SKIPPED (e.g. a slot cancelled while the
+ * gateway settled). The update is conditional on BOOKED + isActiveBooking so a
+ * concurrent confirmation cannot create a second transition. No serial, slot,
+ * queue-status or date changes, and the audit actor is the paying patient.
+ */
+export async function confirmAppointmentForPayment(
+  appointmentId: string,
+  actorUserId: string,
+  requestId?: string,
+): Promise<{ appointmentId: string; status: 'CONFIRMED' | 'ALREADY_CONFIRMED' | 'SKIPPED'; auditLogged: boolean }> {
+  if (!mongoose.isValidObjectId(appointmentId)) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'A resource identifier is invalid.');
+  }
+  if (!mongoose.isValidObjectId(actorUserId)) {
+    throw new AppError(422, 'VALIDATION_ERROR', 'The payment actor must be a valid user.');
+  }
+
+  const session = await mongoose.startSession();
+  try {
+    let result:
+      | { appointmentId: string; status: 'CONFIRMED' | 'ALREADY_CONFIRMED' | 'SKIPPED'; auditLogged: boolean }
+      | null = null;
+
+    await session.withTransaction(async () => {
+      const appointment = await Appointment.findById(appointmentId).session(session).lean();
+      if (!appointment) {
+        throw new AppError(404, 'APPOINTMENT_NOT_FOUND', 'The appointment was not found.');
+      }
+      if (appointment.status === 'CONFIRMED') {
+        result = { appointmentId: String(appointment._id), status: 'ALREADY_CONFIRMED', auditLogged: false };
+        return;
+      }
+      if (appointment.status !== 'BOOKED' || !appointment.isActiveBooking) {
+        result = { appointmentId: String(appointment._id), status: 'SKIPPED', auditLogged: false };
+        return;
+      }
+
+      const updated = await Appointment.findOneAndUpdate(
+        { _id: appointment._id, status: 'BOOKED', isActiveBooking: true },
+        { $set: { status: 'CONFIRMED' } },
+        { new: true, session },
+      ).lean();
+      if (!updated) {
+        throw new AppError(409, 'APPOINTMENT_CONFIRMATION_CONFLICT', 'The appointment changed while confirming. Please retry.');
+      }
+
+      await AuditLog.create([{
+        actorUserId: new mongoose.Types.ObjectId(actorUserId),
+        action: 'appointment.confirmed',
+        resourceType: 'appointment',
+        resourceId: String(updated._id),
+        summary: { previousStatus: 'BOOKED', confirmedBy: 'payment' },
+        requestId,
+      }], { session });
+
+      result = { appointmentId: String(updated._id), status: 'CONFIRMED', auditLogged: true };
+    });
+
+    if (!result) {
+      throw new AppError(500, 'INTERNAL_ERROR', 'The appointment confirmation could not be completed. Please try again.');
+    }
+    return result;
+  } finally {
+    await session.endSession();
+  }
+}
+
 async function shapeAppointment(item: any) {
   const slot = item.slotId && typeof item.slotId === 'object' ? item.slotId : null;
   const patient = item.patientId && typeof item.patientId === 'object' ? item.patientId : null;
@@ -461,6 +532,8 @@ async function shapeAppointment(item: any) {
     reason: item.reason ?? null,
     startsAt: slot?.startsAt ? new Date(slot.startsAt).toISOString() : null,
     endsAt: slot?.endsAt ? new Date(slot.endsAt).toISOString() : null,
+    consultationFeeMinor: item.consultationFeeMinor ?? null,
+    currency: item.currency ?? 'BDT',
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
     patient: patient ? {

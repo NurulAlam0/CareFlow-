@@ -44,7 +44,7 @@ export type ActivePaymentStatus = (typeof ACTIVE_PAYMENT_STATUSES)[number];
 export const ALLOWED_TRANSITIONS: Record<PaymentStatus, readonly PaymentStatus[]> = {
   created: ['session_pending', 'review_required', 'cancelled', 'expired'],
   session_pending: ['awaiting_payment', 'failed', 'cancelled', 'expired'],
-  awaiting_payment: ['validation_pending', 'failed', 'cancelled', 'expired'],
+  awaiting_payment: ['validation_pending', 'review_required', 'failed', 'cancelled', 'expired'],
   validation_pending: ['paid', 'review_required', 'failed', 'cancelled', 'expired'],
   paid: [],
   failed: [],
