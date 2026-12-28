@@ -1,7 +1,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn, type ChildProcess } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { execSync, spawn, type ChildProcess } from 'node:child_process';
+import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import bcrypt from 'bcryptjs';
@@ -35,6 +35,61 @@ const NEXT_BIN_CANDIDATES = [
 ];
 const PORT = Number(process.env.TEST_SERVER_PORT ?? 3117);
 const BASE = `http://127.0.0.1:${PORT}`;
+
+/**
+ * Next's dev server uses a project-wide lock (`.next/dev/lock`). A leftover or
+ * developer-run `next dev` (commonly on the default port 3000) holds it, which
+ * makes the suite's own server refuse to start and every test fail with
+ * "server did not become ready". Before booting, when that lock is present,
+ * stop any Node dev listener on the test port or the default dev port 3000 so
+ * the suite owns its build cache, then clear the lock.
+ */
+function stopForeignDevServers(): void {
+  const lockPath = path.join(WEB_DIR, '.next', 'dev', 'lock');
+  if (!existsSync(lockPath)) return;
+  process.stdout.write('[api:test] leftover Next dev lock detected; clearing\n');
+
+  const killPid = (pid: string): void => {
+    try {
+      execSync(`taskkill /pid ${pid} /f`, { stdio: 'ignore' });
+      process.stdout.write(`[api:test] stopped leftover Next dev server PID ${pid}\n`);
+    } catch {
+      // already exited
+    }
+  };
+
+  if (process.platform === 'win32') {
+    try {
+      const netstat = execSync('netstat -ano', { encoding: 'utf8' });
+      const ports = new Set([String(PORT), '3000']);
+      for (const line of netstat.split(/\r?\n/)) {
+        const parts = line.trim().split(/\s+/);
+        if (parts.length < 5 || parts[3] !== 'LISTENING') continue;
+        const local = parts[1];
+        const pid = parts[parts.length - 1];
+        if (!local || !ports.has(local.slice(local.lastIndexOf(':') + 1))) continue;
+        let image = '';
+        try {
+          image = execSync(`tasklist /fi "PID eq ${pid}" /fo csv /nh`, { encoding: 'utf8' });
+        } catch {
+          continue;
+        }
+        if (/node\.exe/i.test(image)) {
+          process.stdout.write(`[api:test] stopping leftover dev server PID ${pid}\n`);
+          killPid(pid);
+        }
+      }
+    } catch {
+      // fall through and clear the lock below
+    }
+  }
+
+  try {
+    rmSync(lockPath, { force: true });
+  } catch {
+    // If another process still holds it, the spawn will fail loudly.
+  }
+}
 
 const MONGODB_URI = 'mongodb://127.0.0.1:27017/careflow_integration?replicaSet=rs0';
 const MONGODB_DB = 'careflow_integration';
@@ -214,6 +269,8 @@ before(async () => {
     role: 'admin',
     status: 'active',
   });
+
+  stopForeignDevServers();
 
   server = spawn(process.execPath, [nextBin, 'dev', '--port', String(PORT)], {
     cwd: WEB_DIR,
