@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { CreditCard, Loader2, RefreshCw } from 'lucide-react';
 import { apiRequest } from '@/lib/api';
+import { MedicalIntakePanel } from '@/components/medical-intake-panel';
 
 type AppointmentDetails = {
   id: string;
@@ -68,14 +69,6 @@ function newIdempotencyKey(): string {
 }
 
 const FUTURE_SECTIONS = [
-  {
-    title: 'Medical Information',
-    note: 'Symptoms, duration, current medicines and medical history will be collected and reviewed in this workspace.',
-  },
-  {
-    title: 'Medical Images & Reports',
-    note: 'Secure uploads and authorized reports will be managed here with role-based access.',
-  },
   {
     title: 'Online Consultation',
     note: 'Video meeting details and join controls will live in this workspace.',
@@ -174,7 +167,7 @@ export function AppointmentDetailsWorkspace({
         <div>
           <h2>Appointment details</h2>
           <p>
-            {isPatient ? 'Your appointment and its payment status in one workspace.' : 'Appointment workspace for your role.'}
+            {isPatient ? 'Your appointment, medical information and payment status in one workspace.' : 'Appointment workspace for your role.'}
           </p>
         </div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -189,7 +182,7 @@ export function AppointmentDetailsWorkspace({
 
       {error && <div className="form-error" role="alert">{error}</div>}
 
-      {loading && !appointment && <div className="empty-state"><Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} /> Loading appointment…</div>}
+      {loading && !appointment && <div className="empty-state"><Loader2 size={20} style={{ animation: 'hf-spin 0.8s linear infinite' }} /> Loading appointment…</div>}
 
       {appointment && (
         <>
@@ -218,6 +211,12 @@ export function AppointmentDetailsWorkspace({
               </div>
             </div>
           </section>
+
+          <MedicalIntakePanel
+            appointmentId={appointmentId}
+            role={role}
+            appointmentStatus={appointment.status}
+          />
 
           <section className="panel" style={{ marginBottom: 18 }}>
             <div className="panel-header">

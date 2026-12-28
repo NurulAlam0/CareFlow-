@@ -33,6 +33,10 @@ const envSchema = z.object({
   SSLCOMMERZ_SANDBOX: z.enum(['true', 'false']).optional().default('true').transform((value) => value === 'true'),
   SSLCOMMERZ_STORE_ID: z.string().optional(),
   SSLCOMMERZ_STORE_PASSWORD: z.string().optional(),
+  // Secure medical document upload configuration (Prompt 34D).
+  MEDICAL_UPLOAD_DIR: z.string().optional(),
+  MEDICAL_MAX_FILE_SIZE_MB: z.coerce.number().int().positive().default(10).transform((value) => Number(value)),
+  MEDICAL_MAX_UPLOADS_PER_APPOINTMENT: z.coerce.number().int().positive().default(10).transform((value) => Number(value)),
 });
 
 export type ServerEnv = z.infer<typeof envSchema>;
