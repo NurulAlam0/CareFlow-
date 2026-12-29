@@ -1,39 +1,77 @@
 # CareFlow API Documentation
 
-Base URL: same-origin `/api/v1`. Health: `/api/health/live`, `/api/health/ready`. All responses use `{ success, data, meta }` or `{ success, error, meta }`.
+Base URL: same-origin `/api/v1`. Health endpoints are `/api/health/live` and
+`/api/health/ready`. API responses use `{ success, data, meta }` or
+`{ success, error, meta }`. Protected routes enforce role and record ownership
+on the server; request/response schemas and route-specific permissions are
+defined beside each handler under `apps/web/src/app/api/v1`.
 
-## Auth
-POST /api/v1/auth/register (patient only), /login, /refresh, /logout, /forgot-password (501), /accept-invitation. GET /api/v1/auth/me.
+## Authentication
 
-## Departments
-GET/POST /api/v1/departments; PATCH /api/v1/departments/:id (admin).
+- `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`
+- `GET /auth/me`
+- `POST /auth/accept-invitation`
+- `POST /auth/forgot-password` returns `501 PASSWORD_RESET_NOT_CONFIGURED`
 
-## Users (admin)
-GET/POST /api/v1/users; GET/PATCH /api/v1/users/:id.
+## Users, departments, doctors and patients
 
-## Doctors
-GET/POST /api/v1/doctors; GET/PATCH /api/v1/doctors/:id. Schedules/blocked-times/slots generate under /api/v1/doctors/:id/*.
+- `GET/POST /users`; `GET/PATCH /users/:id` (admin)
+- `GET/POST /departments`; `PATCH /departments/:id` (admin)
+- `GET/POST /doctors`; `GET/PATCH /doctors/:id`; `GET /doctors/me`
+- `GET/POST /doctors/:id/schedules`; `PATCH /schedules/:id`
+- `GET/POST /doctors/:id/blocked-times`; `PATCH/DELETE /blocked-times/:id`
+- `POST /doctors/:id/slots/generate`; `GET /slots`
+- `GET /patients` (staff directory); `GET/PATCH /patients/me`
 
-## Patients
-GET/PATCH /api/v1/patients/me.
+## Appointments and queue
 
-## Schedules
-GET/POST /api/v1/doctors/:id/schedules; PATCH /api/v1/schedules/:id. Blocked times GET/POST/PATCH/DELETE. Slots GET /api/v1/slots, POST /api/v1/doctors/:id/slots/generate.
+- `GET/POST /appointments`; `GET/PATCH /appointments/:id`
+- `GET/POST /appointments/:id/prescription`
+- `POST /appointments/:id/bill`
+- `GET/POST /appointments/:id/follow-ups`; `POST /follow-ups/:id/book`
+- `GET/POST/PATCH /appointments/:id/consultation` (consultation history)
+- `GET /queue`; `GET /queue/me`; `POST /queue/:id/check-in`,
+  `/queue/:id/call`, `/queue/call-next`; `PATCH /queue/:id`,
+  `/queue/:id/status`
 
-## Appointments
-GET/POST /api/v1/appointments; GET/PATCH /api/v1/appointments/:id; POST prescription/bill sub-routes.
+## Prescriptions, billing and payments
 
-## Queue
-GET /api/v1/queue; POST check-in/call; PATCH status; POST call-next.
+- `GET /prescriptions`; `GET/PATCH /prescriptions/:id`
+- `GET /bills`; `GET /bills/:id`; `POST /bills/:id/payment`
+- `GET /payments/appointment/:appointmentId`; `POST /payments/initiate`,
+  `/payments/ipn`
+- Payment callbacks accept `GET` and `POST` at
+  `/payments/callback/success`, `/fail`, and `/cancel`.
+- SSLCommerz is Sandbox-only; production configuration rejects Live mode.
 
-## Prescriptions
-GET/POST/PATCH /api/v1/prescriptions/:id.
+## Medical Intake and documents
 
-## Bills
-GET/POST /api/v1/bills; GET /api/v1/bills/:id; PATCH /api/v1/bills/:id/payment.
+- `POST /medical-intake`; `GET /medical-intake/:appointmentId`;
+  `PATCH /medical-intake/:appointmentId`
+- `POST /medical-intake/:appointmentId/submit` and `/review`
+- `POST /medical-intake/:appointmentId/documents`
+- `GET/DELETE /medical-intake/documents/:documentId`
 
-## Analytics
-GET /api/v1/analytics/admin|doctor|reception.
+Uploads and downloads require authentication and ownership/role authorization;
+responses do not expose filesystem paths or storage keys.
 
-## Agents
-POST /api/v1/agents/appointment-navigation, /api/v1/agents/reception-queue-brief. Read-only.
+## Zoom consultations and analytics
+
+- `GET/POST /zoom-consultation/:appointmentId`;
+  `POST /zoom-consultation/:appointmentId/start`
+- `GET /analytics/admin`, `/analytics/doctor`, `/analytics/reception`
+
+## AI agents
+
+- `POST /agents/appointment-navigation`
+- `POST /agents/reception-queue-brief`
+- `POST /agents/patient-ai`
+
+Patient AI uses server-derived identity and a strict external-provider data
+allowlist. Its free-form message and private medical records are not sent to the
+provider. AI output is advisory and does not replace the ordinary booking,
+payment, Medical Intake, prescription, or consultation workflows.
+
+The API schema supports a confirmation-gated booking action, but the current
+Patient AI chat panel does not submit `slotId` or `confirmBooking`; patients
+complete booking through the standard appointment workflow.

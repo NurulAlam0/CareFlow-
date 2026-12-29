@@ -58,7 +58,7 @@ export function getUploadDir(): string {
   ) {
     throw new AppError(503, 'MEDICAL_STORAGE_UNAVAILABLE', 'Private durable medical document storage is not configured.');
   }
-  return resolve(directory);
+  return resolve(/*turbopackIgnore: true*/ directory);
 }
 
 export function getMaxFileSizeBytes(): number {
@@ -178,7 +178,7 @@ export function ensureStorageNameSafe(storageName: string): void {
 
 export function resolveStoragePath(storageName: string): string {
   ensureStorageNameSafe(storageName);
-  return join(getUploadDir(), storageName);
+  return join(/*turbopackIgnore: true*/ getUploadDir(), storageName);
 }
 
 export async function ensureUploadDir(): Promise<void> {
@@ -201,12 +201,12 @@ export async function removeStoredFile(storageName: string): Promise<void> {
 }
 
 export async function readStoredFile(storageName: string): Promise<Buffer> {
-  return readFile(resolveStoragePath(storageName));
+  return readFile(/*turbopackIgnore: true*/ resolveStoragePath(storageName));
 }
 
 export async function storedFileExists(storageName: string): Promise<boolean> {
   try {
-    await stat(resolveStoragePath(storageName));
+    await stat(/*turbopackIgnore: true*/ resolveStoragePath(storageName));
     return true;
   } catch (error) {
     if (isMissingFileError(error)) return false;
@@ -216,6 +216,6 @@ export async function storedFileExists(storageName: string): Promise<boolean> {
 
 export async function listStoredFiles(prefix: string): Promise<string[]> {
   await ensureUploadDir();
-  const files = await readdir(getUploadDir());
+  const files = await readdir(/*turbopackIgnore: true*/ getUploadDir());
   return files.filter((name) => name.startsWith(prefix));
 }

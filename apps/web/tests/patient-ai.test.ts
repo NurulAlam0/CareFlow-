@@ -316,6 +316,61 @@ test('all default patient adapters pass the verified session identity to service
   assert.ok(result.toolsCalled.includes('availability'));
 });
 
+test('Patient AI does not book or initiate payment without explicit confirmation', async () => {
+  let bookingCalls = 0;
+  let paymentCalls = 0;
+  const deps = makeDeps({
+    bookAppointment: async () => { bookingCalls += 1; return {}; },
+    initiatePaymentSession: async () => {
+      paymentCalls += 1;
+      return { transactionId: 'tx', status: 'pending', sessionKey: '', checkoutUrl: '' };
+    },
+  });
+  const result = await runPatientAiAgent({
+    auth: AUTH,
+    input: { message: 'Review this slot', slotId: 'slot-1' },
+    requestId: 'req-booking-preview',
+    deps,
+  });
+
+  assert.deepEqual(result.toolData.booking, { preview: true, slotId: 'slot-1' });
+  assert.equal(bookingCalls, 0);
+  assert.equal(paymentCalls, 0);
+});
+
+test('confirmed Patient AI booking uses the verified session identity and existing payment service', async () => {
+  let bookingAuth: AuthContext | undefined;
+  let paymentInput: { auth: AuthContext; appointmentId: string } | undefined;
+  const deps = createDefaultAgentDeps(makeServicePorts({
+    bookAppointment: async (auth) => {
+      bookingAuth = auth;
+      return { appointment: { id: 'appointment-created' } };
+    },
+    initiatePaymentSession: async (input) => {
+      paymentInput = input;
+      return { transactionId: 'tx', status: 'pending', sessionKey: 'session', checkoutUrl: 'https://sandbox.example/checkout' };
+    },
+  }));
+  deps.resolvePatientProfile = async () => PROFILE;
+  deps.listDepartments = async () => [];
+  deps.listDoctors = async () => ({ items: [], pagination: {} });
+  deps.listAvailableSlots = async () => ({ items: [] });
+  deps.listAppointments = async () => ({ items: [], pagination: {} });
+  deps.runAi = async () => AI_RESULT;
+
+  const result = await runPatientAiAgent({
+    auth: AUTH,
+    input: { message: 'Book this slot', slotId: 'slot-1', confirmBooking: true },
+    requestId: 'req-booking-confirmed',
+    deps,
+  });
+
+  assert.equal(bookingAuth, AUTH);
+  assert.deepEqual(paymentInput, { auth: AUTH, appointmentId: 'appointment-created' });
+  assert.deepEqual(result.toolData.booking, { appointment: { id: 'appointment-created' } });
+  assert.equal(result.toolData.paymentSession.transactionId, 'tx');
+});
+
 const MEDICAL_DRAFT = {
   chiefComplaint: 'Headache',
   symptoms: 'Recurring headache',

@@ -201,7 +201,7 @@ function BookingModal({ initialPatientId, onClose, onBooked }: {
         <div className="modal-title">
           <button onClick={() => { if (!bookingBusy) onClose(); }} aria-label="Close" style={{ float: 'right', border: 0, background: 'transparent', color: '#758391' }}>×</button>
           <h2 id="booking-modal-title">Book an appointment</h2>
-          <p>Book your appointment for free. Consultation fees, if applicable, are paid at the hospital after your visit.</p>
+          <p>Book your appointment for free. Payable consultation fees are handled separately through the hospital's configured payment process.</p>
         </div>
         <div className="modal-content">
           {result ? (

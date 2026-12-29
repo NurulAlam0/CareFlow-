@@ -1,10 +1,16 @@
 # CareFlow Implementation Status
 
-## Current delivery — Prompt 31: full application completion (every screen wired to the API)
+## Source inventory and R4 verification status
 
-All 38 pages are implemented; no `ModulePlaceholder`, "Implementation pending" or "Coming
-soon" screens remain. Every list/detail/form writes through `/api/v1` to MongoDB and
-survives refresh. Booking is completely free (no payment step anywhere in the flow).
+This file records implementation present in the repository; source presence is
+not proof that database-backed, external-service, or deployment behavior has
+been verified. R4 verification was performed on 2026-12-29; its current test
+results and environment blockers are listed below.
+
+The route inventory contains 38 page files. R4 did not verify every page in a
+browser; a source search found no generic placeholder pages, but that is not
+proof that every workflow is connected. Slot reservation does not require
+checkout; payable consultation and follow-up fees use separate payment flows.
 
 | Area | Status | Notes |
 |---|---|---|
@@ -30,14 +36,18 @@ survives refresh. Booking is completely free (no payment step anywhere in the fl
 | Appointment list filters | Implemented (Prompt 31) | Staff-only `patientId` / `doctorId` query filters (403 for other roles), ObjectId validation → 400 |
 | Prescription list shaping | Implemented (Prompt 31) | Additive `patient` / `doctor` name objects alongside the raw id fields |
 | Billing | Implemented | Backend-calculated totals; staff bill creation after consultation; manual payment recording; patient invoice view with formatted BDT amounts; `GET /api/v1/bills` now adds a safe linked-patient name for staff |
-| Booking policy (§8) | Implemented | Booking is 100% free — no payment gateway, no advance fee, no payment step during booking. Exact copy shown on the home hero, "How it works", the patient booking page and the receptionist booking modal: "Book your appointment for free. Consultation fees, if applicable, are paid at the hospital after your visit." |
+| Booking policy (§8) | Implemented in code | Slot reservation does not require checkout; payable consultation/follow-up fees use separate payment flows. SSLCommerz remains Sandbox-only. |
 | Queue workflow | Implemented | check-in → WAITING → CALLED → IN_CONSULTATION → COMPLETED/NO_SHOW; receptionist + admin queue boards with live refresh |
-| Prescriptions | Implemented | Doctor creates per appointment; patient + admin read views |
+| Prescriptions | Implemented | Doctor creates per appointment; patient + admin read views; atomic draft/finalize protections are present, but DB race tests were blocked in R4 |
+| Medical Intake | Implemented | Patient draft/submit, doctor review, private documents and authenticated download/delete; upload signature/stream limits have unit coverage, DB persistence and authorization tests were blocked in R4 |
+| Zoom consultations | Implemented in code | Role/appointment access checks, OAuth meeting creation and controlled join/start responses; tests mock Zoom HTTP, no real provider smoke test was performed |
+| Follow-ups and consultation history | Implemented in code | Follow-up recommendation/booking/payment linkage and finalized consultation records; DB recovery, concurrency and ownership regressions were blocked in R4 |
+| SSLCommerz | Sandbox-only integration in code | Callback/IPN validation and mocked gateway tests exist; no Sandbox credentials were configured for an external smoke test; Live mode is rejected |
 | Analytics | Implemented | Role-scoped aggregates (admin/doctor/reception) computed in the backend |
-| AI agents | Implemented | EJP-14 gateway preserved: Appointment Navigation + Reception Queue Brief, OpenRouter, quota, TTL cache, evidence validation, audit metadata, deterministic fallback; disabled by default; no real patient health data sent to the provider; agents are read-only (never mutate bookings/queue/prescriptions/payments) |
-| Unit tests | Implemented and passing | 64 unit tests (`npm test`) |
-| Integration tests | Implemented and passing | 131 tests (`npm run test:integration`): real Next.js server + MongoDB replica set — health, auth flows, refresh rotation/revocation, RBAC, department CRUD, audit logging, rate limiting, origin rejection, unique indexes, staff invitations, user management, doctor/patient profile management, schedules, exceptions, slot generation, slot browsing, concurrent booking race, analytics, plus Prompt 31 coverage of the new endpoints (patients directory RBAC + search + no-secret shaping, `doctors/me` doctor-only, `queue/me` patient scoping + roster math, appointment cancellation RBAC + strict schema + slot release + audit + idempotency) |
-| UI | Implemented | 38 pages across public/auth/admin/doctor/receptionist/patient — all API-backed; shared `BillingWorkspace` for admin + receptionist billing; responsive tables (`table-wrap` scrolls horizontally on mobile instead of hiding); role-correct portal shells everywhere; session-bootstrap fix in `api.ts` (first tokenless page request now awaits session restore instead of firing a console 401); `/admin/users` list now returns safe public user shapes (stable `id`, patient-number join, no `lastLoginAt`/`emailVerifiedAt`/credential fields — fixes the UsersPage React key warning and makes Suspend/Reactivate target real user ids); responsive fixes: `.hf-hide-sm` now uses `!important` (Sign In/Register/Book Appointment hide correctly below 640px) and `.search-input` gets `min-width:0` (date filters no longer overflow the toolbar at 390px) |
+| AI agents | Partial / unverified | EJP-14 Appointment Navigation + Reception Queue Brief and Patient AI 35A–35E are implemented in code. Patient AI has ten tools, session identity propagation, explicit Medical Intake save, and a strict provider allowlist. The chat UI does not send `slotId`/`confirmBooking`, so the server-side booking action is not UI-wired; patients use the standard booking page. Unit tests use injected ports; DB adapters were not verified. One synthetic external-provider smoke request fell back after a provider error |
+| Unit tests | Current R4 run: passing | `npm test`: 152 passed, 0 failed, including `tests/unit/medical-intake.test.ts`; tests do not connect to MongoDB or external providers |
+| Integration tests | Current R4 run: blocked | Not executed: harness calls `dropDatabase()`, local MongoDB uses an existing populated data directory, and isolation was not positively established. Earlier integration totals are historical and not current R4 results |
+| UI | Implemented in source | Routes/components exist across public/auth/admin/doctor/receptionist/patient. No automated browser E2E command/configuration is present; prior manual browser notes were not re-run in R4 |
 | Visual design | Preserved | CareFlow design system (`globals.css` tokens, panels, pills, modals) and homepage kept; only additive policy copy and a responsive table fix |
 
 ## Prompt 31.5 — Fixes found during browser E2E
@@ -49,27 +59,33 @@ Browser E2E (in-app browser against a seeded disposable `careflow_e2e` database)
 - **Home header overflow at 390px**: `.hf-hide-sm` (Sign In / Register) was overridden by `.hf-btn` (later declaration, same specificity). Now `!important`; "Book Appointment" also hides on small screens (it moved to the mobile nav).
 - **Toolbar date-filter overflow at 390px**: `.search-input` gained `min-width:0` / `box-sizing:border-box` so the date inputs shrink instead of pushing past the viewport.
 
-Verified in the browser: home + admin/appointments have zero horizontal overflow at 390/768/1280/1440; admin pages show real Mongo data; four-role logins, free booking (patient, with serial confirmation), receptionist booking for an existing patient, admin cancel (transactional: status flip + slot release + audit), admin user suspend/reactivate/invite, queue call-next, bill payment recording (400 of 950 → PARTIALLY_PAID), doctor prescription create, patient registration, session restore, logout, unauthorized redirects (403 + role redirect), forgot-password honest 501, AI Queue Brief fallback — all with no console errors (except expected pre-auth probes).
+Previously recorded browser checks (not re-run in R4) covered home/admin appointment layout at 390/768/1280/1440; four-role login; patient and receptionist booking; admin cancellation and user management; queue call-next; bill payment recording; prescription creation; patient registration; session restore/logout; unauthorized redirects; password-reset 501; and AI Queue Brief fallback. These historical checks are not current R4 DB/E2E verification.
 
-## Validation status
+## Current validation status
 
 Run from the repository root after `npm install` (requires the local MongoDB replica set for the integration suite):
 
 | Check | Command | Result |
 |---|---|---|
 | Type check | `npm run typecheck` | Pass (0 errors) |
-| Unit tests | `npm test` | 64/64 pass |
-| Integration tests | `npm run test:integration` | 131/131 pass (real Next.js server + MongoDB replica set) |
-| Production build | `npm run build` | Pass |
-| Browser E2E | manual (in-app browser against a seeded disposable DB) | see final report |
+| Unit tests | `npm test` | 152 passed, 0 failed |
+| Focused R1/R3 regressions | From `apps/web`: `node --import tsx --test tests/ai-gateway.test.ts tests/patient-ai.test.ts tests/rate-limit.test.ts tests/security-hardening.test.ts tests/unit/medical-intake.test.ts` | 86 passed, 0 failed |
+| DB-backed integration tests | `npm run test:integration` | Not run; unverified database is not confirmed disposable |
+| Syntax scan | `npm run check:syntax` | 254 files checked, 0 diagnostics |
+| Production build | `npm run build` | Passed; no Turbopack filesystem-tracing warnings after storage paths were marked external |
+| Browser E2E | no configured automated command | Not run |
+| External services | SSLCommerz Sandbox / Zoom / AI provider | No real external smoke tests performed |
 
 ## Known limitations
 
 - Forgot-password returns an honest `501 PASSWORD_RESET_NOT_CONFIGURED` until a real
   email provider is configured (never a fake "email sent" success).
-- No online payment gateway: booking is free and consultation fees are collected at the
-  hospital (manual payment recording only).
+- SSLCommerz is Sandbox-only; no Live payment processing is enabled. Booking remains
+  free, while supported payment flows use the existing Sandbox integration.
 - Appointment cancellation is staff-operated (Admin/Receptionist); patients request
   cancellation through the front desk rather than self-cancelling.
 - AI agents are optional and disabled by default (`AI_AGENTS_ENABLED=false`).
-- No video consult / pharmacy / lab / insurance modules.
+- Zoom consultation workflow exists in code but has not been verified against Zoom.
+- Pharmacy, laboratory, and insurance modules are not implemented.
+- Production storage durability, encryption, backup/restore, and trusted ingress behavior
+  require deployment infrastructure and operator verification.

@@ -12,6 +12,20 @@
 
 CareFlow is a web application that helps a hospital manage departments, doctors, doctor schedules, patient appointments, live serial queues, prescriptions, bills, and basic analytics.
 
+The current repository also contains approved remediation-scope extensions:
+Medical Intake and private documents, Zoom consultations, follow-ups and
+consultation history, Sandbox-only SSLCommerz payments, Patient AI, and
+production security controls. These extend the baseline described below; their
+presence in source does not establish database, external-service, or deployment
+verification. See `IMPLEMENTATION_STATUS.md` for current evidence and blockers.
+
+The current repository also contains approved remediation-scope extensions:
+Medical Intake and private documents, Zoom consultations, follow-ups and
+consultation history, Sandbox-only SSLCommerz payments, Patient AI, and
+production security controls. These extend the baseline described below; their
+presence in source does not establish database, external-service, or deployment
+verification. See `IMPLEMENTATION_STATUS.md` for current evidence and blockers.
+
 The project is divided into two main parts:
 
 ### Part 1 — Core Appointment System
@@ -414,6 +428,14 @@ Analytics must use database queries and deterministic calculations. AI may expla
 ## 8. AI Agent Integration — EJP-14 CareFlow Criteria
 
 The AI features are bounded helpers within the existing CareFlow application. They are not a separate chatbot product and do not replace normal workflows.
+
+Patient AI is an additional approved extension alongside the two EJP-14 agents.
+Its external-provider boundary is stricter: free-form patient messages and
+private clinical records stay within the authenticated CareFlow workflow.
+
+Patient AI is an additional approved extension alongside the two EJP-14 agents.
+Its external-provider boundary is stricter: free-form patient messages and
+private clinical records stay within the authenticated CareFlow workflow.
 
 ### Shared AI Architecture
 

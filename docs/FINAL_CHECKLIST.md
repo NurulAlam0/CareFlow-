@@ -1,10 +1,25 @@
-# CareFlow Final Checklist
+# CareFlow Final Verification Checklist
 
-- [x] Typecheck passes
-- [x] Unit tests pass (64/64)
-- [x] Build passes
-- [ ] Integration tests (requires local replica-set MongoDB)
-- [x] README updated
-- [x] Architecture/API/deployment/demo docs created
-- [ ] GitHub repository link and live application link (not claimed without evidence)
-- [ ] Demo video (not fabricated)
+## R4 verification (2026-12-29)
+
+- [x] `npm test`: 152 passed, 0 failed (DB-free unit suite, including `tests/unit`)
+- [x] Focused R1/R3 suite: 86 passed, 0 failed
+- [x] `npm run typecheck`: passed
+- [x] `npm run check:syntax`: 254 TypeScript/TSX files checked, 0 diagnostics
+- [x] `npm run build`: passed with no Turbopack filesystem-tracing warnings
+- [x] Local production-response header smoke: HTTP 200; CSP nonce matched the
+  rendered script nonce; `unsafe-eval` absent; HSTS, frame and nosniff headers present
+- [ ] DB-backed integration/regression suite: blocked; the available MongoDB
+  instance contains existing data and is not confirmed disposable. Do not run
+  its `dropDatabase()` cleanup.
+- [ ] Browser E2E: no automated E2E command/configuration is present.
+- [ ] SSLCommerz Sandbox smoke test: no store credentials configured.
+- [ ] Zoom external smoke test: credentials were not confirmed as test credentials.
+- [ ] OpenRouter provider smoke: one synthetic-only request returned fallback
+  after a provider error; no successful live response was confirmed.
+- [ ] Persistent production medical volume, backup/restore and encryption:
+  deployment infrastructure not available for verification.
+- [ ] Production release readiness: blocked on DB-backed workflows and
+  deployment/external-service verification.
+
+No live application URL, GitHub link, or demo video is claimed without evidence.

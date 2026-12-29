@@ -245,7 +245,7 @@ function BookAppointmentFlow() {
         <div>
           <strong>Booking is free.</strong>
           <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
-            Book your appointment for free. Consultation fees, if applicable, are paid at the hospital after your visit.
+            Book your appointment for free. Payable consultation fees are handled separately through the hospital's configured payment process.
           </p>
             </div>
           </div>

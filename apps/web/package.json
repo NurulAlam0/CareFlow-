@@ -7,8 +7,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/*.test.ts",
-    "test:integration": "node --import tsx --test --test-concurrency=1 tests/integration/*.test.ts",
+    "test": "node --import tsx --test tests/*.test.ts tests/unit/*.test.ts",
+    "test:integration": "node --import tsx --test --test-concurrency=1 tests/integration/api.integration.test.ts tests/integration/consultation-history.test.ts tests/integration/medical-intake.test.ts tests/integration/payment-domain.test.ts tests/integration/payment-initiation.test.ts tests/integration/payment-verification.test.ts tests/integration/prescription-followup.test.ts tests/integration/queue-billing.test.ts tests/integration/zoom-consultation.test.ts tests/integration/zoom-credentials.test.ts",
     "seed:admin": "tsx scripts/seed-admin.ts",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "seed:demo-rich": "tsx scripts/seed-demo-rich.ts"

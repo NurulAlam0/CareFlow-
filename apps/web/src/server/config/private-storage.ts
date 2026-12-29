@@ -9,9 +9,12 @@ export function isSafePrivateMedicalStoragePath(
   candidate: string,
   applicationRoot = process.cwd(),
 ): boolean {
-  const root = resolve(applicationRoot);
-  const target = isAbsolute(candidate) ? resolve(candidate) : resolve(root, candidate);
-  const blockedPaths = ['public', '.next', 'static', 'out'].map((path) => resolve(root, path));
+  const root = resolve(/*turbopackIgnore: true*/ applicationRoot);
+  const target = isAbsolute(candidate)
+    ? resolve(/*turbopackIgnore: true*/ candidate)
+    : resolve(/*turbopackIgnore: true*/ root, candidate);
+  const blockedPaths = ['public', '.next', 'static', 'out'].map((path) =>
+    resolve(/*turbopackIgnore: true*/ root, path));
 
   return target !== root && blockedPaths.every((path) => !isWithin(path, target));
 }

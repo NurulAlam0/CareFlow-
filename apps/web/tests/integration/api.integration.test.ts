@@ -1,7 +1,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execSync, spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, rmSync } from 'node:fs';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import bcrypt from 'bcryptjs';
@@ -36,58 +36,12 @@ const NEXT_BIN_CANDIDATES = [
 const PORT = Number(process.env.TEST_SERVER_PORT ?? 3117);
 const BASE = `http://127.0.0.1:${PORT}`;
 
-/**
- * Next's dev server uses a project-wide lock (`.next/dev/lock`). A leftover or
- * developer-run `next dev` (commonly on the default port 3000) holds it, which
- * makes the suite's own server refuse to start and every test fail with
- * "server did not become ready". Before booting, when that lock is present,
- * stop any Node dev listener on the test port or the default dev port 3000 so
- * the suite owns its build cache, then clear the lock.
- */
-function stopForeignDevServers(): void {
+function assertNoNextDevLock(): void {
   const lockPath = path.join(WEB_DIR, '.next', 'dev', 'lock');
-  if (!existsSync(lockPath)) return;
-  process.stdout.write('[api:test] leftover Next dev lock detected; clearing\n');
-
-  const killPid = (pid: string): void => {
-    try {
-      execSync(`taskkill /pid ${pid} /f`, { stdio: 'ignore' });
-      process.stdout.write(`[api:test] stopped leftover Next dev server PID ${pid}\n`);
-    } catch {
-      // already exited
-    }
-  };
-
-  if (process.platform === 'win32') {
-    try {
-      const netstat = execSync('netstat -ano', { encoding: 'utf8' });
-      const ports = new Set([String(PORT), '3000']);
-      for (const line of netstat.split(/\r?\n/)) {
-        const parts = line.trim().split(/\s+/);
-        if (parts.length < 5 || parts[3] !== 'LISTENING') continue;
-        const local = parts[1];
-        const pid = parts[parts.length - 1];
-        if (!local || !ports.has(local.slice(local.lastIndexOf(':') + 1))) continue;
-        let image = '';
-        try {
-          image = execSync(`tasklist /fi "PID eq ${pid}" /fo csv /nh`, { encoding: 'utf8' });
-        } catch {
-          continue;
-        }
-        if (/node\.exe/i.test(image)) {
-          process.stdout.write(`[api:test] stopping leftover dev server PID ${pid}\n`);
-          killPid(pid);
-        }
-      }
-    } catch {
-      // fall through and clear the lock below
-    }
-  }
-
-  try {
-    rmSync(lockPath, { force: true });
-  } catch {
-    // If another process still holds it, the spawn will fail loudly.
+  if (existsSync(lockPath)) {
+    throw new Error(
+      `Next dev lock exists at ${lockPath}; refusing to remove it or terminate any process. Verify ownership and resolve it manually before running integration tests.`,
+    );
   }
 }
 
@@ -233,20 +187,19 @@ let createdDepartmentId = '';
 let inactiveDepartmentId = '';
 
 before(async () => {
+  assertNoNextDevLock();
   const nextBin = NEXT_BIN_CANDIDATES.find((candidate) => existsSync(candidate));
   assert.ok(nextBin, `next binary not found in any of: ${NEXT_BIN_CANDIDATES.join(', ')}`);
 
-  // Reset the database and rebuild schema indexes BEFORE the server starts, so the
-  // index assertions below cannot race with Mongoose's automatic index creation.
-  // syncIndexes() (not createIndexes()) also drops any stale index left behind by a
-  // previous run whose options no longer match the schema.
+  // This suite is destructive and must only target a positively confirmed disposable DB.
+  // Build schema indexes before the server starts so assertions cannot race with Mongoose.
   await mongoose.connect(MONGODB_URI, { dbName: MONGODB_DB });
   await mongoose.connection.dropDatabase();
   await Promise.all([
-    User.syncIndexes(),
-    Session.syncIndexes(),
-    Department.syncIndexes(),
-    PatientProfile.syncIndexes(),
+    User.createIndexes(),
+    Session.createIndexes(),
+    Department.createIndexes(),
+    PatientProfile.createIndexes(),
     // The Invitation collection is new in Prompt 3: create (never sync/drop)
     // its indexes before the server starts so Mongoose's automatic index
     // creation cannot race with the tests below.
@@ -272,8 +225,6 @@ before(async () => {
     role: 'admin',
     status: 'active',
   });
-
-  stopForeignDevServers();
 
   server = spawn(process.execPath, [nextBin, 'dev', '--port', String(PORT)], {
     cwd: WEB_DIR,

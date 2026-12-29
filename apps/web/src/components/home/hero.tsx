@@ -19,7 +19,7 @@ export function Hero() {
           </div>
           <p className="hf-hero-note">Simple booking. Clear schedules. Connected care.</p>
           <p className="hf-hero-note" style={{ color: '#087e75', fontWeight: 600 }}>
-            Book your appointment for free. Consultation fees, if applicable, are paid at the hospital after your visit.
+            Book your appointment for free. Payable consultation fees are handled separately through the hospital's configured payment process.
           </p>
         </div>
         <div className="hf-hero-media">

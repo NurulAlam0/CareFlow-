@@ -2,17 +2,17 @@ import { after, afterEach, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
-import { connectDatabase } from '../src/server/config/db';
-import { User } from '../src/server/modules/users/user.model';
-import { PatientProfile } from '../src/server/modules/patients/patient-profile.model';
-import { DoctorProfile } from '../src/server/modules/doctors/doctor-profile.model';
-import { Appointment } from '../src/server/modules/appointments/appointment.model';
-import { DoctorSlot } from '../src/server/modules/schedules/doctor-slot.model';
-import { PaymentTransaction } from '../src/server/modules/payments/payment-transaction.model';
-import { ZoomMeeting } from '../src/server/modules/zoom/zoom-meeting.model';
-import { AuditLog } from '../src/server/modules/audit/audit-log.model';
-import { isZoomConfigured, loadZoomConfig } from '../src/server/modules/zoom/zoom-client';
-import { GET as getConsultationRoute, POST as createConsultationRoute } from '../src/app/api/v1/zoom-consultation/[appointmentId]/route';
+import { connectDatabase } from '../../src/server/config/db';
+import { User } from '../../src/server/modules/users/user.model';
+import { PatientProfile } from '../../src/server/modules/patients/patient-profile.model';
+import { DoctorProfile } from '../../src/server/modules/doctors/doctor-profile.model';
+import { Appointment } from '../../src/server/modules/appointments/appointment.model';
+import { DoctorSlot } from '../../src/server/modules/schedules/doctor-slot.model';
+import { PaymentTransaction } from '../../src/server/modules/payments/payment-transaction.model';
+import { ZoomMeeting } from '../../src/server/modules/zoom/zoom-meeting.model';
+import { AuditLog } from '../../src/server/modules/audit/audit-log.model';
+import { isZoomConfigured, loadZoomConfig } from '../../src/server/modules/zoom/zoom-client';
+import { GET as getConsultationRoute, POST as createConsultationRoute } from '../../src/app/api/v1/zoom-consultation/[appointmentId]/route';
 
 // ---------------------------------------------------------------------------
 // This file runs in its own test process (node --test gives every file a fresh
