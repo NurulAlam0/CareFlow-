@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import {
   validateMagicBytes,
   validateUploadedFile,
@@ -13,6 +15,7 @@ import {
   DEFAULT_MAX_UPLOADS_PER_APPOINTMENT,
   assertMultipartContentLength,
   getMaxMultipartBodyBytes,
+  getUploadDir,
   readBoundedMultipartBody,
 } from '@/lib/upload-storage';
 import { createMedicalIntakeSchema } from '@/server/modules/medical-intake/medical-intake.validation';
@@ -168,6 +171,9 @@ test('generateStorageName uses jpg extension for JPEG', () => {
 test('ensureStorageNameSafe rejects path traversal', () => {
   assert.throws(() => ensureStorageNameSafe('../../../etc/passwd'));
   assert.throws(() => ensureStorageNameSafe('..\\..\\windows'));
+  assert.throws(() => ensureStorageNameSafe('C:\\private\\document.pdf'));
+  assert.throws(() => ensureStorageNameSafe('folder/document.pdf'));
+  assert.throws(() => ensureStorageNameSafe('file:name.pdf'));
   assert.throws(() => ensureStorageNameSafe('/absolute/path'));
   assert.throws(() => ensureStorageNameSafe('file\x00name'));
 });
@@ -181,4 +187,32 @@ test('resolveStoragePath joins upload dir with storage name', () => {
   const path = resolveStoragePath('abc123.jpg');
   assert.ok(path.endsWith('abc123.jpg'));
   assert.ok(path.includes('uploads') || path.includes('.careflow-uploads'));
+});
+
+test('production medical storage requires a durable absolute private directory', () => {
+  const env = process.env as Record<string, string | undefined>;
+  const previous = {
+    nodeEnv: env.NODE_ENV,
+    uploadDir: env.MEDICAL_UPLOAD_DIR,
+    durable: env.MEDICAL_UPLOAD_STORAGE_DURABLE,
+  };
+  try {
+    env.NODE_ENV = 'production';
+    env.MEDICAL_UPLOAD_DIR = join(tmpdir(), 'careflow-private-volume');
+    env.MEDICAL_UPLOAD_STORAGE_DURABLE = 'false';
+    assert.throws(() => getUploadDir(), (error: any) => error.statusCode === 503);
+
+    env.MEDICAL_UPLOAD_STORAGE_DURABLE = 'true';
+    assert.equal(getUploadDir(), env.MEDICAL_UPLOAD_DIR);
+
+    env.MEDICAL_UPLOAD_DIR = join(process.cwd(), 'public', 'medical');
+    assert.throws(() => getUploadDir(), (error: any) => error.statusCode === 503);
+  } finally {
+    if (previous.nodeEnv === undefined) delete env.NODE_ENV;
+    else env.NODE_ENV = previous.nodeEnv;
+    if (previous.uploadDir === undefined) delete env.MEDICAL_UPLOAD_DIR;
+    else env.MEDICAL_UPLOAD_DIR = previous.uploadDir;
+    if (previous.durable === undefined) delete env.MEDICAL_UPLOAD_STORAGE_DURABLE;
+    else env.MEDICAL_UPLOAD_STORAGE_DURABLE = previous.durable;
+  }
 });

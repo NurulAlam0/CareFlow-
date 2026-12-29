@@ -33,7 +33,7 @@ export async function createPrescription(auth: AuthContext, input: CreatePrescri
     additionalInstructions: input.additionalInstructions,
     status: 'DRAFT',
   });
-  await AuditLog.create({ actorUserId: auth.userId, action: 'prescription.created', resourceType: 'prescription', resourceId: String(created._id), summary: { appointmentId: String(appointment._id), items: created.items.length }, requestId });
+  await AuditLog.create({ actorUserId: auth.userId, action: 'prescription.created', resourceType: 'prescription', resourceId: String(created._id), summary: { appointmentId: String(appointment._id), itemCount: created.items.length }, requestId });
   return { prescription: created.toObject() };
 }
 
@@ -142,7 +142,7 @@ export async function updatePrescription(auth: AuthContext, id: string, input: U
 
   await AuditLog.create({ actorUserId: auth.userId, action: 'prescription.updated', resourceType: 'prescription', resourceId: id, summary: { fields: Object.keys(set) }, requestId });
   if (input.status === 'FINALIZED' && p.status !== 'FINALIZED') {
-    await AuditLog.create({ actorUserId: auth.userId, action: 'prescription.finalized', resourceType: 'prescription', resourceId: id, summary: { appointmentId: String(p.appointmentId), items: p.items.length }, requestId });
+    await AuditLog.create({ actorUserId: auth.userId, action: 'prescription.finalized', resourceType: 'prescription', resourceId: id, summary: { appointmentId: String(p.appointmentId), itemCount: p.items.length }, requestId });
   }
   return { prescription: updated };
 }

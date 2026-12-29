@@ -116,7 +116,7 @@ let secondAdminId = '';
  * client address (Next.js preserves an incoming x-forwarded-for header) and
  * therefore their own bucket.
  */
-const PROMPT3_CLIENT = { 'x-forwarded-for': '203.0.113.50' };
+const PROMPT3_CLIENT = { 'x-forwarded-for': '203.0.113.50, 10.0.0.1' };
 
 /** Prompt 4: doctor profile management fixtures created through the API. */
 let cardiologyId = '';
@@ -131,7 +131,7 @@ let registeredPatientNumber = '';
 let patientProfileId = '';
 
 /** Prompt 7: weekly schedule fixtures and clients (fresh rate-limit bucket). */
-const PROMPT7_CLIENT = { 'x-forwarded-for': '203.0.113.70' };
+const PROMPT7_CLIENT = { 'x-forwarded-for': '203.0.113.70, 10.0.0.1' };
 let doctorToken = '';
 let receptionistToken = '';
 let scheduleId = '';
@@ -175,7 +175,10 @@ async function call(
   pathName: string,
   options: { body?: unknown; headers?: Record<string, string> } = {},
 ): Promise<ApiResult> {
-  const headers: Record<string, string> = { ...(options.headers ?? {}) };
+  const headers: Record<string, string> = {
+    'x-forwarded-for': '203.0.113.1, 10.0.0.1',
+    ...(options.headers ?? {}),
+  };
   if (options.body !== undefined) headers['content-type'] = 'application/json';
   const response = await fetch(`${BASE}${pathName}`, {
     method,
@@ -286,6 +289,7 @@ before(async () => {
       COOKIE_NAME,
       COOKIE_SECURE: 'false',
       COOKIE_SAME_SITE: 'lax',
+      TRUSTED_PROXY_HOPS: '1',
       LOG_LEVEL: 'info',
       NEXT_TELEMETRY_DISABLED: '1',
     },
@@ -641,7 +645,7 @@ test('security: model unique indexes are intact', async () => {
 });
 
 test('security: auth endpoints are rate limited (429 after the window is exhausted)', async () => {
-  const headers = { 'x-forwarded-for': '198.51.100.77' };
+  const headers = { 'x-forwarded-for': '198.51.100.77, 10.0.0.1' };
   let limited = 0;
   let allowed = 0;
   for (let attempt = 0; attempt < 30; attempt += 1) {

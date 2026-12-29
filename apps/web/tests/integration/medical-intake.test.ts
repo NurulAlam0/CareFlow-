@@ -457,6 +457,10 @@ test('document metadata persists and is retrievable', async () => {
   assert.equal(doc.mimeType, 'application/pdf');
   assert.equal(doc.category, 'blood-test');
   assert.ok(doc.size > 0);
+  assert.equal('storageName' in doc, false);
+  assert.equal('filePath' in doc, false);
+  assert.equal('storageName' in uploaded, false);
+  assert.equal('filePath' in uploaded, false);
 });
 
 test('patient can download own document', async () => {
@@ -467,6 +471,8 @@ test('patient can download own document', async () => {
   const { buffer, document } = await downloadMedicalDocument(authFor(patientA), uploaded.id);
   assert.ok(buffer.length > 0);
   assert.equal(document.originalName, 'download.pdf');
+  assert.equal('storageName' in document, false);
+  assert.equal('filePath' in document, false);
 });
 
 test('unauthorized patient cannot download another patient document', async () => {

@@ -41,7 +41,7 @@ Single MongoDB database `careflow`. Collections: users, departments, doctors, pa
 5. Health: `GET /api/health/ready`.
 
 ## Environment configuration
-All server-side. Key vars: `MONGODB_URI`, `MONGODB_DB`, `JWT_ACCESS_SECRET`, `APP_ORIGIN`, `AI_AGENTS_ENABLED` (default false), `AI_PROVIDER`, `AI_MODEL`, `OPENROUTER_API_KEY`, `AI_PER_USER_DAILY_LIMIT`, `AI_GLOBAL_DAILY_LIMIT`, `SEED_ADMIN_*`, `DEMO_SEED_*`. See `.env.example`.
+All server-side. Key vars: `MONGODB_URI`, `MONGODB_DB`, `JWT_ACCESS_SECRET`, `APP_ORIGIN`, `AI_AGENTS_ENABLED` (default false), `AI_PROVIDER`, `AI_MODEL`, `OPENROUTER_API_KEY`, `AI_PER_USER_DAILY_LIMIT`, `AI_GLOBAL_DAILY_LIMIT`, `SEED_ADMIN_*`, `DEMO_SEED_*`. See `.env.example` and [the deployment guide](docs/DEPLOYMENT_GUIDE.md) for production HTTPS, Secure cookies, trusted-proxy/rate-limit requirements, and durable private medical storage.
 
 ## Admin bootstrap
 Set `SEED_ADMIN_NAME/EMAIL/PASSWORD`, run `npm run seed:admin`. No public admin registration endpoint.

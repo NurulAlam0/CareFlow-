@@ -83,6 +83,19 @@ function canModifyIntake(appointment: any, intake: any): boolean {
   return intake.status === 'draft';
 }
 
+function shapeMedicalDocument(document: any) {
+  return {
+    id: String(document._id),
+    appointmentId: String(document.appointmentId),
+    originalName: document.originalName,
+    mimeType: document.mimeType,
+    size: document.size,
+    category: document.category,
+    createdAt: document.createdAt,
+    updatedAt: document.updatedAt,
+  };
+}
+
 export async function createOrUpdateMedicalIntake(
   auth: AuthContext,
   input: CreateMedicalIntakeInput,
@@ -321,11 +334,7 @@ export async function getMedicalIntakeByAppointment(
       reviewedBy: isAssignedDoctor ? intake.reviewedBy : undefined,
       reviewedAt: isAssignedDoctor ? intake.reviewedAt : undefined,
     },
-    documents: documents.map((doc) => ({
-      ...doc,
-      id: String(doc._id),
-      _id: undefined,
-    })),
+    documents: documents.map(shapeMedicalDocument),
   };
 }
 
@@ -462,11 +471,7 @@ export async function uploadMedicalDocument(
       }], { session });
     });
 
-    return {
-      ...document!.toObject(),
-      id: String(document!._id),
-      _id: undefined,
-    };
+    return shapeMedicalDocument(document!.toObject());
   } catch (error) {
     await removeStoredFile(storageName);
     throw error;
@@ -492,11 +497,7 @@ export async function downloadMedicalDocument(
 
   return {
     buffer,
-    document: {
-      ...document,
-      id: String(document._id),
-      _id: undefined,
-    },
+    document: shapeMedicalDocument(document),
   };
 }
 

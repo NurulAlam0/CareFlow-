@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { env } from '../../config/env';
+import { env, type ServerEnv } from '../../config/env';
 
 /**
  * Refresh-session cookie handling.
@@ -8,15 +8,22 @@ import { env } from '../../config/env';
  * exactly as in the Express app. Because the API now runs in the same origin as the
  * UI, no cross-site cookie attributes are ever required.
  */
-function cookieOptions(maxAgeSeconds: number) {
+export function getRefreshCookieOptions(
+  config: Pick<ServerEnv, 'COOKIE_SECURE' | 'COOKIE_SAME_SITE' | 'COOKIE_DOMAIN'>,
+  maxAgeSeconds: number,
+) {
   return {
     httpOnly: true,
-    secure: env.COOKIE_SECURE,
-    sameSite: env.COOKIE_SAME_SITE,
+    secure: config.COOKIE_SECURE,
+    sameSite: config.COOKIE_SAME_SITE,
     path: '/api/v1/auth',
     maxAge: maxAgeSeconds,
-    ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
+    ...(config.COOKIE_DOMAIN ? { domain: config.COOKIE_DOMAIN } : {}),
   };
+}
+
+function cookieOptions(maxAgeSeconds: number) {
+  return getRefreshCookieOptions(env, maxAgeSeconds);
 }
 
 export async function setRefreshCookie(refreshToken: string): Promise<void> {

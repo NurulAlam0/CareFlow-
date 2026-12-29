@@ -737,7 +737,6 @@ export async function createConsultation(
   await writeAudit(auth, 'zoom.meeting.created', String(created._id), {
     appointmentId: String(appointment._id),
     zoomMeetingId: created.zoomMeetingId,
-    hostEmail,
   }, options.requestId);
 
   return {

@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 import { AppError } from '@/server/errors/app-error';
+import { isSafePrivateMedicalStoragePath } from '@/server/config/private-storage';
 
 export const SUPPORTED_MIME_TYPES = new Set([
   'image/jpeg',
@@ -28,6 +29,13 @@ function oversizedRequestError(): AppError {
   return new AppError(422, 'VALIDATION_ERROR', `File is too large. Maximum size is ${maxMB} MB.`);
 }
 
+function isMissingFileError(error: unknown): boolean {
+  return typeof error === 'object'
+    && error !== null
+    && 'code' in error
+    && error.code === 'ENOENT';
+}
+
 export type UploadedFileInfo = {
   originalName: string;
   storageName: string;
@@ -39,7 +47,18 @@ export type UploadedFileInfo = {
 };
 
 export function getUploadDir(): string {
-  return process.env.MEDICAL_UPLOAD_DIR ?? join(process.cwd(), 'uploads', 'medical');
+  const configuredDir = process.env.MEDICAL_UPLOAD_DIR;
+  const directory = configuredDir ?? join(process.cwd(), 'uploads', 'medical');
+  if (!isSafePrivateMedicalStoragePath(directory)) {
+    throw new AppError(503, 'MEDICAL_STORAGE_UNAVAILABLE', 'Private medical document storage is not configured.');
+  }
+  if (
+    process.env.NODE_ENV === 'production'
+    && (!configuredDir || !isAbsolute(configuredDir) || process.env.MEDICAL_UPLOAD_STORAGE_DURABLE !== 'true')
+  ) {
+    throw new AppError(503, 'MEDICAL_STORAGE_UNAVAILABLE', 'Private durable medical document storage is not configured.');
+  }
+  return resolve(directory);
 }
 
 export function getMaxFileSizeBytes(): number {
@@ -145,15 +164,16 @@ export function generateStorageName(originalName: string, mimeType: string): str
 
 export function ensureStorageNameSafe(storageName: string): void {
   const normalized = storageName.replace(/\\/g, '/');
-  if (normalized.includes('..') || normalized.startsWith('/') || normalized.includes('\0')) {
+  if (
+    normalized.includes('..')
+    || normalized.includes('/')
+    || normalized.includes(':')
+    || /[\u0000-\u001f\u007f]/.test(normalized)
+    || normalized === ''
+  ) {
     throw new AppError(400, 'VALIDATION_ERROR', 'Invalid storage name.');
   }
-  const parts = normalized.split('/');
-  for (const part of parts) {
-    if (part === '..' || part === '.' || part === '') {
-      throw new AppError(400, 'VALIDATION_ERROR', 'Invalid storage name.');
-    }
-  }
+  if (normalized === '.' || normalized === '..') throw new AppError(400, 'VALIDATION_ERROR', 'Invalid storage name.');
 }
 
 export function resolveStoragePath(storageName: string): string {
@@ -175,8 +195,8 @@ export async function storeFile(buffer: Buffer, storageName: string): Promise<vo
 export async function removeStoredFile(storageName: string): Promise<void> {
   try {
     await unlink(resolveStoragePath(storageName));
-  } catch {
-    // File may already be absent; that is not an error.
+  } catch (error) {
+    if (!isMissingFileError(error)) throw error;
   }
 }
 
@@ -188,8 +208,9 @@ export async function storedFileExists(storageName: string): Promise<boolean> {
   try {
     await stat(resolveStoragePath(storageName));
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    if (isMissingFileError(error)) return false;
+    throw error;
   }
 }
 
