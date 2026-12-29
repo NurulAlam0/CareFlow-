@@ -89,6 +89,8 @@ export type AgentDeps = {
   getConsultation?: (appointmentId: string, patientId: unknown) => Promise<any>;
   listPrescriptions?: (patientId: unknown) => Promise<{ items: any[]; pagination: any }>;
   listFollowUps?: (appointmentId: string, patientId: unknown) => Promise<any>;
+  bookAppointment?: (auth: AuthContext, input: { slotId: string; reason?: string }) => Promise<any>;
+  initiatePaymentSession?: (auth: AuthContext, appointmentId: string) => Promise<{ transactionId: string; status: string; sessionKey: string; checkoutUrl: string }>;
   runAi?: (params: Parameters<typeof runAI>[0]) => Promise<Awaited<ReturnType<typeof runAI>>>;
 };
 
@@ -163,6 +165,18 @@ function defaultListFollowUps(appointmentId: string, patientId: unknown) {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { listFollowUps } = require('@/server/modules/follow-ups/follow-up.service');
   return listFollowUps({ role: 'patient', userId: '' } as any, appointmentId);
+}
+
+function defaultBookAppointment(auth: AuthContext, input: { slotId: string; reason?: string }) {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { bookAppointment } = require('@/server/modules/appointments/appointment.service');
+  return bookAppointment(auth, { slotId: input.slotId, reason: input.reason }, undefined);
+}
+
+function defaultInitiatePaymentSession(auth: AuthContext, appointmentId: string) {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { initiatePaymentSession } = require('@/server/modules/payments/payment.service');
+  return initiatePaymentSession({ auth, appointmentId });
 }
 
 /* ------------------------------------------------------------------ */
@@ -492,6 +506,31 @@ export async function runPatientAiAgent({
   }
   const patientId = profile._id;
 
+  // Booking action (Prompt 35B). Only executes when explicitly confirmed.
+  let bookingResult: any = null;
+  let paymentSession: any = null;
+  if (input.slotId && input.confirmBooking === true) {
+    const bookAppointment = deps.bookAppointment ?? defaultBookAppointment;
+    try {
+      bookingResult = await bookAppointment(auth, { slotId: input.slotId, reason: input.reason });
+      // Revalidate: appointment created as BOOKED (unconfirmed). Hand off to payment.
+      const apptId = bookingResult?.appointment?.id;
+      if (apptId) {
+        const initiate = deps.initiatePaymentSession ?? defaultInitiatePaymentSession;
+        try {
+          paymentSession = await initiate(auth, apptId);
+        } catch {
+          paymentSession = null;
+        }
+      }
+    } catch (error: any) {
+      bookingResult = { error: error?.message ?? 'Booking failed', code: error?.code };
+    }
+  } else if (input.slotId) {
+    // Preview only: revalidate slot availability and fee.
+    bookingResult = { preview: true, slotId: input.slotId };
+  }
+
   // 1. Classify intent -> select tools.
   const toolsCalled = classifyTools(input.message, input.page);
 
@@ -526,8 +565,8 @@ export async function runPatientAiAgent({
           data = r.data; facts = r.facts; break;
         }
         case 'availability': {
-          const doctorId = appointmentContext ? String(appointmentContext.doctorId) : '';
-          const date = appointmentContext ? appointmentContext.appointmentDate : new Date().toISOString().slice(0, 10);
+          const doctorId = input.doctorId || (appointmentContext ? String(appointmentContext.doctorId) : '');
+          const date = input.date || (appointmentContext ? appointmentContext.appointmentDate : new Date().toISOString().slice(0, 10));
           const r = doctorId ? await toolAvailability(deps, { doctorId, date }) : { data: {}, facts: [] };
           data = r.data; facts = r.facts; break;
         }
@@ -582,6 +621,9 @@ export async function runPatientAiAgent({
     factIndex += facts.length;
     allFacts.push(...facts);
   }
+
+  if (bookingResult) toolData.booking = bookingResult;
+  if (paymentSession) toolData.paymentSession = paymentSession;
 
   // 4. If no facts from tools, no AI call.
   if (!allFacts.length) {

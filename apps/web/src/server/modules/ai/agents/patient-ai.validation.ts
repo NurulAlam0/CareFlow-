@@ -15,6 +15,12 @@ export const patientAiChatSchema = z.object({
     ])
     .optional(),
   appointmentId: z.string().optional(),
+  doctorId: z.string().optional(),
+  date: z.string().optional(),
+  slotId: z.string().optional(),
+  confirmBooking: z.boolean().optional(),
+  reason: z.string().trim().max(500).optional(),
+  idempotencyKey: z.string().trim().max(200).optional(),
 });
 
 export type PatientAiChatInput = z.infer<typeof patientAiChatSchema>;
@@ -31,6 +37,8 @@ export const patientAiToolSchema = z.object({
     'zoom',
     'prescriptions',
     'followUps',
+    'bookingPreview',
+    'bookAppointment',
   ]),
   input: z.record(z.string(), z.unknown()).default({}),
 });
