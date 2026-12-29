@@ -37,6 +37,7 @@ const medicalIntakeSchema = new Schema(
     reviewedBy: { type: Schema.Types.ObjectId, ref: 'User' },
     /** Doctor-only review notes; never exposed to patients through the intake API. */
     reviewNotes: { type: String, trim: true, maxlength: 2000 },
+    documentUploadRevision: { type: Number, default: 0, select: false },
   },
   { timestamps: true, versionKey: false },
 );

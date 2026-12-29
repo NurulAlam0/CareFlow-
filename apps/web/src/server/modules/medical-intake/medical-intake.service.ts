@@ -22,8 +22,8 @@ import {
   storeFile,
   removeStoredFile,
   readStoredFile,
+  getMaxFileSizeBytes,
   getMaxUploadsPerAppointment,
-  type UploadedFileInfo,
 } from '@/lib/upload-storage';
 
 const CONSULTATION_COMPLETED_STATUSES = new Set(['COMPLETED', 'CANCELLED', 'NO_SHOW']);
@@ -142,7 +142,7 @@ export async function createOrUpdateMedicalIntake(
           action: 'medical.intake.updated',
           resourceType: 'medical-intake',
           resourceId: String(updated._id),
-          summary: { appointmentId: input.appointmentId, patientId: String(profile._id) },
+          summary: { appointmentId: input.appointmentId, fields: Object.keys(input) },
           requestId,
         }], { session });
 
@@ -169,7 +169,7 @@ export async function createOrUpdateMedicalIntake(
           action: 'medical.intake.created',
           resourceType: 'medical-intake',
           resourceId: String(intake._id),
-          summary: { appointmentId: input.appointmentId, patientId: String(profile._id) },
+          summary: { appointmentId: input.appointmentId, fields: Object.keys(input) },
           requestId,
         }], { session });
 
@@ -223,7 +223,7 @@ export async function submitMedicalIntake(
         action: 'medical.intake.submitted',
         resourceType: 'medical-intake',
         resourceId: String(updated._id),
-        summary: { appointmentId, patientId: String(profile._id) },
+        summary: { appointmentId },
         requestId,
       }], { session });
     });
@@ -283,7 +283,7 @@ export async function updateMedicalIntake(
         action: 'medical.intake.updated',
         resourceType: 'medical-intake',
         resourceId: String(updated._id),
-        summary: { appointmentId, patientId: String(profile._id), fields: Object.keys(updateFields) },
+        summary: { appointmentId, fields: Object.keys(input) },
         requestId,
       }], { session });
     });
@@ -371,7 +371,7 @@ export async function reviewMedicalIntake(
         action: 'medical.intake.reviewed',
         resourceType: 'medical-intake',
         resourceId: String(updated._id),
-        summary: { appointmentId, doctorId: String(doctorProfile._id), reviewNotes: input.reviewNotes ?? null },
+        summary: { appointmentId },
         requestId,
       }], { session });
     });
@@ -403,14 +403,12 @@ export async function uploadMedicalDocument(
     throw new AppError(403, 'FORBIDDEN', 'You can only upload documents to your own medical information.');
   }
 
+  if (file.size > getMaxFileSizeBytes()) {
+    throw new AppError(422, 'VALIDATION_ERROR', `File is too large. Maximum size is ${getMaxFileSizeBytes() / (1024 * 1024)} MB.`);
+  }
   validateUploadedFile(file, buffer);
 
-  const existingCount = await MedicalDocument.countDocuments({ appointmentId });
   const maxUploads = getMaxUploadsPerAppointment();
-  if (existingCount >= maxUploads) {
-    throw new AppError(422, 'VALIDATION_ERROR', `Maximum ${maxUploads} documents per appointment.`);
-  }
-
   if (!MEDICAL_DOCUMENT_CATEGORIES.includes(category as any)) {
     throw new AppError(422, 'VALIDATION_ERROR', `Invalid document category: ${category}.`);
   }
@@ -423,6 +421,20 @@ export async function uploadMedicalDocument(
     let document: any = null;
 
     await session.withTransaction(async () => {
+      const uploadLock = await MedicalIntake.findOneAndUpdate(
+        { _id: intake._id, patientId: profile._id },
+        { $inc: { documentUploadRevision: 1 } },
+        { new: true, session },
+      ).select('_id').lean();
+      if (!uploadLock) {
+        throw new AppError(409, 'INVALID_TRANSITION', 'The medical information changed while uploading. Please retry.');
+      }
+
+      const existingCount = await MedicalDocument.countDocuments({ appointmentId }).session(session);
+      if (existingCount >= maxUploads) {
+        throw new AppError(422, 'VALIDATION_ERROR', `Maximum ${maxUploads} documents per appointment.`);
+      }
+
       document = (await MedicalDocument.create([{
         intakeId: intake._id,
         appointmentId,
@@ -442,8 +454,6 @@ export async function uploadMedicalDocument(
         resourceId: String(document._id),
         summary: {
           appointmentId,
-          patientId: String(profile._id),
-          originalName: file.name,
           mimeType: file.type,
           size: buffer.length,
           category,
@@ -530,8 +540,7 @@ export async function removeMedicalDocument(
         resourceId: documentId,
         summary: {
           appointmentId: String(document.appointmentId),
-          patientId: String(profile._id),
-          originalName: document.originalName,
+          category: document.category,
         },
         requestId,
       }], { session });

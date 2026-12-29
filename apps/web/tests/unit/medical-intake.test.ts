@@ -11,6 +11,9 @@ import {
   SUPPORTED_EXTENSIONS,
   DEFAULT_MAX_FILE_SIZE_MB,
   DEFAULT_MAX_UPLOADS_PER_APPOINTMENT,
+  assertMultipartContentLength,
+  getMaxMultipartBodyBytes,
+  readBoundedMultipartBody,
 } from '@/lib/upload-storage';
 import { createMedicalIntakeSchema } from '@/server/modules/medical-intake/medical-intake.validation';
 
@@ -32,6 +35,38 @@ test('supported MIME types and extensions are defined', () => {
 test('default limits are sane', () => {
   assert.equal(DEFAULT_MAX_FILE_SIZE_MB, 10);
   assert.equal(DEFAULT_MAX_UPLOADS_PER_APPOINTMENT, 10);
+});
+
+test('multipart content-length is rejected above the bounded request limit', () => {
+  const previous = process.env.MEDICAL_MAX_FILE_SIZE_MB;
+  process.env.MEDICAL_MAX_FILE_SIZE_MB = '1';
+  try {
+    assert.throws(() => assertMultipartContentLength(String(getMaxMultipartBodyBytes() + 1)), (error: any) => error.statusCode === 422);
+    assert.doesNotThrow(() => assertMultipartContentLength(String(getMaxMultipartBodyBytes())));
+  } finally {
+    if (previous === undefined) delete process.env.MEDICAL_MAX_FILE_SIZE_MB;
+    else process.env.MEDICAL_MAX_FILE_SIZE_MB = previous;
+  }
+});
+
+test('multipart stream reading cancels when its byte limit is exceeded', async () => {
+  const previous = process.env.MEDICAL_MAX_FILE_SIZE_MB;
+  process.env.MEDICAL_MAX_FILE_SIZE_MB = '1';
+  let chunksPulled = 0;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      chunksPulled += 1;
+      controller.enqueue(new Uint8Array(chunksPulled === 1 ? 700 * 1024 : 500 * 1024));
+    },
+  });
+
+  try {
+    await assert.rejects(() => readBoundedMultipartBody(stream), (error: any) => error.statusCode === 422);
+    assert.equal(chunksPulled, 2, 'stream is stopped as soon as the configured cap is crossed');
+  } finally {
+    if (previous === undefined) delete process.env.MEDICAL_MAX_FILE_SIZE_MB;
+    else process.env.MEDICAL_MAX_FILE_SIZE_MB = previous;
+  }
 });
 
 test('manual Medical Intake create payload remains valid and strict', () => {

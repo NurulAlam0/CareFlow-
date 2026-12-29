@@ -3,18 +3,18 @@ import { Schema, model, models, type InferSchemaType } from 'mongoose';
 /**
  * Lifecycle of a follow-up recommendation (Prompt 34F).
  *
- * `recommended` -> `booking` (transient guard while the appointment booking
- * transaction runs) -> `booked`. A failed booking reverts to `recommended`,
- * so a follow-up is never left half-booked and can never be booked twice.
+ * `recommended` -> `booking` (leased guard while the appointment booking
+ * transaction runs) -> `booked`. Appointment creation and linking commit in
+ * one transaction; failed attempts can be retried safely.
  */
 export const FOLLOW_UP_STATUSES = ['recommended', 'booking', 'booked'] as const;
 
 /**
  * Smallest reusable follow-up backend addition: a recommendation document that
  * points at its ORIGINAL appointment and, once the patient books through the
- * existing appointment workflow, at the BOOKED follow-up appointment. The
- * appointment system itself is untouched — booking still goes through
- * `bookAppointment` with all of its slot/serial/transaction protections.
+ * existing appointment workflow, at the BOOKED follow-up appointment. Booking
+ * still goes through `bookAppointment` with its existing slot, serial and
+ * transaction protections.
  */
 const followUpSchema = new Schema({
   /** The original appointment this follow-up was recommended on. */
@@ -29,6 +29,9 @@ const followUpSchema = new Schema({
   status: { type: String, enum: [...FOLLOW_UP_STATUSES], default: 'recommended', required: true },
   /** Set when the patient books the follow-up appointment. */
   bookedAppointmentId: { type: Schema.Types.ObjectId, ref: 'Appointment', default: null },
+  bookingSlotId: { type: Schema.Types.ObjectId, ref: 'DoctorSlot' },
+  bookingAttemptId: { type: String },
+  bookingStartedAt: { type: Date },
 }, { timestamps: true, versionKey: false });
 
 followUpSchema.index({ appointmentId: 1, createdAt: -1 });

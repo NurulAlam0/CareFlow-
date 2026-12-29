@@ -1,4 +1,4 @@
-import { after, before, beforeEach, test } from 'node:test';
+import { after, before, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
@@ -298,6 +298,27 @@ test('finalized prescriptions are immutable and earlier prescriptions stay in hi
   assert.equal(forPatient.permissions.canEdit, false);
 });
 
+test('concurrent prescription edit and finalize cannot overwrite finalized content', async () => {
+  const created = await createPrescription(authFor(doctor), rxInput(appointmentA));
+  const id = String((created.prescription as any)._id);
+
+  const outcomes = await Promise.allSettled([
+    updatePrescription(authFor(doctor), id, { notes: 'Concurrent edit' } as any),
+    updatePrescription(authFor(doctor), id, { status: 'FINALIZED' } as any),
+  ]);
+  assert.ok(outcomes.some((outcome) => outcome.status === 'fulfilled'));
+
+  const finalized: any = await Prescription.findById(id).lean();
+  assert.equal(finalized.status, 'FINALIZED');
+  assert.ok(finalized.notes === 'Review in 1 week.' || finalized.notes === 'Concurrent edit');
+  await assert.rejects(
+    () => updatePrescription(authFor(doctor), id, { notes: 'late edit' } as any),
+    (error: any) => error.statusCode === 409,
+  );
+  const unchanged: any = await Prescription.findById(id).lean();
+  assert.equal(unchanged.notes, finalized.notes);
+});
+
 test('patient cannot see a draft prescription', async () => {
   const created = await createPrescription(authFor(doctor), rxInput(appointmentA));
   const id = String((created.prescription as any)._id);
@@ -423,7 +444,7 @@ test('booking rejects a slot with a different doctor', async () => {
   );
 });
 
-test('a follow-up can only be booked once and the slot cannot be double-booked', async () => {
+test('repeated follow-up booking returns the same appointment and cannot double-book the slot', async () => {
   await createFollowUp(authFor(doctor), String(appointmentA._id), {
     suggestedAt: futureIso(48),
     reason: 'Duplicate booking test',
@@ -434,20 +455,62 @@ test('a follow-up can only be booked once and the slot cannot be double-booked',
   const slot = await makeAvailableSlot(new Date(Date.now() + 60 * MINUTE));
   await bookFollowUp(authFor(patientA), followUpId, { slotId: String(slot._id) });
 
-  // Second booking of the same follow-up is refused.
-  await assert.rejects(
-    () => bookFollowUp(authFor(patientA), followUpId, { slotId: String(slot._id) }),
-    (err: any) => err.statusCode === 409,
-  );
-
-  // Direct double-booking of the taken slot is refused by the existing flow.
-  await assert.rejects(
-    () => bookFollowUp(authFor(patientA), followUpId, { slotId: String(slot._id) }),
-    (err: any) => err.statusCode === 409,
-  );
+  const firstAppointmentId = (await FollowUp.findById(followUpId).lean() as any).bookedAppointmentId.toString();
+  const retry = await bookFollowUp(authFor(patientA), followUpId, { slotId: String(slot._id) });
+  assert.equal(retry.followUp.bookedAppointmentId, firstAppointmentId);
+  assert.equal(retry.appointment.id, firstAppointmentId);
 
   const appointments = await Appointment.find({ slotId: slot._id }).lean();
   assert.equal(appointments.length, 1, 'exactly one appointment owns the slot');
+});
+
+test('follow-up booking recovers after transactional linking fails', async () => {
+  const created = await createFollowUp(authFor(doctor), String(appointmentA._id), {
+    suggestedAt: futureIso(48),
+    reason: 'Retry after linking failure',
+  } as any);
+  const slot = await makeAvailableSlot(new Date(Date.now() + 60 * MINUTE));
+  const originalCreate = AuditLog.create.bind(AuditLog);
+
+  mock.method(AuditLog, 'create', async (documents: any, options: any) => {
+    const records = Array.isArray(documents) ? documents : [documents];
+    if (records.some((record: any) => record.action === 'followup.booked')) {
+      throw new Error('injected follow-up link failure');
+    }
+    return originalCreate(documents, options);
+  });
+  try {
+    await assert.rejects(
+      () => bookFollowUp(authFor(patientA), created.followUp.id, { slotId: String(slot._id) }),
+      /injected follow-up link failure/,
+    );
+  } finally {
+    mock.restoreAll();
+  }
+
+  assert.equal(await Appointment.countDocuments({ slotId: slot._id }), 0, 'appointment and slot changes roll back with the link');
+  assert.equal((await FollowUp.findById(created.followUp.id).lean() as any).status, 'recommended');
+
+  const retried = await bookFollowUp(authFor(patientA), created.followUp.id, { slotId: String(slot._id) });
+  assert.equal(retried.followUp.status, 'booked');
+  assert.equal(await Appointment.countDocuments({ slotId: slot._id }), 1);
+});
+
+test('concurrent follow-up booking requests create no duplicate appointments', async () => {
+  const created = await createFollowUp(authFor(doctor), String(appointmentA._id), {
+    suggestedAt: futureIso(48),
+    reason: 'Concurrent booking',
+  } as any);
+  const slot = await makeAvailableSlot(new Date(Date.now() + 60 * MINUTE));
+
+  const outcomes = await Promise.allSettled([
+    bookFollowUp(authFor(patientA), created.followUp.id, { slotId: String(slot._id) }),
+    bookFollowUp(authFor(patientA), created.followUp.id, { slotId: String(slot._id) }),
+  ]);
+  assert.ok(outcomes.some((outcome) => outcome.status === 'fulfilled'));
+  const appointments = await Appointment.find({ slotId: slot._id }).lean();
+  assert.equal(appointments.length, 1);
+  assert.equal((await FollowUp.findById(created.followUp.id).lean() as any).status, 'booked');
 });
 
 test('a booked follow-up stays BOOKED until the existing payment confirmation flow runs', async () => {

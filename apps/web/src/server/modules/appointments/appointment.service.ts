@@ -79,7 +79,17 @@ async function nextSerial(doctorId: mongoose.Types.ObjectId, dateKey: string, se
  * the retry budget is exhausted the request surfaces as a 409 so the client
  * can refresh — never as a half-written booking.
  */
-export async function bookAppointment(auth: AuthContext, input: BookAppointmentInput, requestId?: string) {
+export type AppointmentBookingTransactionHook = (context: {
+  session: mongoose.ClientSession;
+  appointmentId: mongoose.Types.ObjectId;
+}) => Promise<void>;
+
+export async function bookAppointment(
+  auth: AuthContext,
+  input: BookAppointmentInput,
+  requestId?: string,
+  onBooked?: AppointmentBookingTransactionHook,
+) {
   const session = await mongoose.startSession();
   try {
     let booking: Record<string, unknown> | null = null;
@@ -209,6 +219,8 @@ export async function bookAppointment(auth: AuthContext, input: BookAppointmentI
         },
         requestId,
       }], { session });
+
+      await onBooked?.({ session, appointmentId: appointment._id });
 
       booking = {
         appointment: {

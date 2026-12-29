@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { randomUUID } from 'node:crypto';
 import { AppError } from '../../errors/app-error';
 import type { AuthContext } from '../../auth/authenticate';
 import { authorize } from '../../auth/authorize';
@@ -22,13 +23,15 @@ import type { BookFollowUpInput, CreateFollowUpInput } from './follow-up.validat
  *   and the BOOKED status all behave exactly like a normal booking — a
  *   follow-up is never auto-confirmed (confirmation still requires the
  *   existing verified-payment flow);
- * - a follow-up can be booked exactly once (atomic status transition);
+ * - concurrent booking attempts are fenced, while appointment creation and
+ *   follow-up linking commit together and retries return the same appointment;
  * - the booked follow-up is linked back to its original appointment through
  *   `bookedAppointmentId`.
  */
 
 /** One appointment owns at most one live booking attempt at a time. */
 const BOOKING_IN_PROGRESS = 'booking';
+const BOOKING_LEASE_MS = 60_000;
 
 function invalidId(): AppError {
   return new AppError(400, 'VALIDATION_ERROR', 'A resource identifier is invalid.');
@@ -62,6 +65,28 @@ async function shapeBookedAppointment(appointment: any) {
     consultationFeeMinor: appointment.consultationFeeMinor ?? null,
     currency: appointment.currency ?? 'BDT',
     reason: appointment.reason ?? null,
+  };
+}
+
+async function getBookedFollowUpResponse(followUp: any) {
+  if (!followUp.bookedAppointmentId) {
+    throw new AppError(409, 'FOLLOW_UP_BOOKING_RECOVERY_REQUIRED', 'The completed follow-up booking could not be loaded. Please contact support.');
+  }
+
+  const appointment = await Appointment.findById(followUp.bookedAppointmentId)
+    .populate('slotId', 'startsAt endsAt')
+    .lean() as any;
+  if (
+    !appointment
+    || String(appointment.patientId) !== String(followUp.patientId)
+    || String(appointment.doctorId) !== String(followUp.doctorId)
+  ) {
+    throw new AppError(409, 'FOLLOW_UP_BOOKING_RECOVERY_REQUIRED', 'The completed follow-up booking could not be loaded. Please contact support.');
+  }
+
+  return {
+    followUp: shapeFollowUp(followUp),
+    appointment: await shapeBookedAppointment(appointment),
   };
 }
 
@@ -171,9 +196,8 @@ export async function listFollowUps(auth: AuthContext, appointmentId: string) {
 
 /**
  * POST /api/v1/follow-ups/:id/book — owning patient books through the
- * EXISTING appointment workflow. The atomic `recommended -> booking` flip
- * guarantees the recommendation is only ever booked once; every slot-level
- * protection stays inside `bookAppointment`.
+ * existing appointment workflow. A leased claim fences concurrent attempts;
+ * appointment creation and the follow-up link commit in the same transaction.
  */
 export async function bookFollowUp(
   auth: AuthContext,
@@ -193,11 +217,10 @@ export async function bookFollowUp(
   }
 
   if (followUp.status === 'booked') {
-    throw new AppError(409, 'FOLLOW_UP_ALREADY_BOOKED', 'This follow-up has already been booked.');
+    return getBookedFollowUpResponse(followUp);
   }
-  if (followUp.status === BOOKING_IN_PROGRESS) {
-    throw new AppError(409, 'FOLLOW_UP_BOOKING_IN_PROGRESS', 'This follow-up is already being booked. Please try again in a moment.');
-  }
+
+  if (!mongoose.isValidObjectId(input.slotId)) throw invalidId();
 
   // The follow-up stays with the doctor who recommended it.
   const slot = await DoctorSlot.findById(input.slotId).lean() as any;
@@ -206,57 +229,117 @@ export async function bookFollowUp(
     throw new AppError(409, 'FOLLOW_UP_SLOT_MISMATCH', 'Please choose a slot with the doctor who recommended this follow-up.');
   }
 
-  // Only one booking attempt may proceed; a concurrent caller loses here
-  // before any appointment is created.
-  const claimed = await FollowUp.findOneAndUpdate(
-    { _id: followUp._id, status: 'recommended' },
-    { $set: { status: BOOKING_IN_PROGRESS } },
-    { new: true },
-  ).lean();
-  if (!claimed) {
-    const current = await FollowUp.findById(followUp._id).lean() as any;
-    if (current?.status === 'booked') {
-      throw new AppError(409, 'FOLLOW_UP_ALREADY_BOOKED', 'This follow-up has already been booked.');
+  const attemptId = randomUUID();
+  const now = new Date();
+  if (followUp.status === 'recommended') {
+    const claimed = await FollowUp.findOneAndUpdate(
+      { _id: followUp._id, status: 'recommended' },
+      {
+        $set: {
+          status: BOOKING_IN_PROGRESS,
+          bookingSlotId: slot._id,
+          bookingAttemptId: attemptId,
+          bookingStartedAt: now,
+        },
+      },
+      { new: true },
+    ).lean();
+    if (!claimed) {
+      const current = await FollowUp.findById(followUp._id).lean() as any;
+      if (current?.status === 'booked') return getBookedFollowUpResponse(current);
+      throw new AppError(409, 'FOLLOW_UP_BOOKING_IN_PROGRESS', 'This follow-up is already being booked. Please try again in a moment.');
     }
-    throw new AppError(409, 'FOLLOW_UP_BOOKING_IN_PROGRESS', 'This follow-up is already being booked. Please try again in a moment.');
+  } else if (followUp.status === BOOKING_IN_PROGRESS) {
+    const startedAt = followUp.bookingStartedAt ? new Date(followUp.bookingStartedAt).getTime() : 0;
+    if (startedAt && Date.now() - startedAt < BOOKING_LEASE_MS) {
+      if (followUp.bookingSlotId && String(followUp.bookingSlotId) !== String(slot._id)) {
+        throw new AppError(409, 'FOLLOW_UP_BOOKING_IN_PROGRESS', 'This follow-up is being booked for another slot. Please try again in a moment.');
+      }
+      throw new AppError(409, 'FOLLOW_UP_BOOKING_IN_PROGRESS', 'This follow-up is already being booked. Please try again in a moment.');
+    }
+
+    const staleAttemptFilter: Record<string, unknown> = {
+      _id: followUp._id,
+      status: BOOKING_IN_PROGRESS,
+      bookingSlotId: followUp.bookingSlotId ?? { $exists: false },
+      bookingAttemptId: followUp.bookingAttemptId ?? { $exists: false },
+      bookingStartedAt: followUp.bookingStartedAt ?? { $exists: false },
+    };
+    const resumed = await FollowUp.findOneAndUpdate(
+      staleAttemptFilter,
+      {
+        $set: {
+          bookingSlotId: slot._id,
+          bookingAttemptId: attemptId,
+          bookingStartedAt: now,
+        },
+      },
+      { new: true },
+    ).lean();
+    if (!resumed) {
+      const current = await FollowUp.findById(followUp._id).lean() as any;
+      if (current?.status === 'booked') return getBookedFollowUpResponse(current);
+      throw new AppError(409, 'FOLLOW_UP_BOOKING_IN_PROGRESS', 'This follow-up is already being booked. Please try again in a moment.');
+    }
+  } else {
+    throw new AppError(409, 'FOLLOW_UP_ALREADY_BOOKED', 'This follow-up is no longer available for booking.');
   }
 
   try {
     const reason = `Follow-up: ${followUp.reason}`.slice(0, 500);
-    // `bookAppointment` assigns its result inside a transaction closure, so its
-    // inferred return type is unusable here; the shape is stable and asserted.
-    const booking = await bookAppointment(auth, { slotId: input.slotId, reason }, requestId) as any;
-    const bookedAppointmentId = String(booking.appointment.id);
-
-    const updated = await FollowUp.findOneAndUpdate(
-      { _id: followUp._id, status: BOOKING_IN_PROGRESS },
-      { $set: { status: 'booked', bookedAppointmentId } },
-      { new: true },
-    ).lean();
-    if (!updated) {
-      throw new AppError(409, 'FOLLOW_UP_BOOKING_IN_PROGRESS', 'The follow-up changed while booking. Please refresh.');
-    }
-
-    await AuditLog.create({
-      actorUserId: auth.userId,
-      action: 'followup.booked',
-      resourceType: 'follow-up',
-      resourceId: String(followUp._id),
-      summary: {
-        originalAppointmentId: String(followUp.appointmentId),
-        bookedAppointmentId,
-        slotId: input.slotId,
-      },
+    await bookAppointment(
+      auth,
+      { slotId: input.slotId, reason },
       requestId,
-    });
+      async ({ session, appointmentId }) => {
+        const updated = await FollowUp.findOneAndUpdate(
+          {
+            _id: followUp._id,
+            status: BOOKING_IN_PROGRESS,
+            bookingAttemptId: attemptId,
+            bookingSlotId: slot._id,
+          },
+          {
+            $set: { status: 'booked', bookedAppointmentId: appointmentId },
+            $unset: { bookingAttemptId: '', bookingStartedAt: '' },
+          },
+          { new: true, session },
+        ).lean();
+        if (!updated) {
+          throw new AppError(409, 'FOLLOW_UP_BOOKING_IN_PROGRESS', 'The follow-up changed while booking. Please refresh.');
+        }
 
-    return { followUp: shapeFollowUp(updated), appointment: booking.appointment };
+        await AuditLog.create([{
+          actorUserId: auth.userId,
+          action: 'followup.booked',
+          resourceType: 'follow-up',
+          resourceId: String(followUp._id),
+          summary: {
+            originalAppointmentId: String(followUp.appointmentId),
+            bookedAppointmentId: String(appointmentId),
+            slotId: String(slot._id),
+          },
+          requestId,
+        }], { session });
+      },
+    );
+
+    const completed = await FollowUp.findById(followUp._id).lean() as any;
+    if (!completed || completed.status !== 'booked') {
+      throw new AppError(409, 'FOLLOW_UP_BOOKING_RECOVERY_REQUIRED', 'The follow-up booking could not be confirmed. Please retry.');
+    }
+    return getBookedFollowUpResponse(completed);
   } catch (error) {
-    // Release the claim so the patient can retry (or pick another slot).
+    const current = await FollowUp.findById(followUp._id).lean() as any;
+    if (current?.status === 'booked') return getBookedFollowUpResponse(current);
+
     await FollowUp.updateOne(
-      { _id: followUp._id, status: BOOKING_IN_PROGRESS },
-      { $set: { status: 'recommended' } },
-    ).catch(() => undefined);
+      { _id: followUp._id, status: BOOKING_IN_PROGRESS, bookingAttemptId: attemptId },
+      {
+        $set: { status: 'recommended' },
+        $unset: { bookingSlotId: '', bookingAttemptId: '', bookingStartedAt: '' },
+      },
+    );
     throw error;
   }
 }

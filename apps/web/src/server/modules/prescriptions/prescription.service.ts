@@ -129,7 +129,17 @@ export async function updatePrescription(auth: AuthContext, id: string, input: U
   if (input.status !== undefined) set.status = input.status;
   if (Object.keys(set).length === 0) return { prescription: p };
 
-  const updated = await Prescription.findByIdAndUpdate(id, { $set: set }, { new: true }).lean();
+  const updated = await Prescription.findOneAndUpdate(
+    { _id: id, doctorId: profile._id, status: 'DRAFT' },
+    { $set: set },
+    { new: true },
+  ).lean();
+  if (!updated) {
+    const current = await Prescription.findById(id).select('status doctorId').lean() as any;
+    if (!current || String(current.doctorId) !== String(profile._id)) throw notFound();
+    throw new AppError(409, 'PRESCRIPTION_CHANGED', 'This prescription is no longer a draft. Refresh and retry your changes.');
+  }
+
   await AuditLog.create({ actorUserId: auth.userId, action: 'prescription.updated', resourceType: 'prescription', resourceId: id, summary: { fields: Object.keys(set) }, requestId });
   if (input.status === 'FINALIZED' && p.status !== 'FINALIZED') {
     await AuditLog.create({ actorUserId: auth.userId, action: 'prescription.finalized', resourceType: 'prescription', resourceId: id, summary: { appointmentId: String(p.appointmentId), items: p.items.length }, requestId });

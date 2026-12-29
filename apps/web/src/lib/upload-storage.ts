@@ -21,6 +21,12 @@ export const MAGIC_BYTES: Record<string, Buffer> = {
 
 export const DEFAULT_MAX_FILE_SIZE_MB = 10;
 export const DEFAULT_MAX_UPLOADS_PER_APPOINTMENT = 10;
+const MULTIPART_OVERHEAD_LIMIT_BYTES = 64 * 1024;
+
+function oversizedRequestError(): AppError {
+  const maxMB = getMaxFileSizeBytes() / (1024 * 1024);
+  return new AppError(422, 'VALIDATION_ERROR', `File is too large. Maximum size is ${maxMB} MB.`);
+}
 
 export type UploadedFileInfo = {
   originalName: string;
@@ -39,6 +45,45 @@ export function getUploadDir(): string {
 export function getMaxFileSizeBytes(): number {
   const mb = Number(process.env.MEDICAL_MAX_FILE_SIZE_MB ?? DEFAULT_MAX_FILE_SIZE_MB);
   return Math.max(1, mb) * 1024 * 1024;
+}
+
+export function getMaxMultipartBodyBytes(): number {
+  return getMaxFileSizeBytes() + MULTIPART_OVERHEAD_LIMIT_BYTES;
+}
+
+export function assertMultipartContentLength(contentLength: string | null): void {
+  if (contentLength === null || !/^\d+$/.test(contentLength)) return;
+  if (Number(contentLength) > getMaxMultipartBodyBytes()) throw oversizedRequestError();
+}
+
+export async function readBoundedMultipartBody(
+  stream: ReadableStream<Uint8Array> | null,
+): Promise<Buffer> {
+  if (!stream) throw new AppError(422, 'VALIDATION_ERROR', 'A file and category are required.');
+
+  const reader = stream.getReader();
+  const chunks: Buffer[] = [];
+  let totalBytes = 0;
+  const maxBytes = getMaxMultipartBodyBytes();
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        try {
+          await reader.cancel();
+        } catch {
+          // Keep the size-limit error as the response when stream cancellation fails.
+        }
+        throw oversizedRequestError();
+      }
+      chunks.push(Buffer.from(value));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks, totalBytes);
 }
 
 export function getMaxUploadsPerAppointment(): number {
@@ -86,10 +131,7 @@ export function validateUploadedFile(file: File, buffer: Buffer): void {
     throw new AppError(422, 'VALIDATION_ERROR', `Unsupported file extension: ${extension}. Use .jpg, .jpeg, .png or .pdf.`);
   }
 
-  if (buffer.length > getMaxFileSizeBytes()) {
-    const maxMB = getMaxFileSizeBytes() / (1024 * 1024);
-    throw new AppError(422, 'VALIDATION_ERROR', `File is too large. Maximum size is ${maxMB} MB.`);
-  }
+  if (file.size > getMaxFileSizeBytes() || buffer.length > getMaxFileSizeBytes()) throw oversizedRequestError();
 
   validateMagicBytes(buffer, mimeType);
 }

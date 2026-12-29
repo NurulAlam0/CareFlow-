@@ -434,6 +434,17 @@ test('upload count limit is enforced', async () => {
   );
 });
 
+test('concurrent uploads cannot bypass the per-appointment document limit', async () => {
+  await createIntakeViaService(patientB, appointmentB);
+  const uploads = await Promise.allSettled(Array.from({ length: 5 }, (_, index) => {
+    const bytes = makeJpegBuffer();
+    const file = new File([bytes as unknown as BlobPart], `parallel-${index}.jpg`, { type: 'image/jpeg' });
+    return uploadMedicalDocument(authFor(patientB), String(appointmentB._id), file, bytes, 'medical-image');
+  }));
+  assert.equal(uploads.filter((result) => result.status === 'fulfilled').length, 3);
+  assert.equal(await MedicalDocument.countDocuments({ appointmentId: appointmentB._id }), 3);
+});
+
 test('document metadata persists and is retrievable', async () => {
   await createIntakeViaService(patientA, appointmentA);
   const file = new File([makePdfBuffer() as unknown as BlobPart], 'lab.pdf', { type: 'application/pdf' });
@@ -622,6 +633,37 @@ test('assigned doctor reviews submitted intake', async () => {
   assert.equal(reviewed.status, 'reviewed');
   assert.equal(reviewed.reviewedBy.toString(), String(doctorProfile._id));
   assert.equal(reviewed.reviewNotes, 'Looks good');
+});
+
+test('medical audit metadata excludes review notes and uploaded filenames', async () => {
+  const clinicalText = 'SENSITIVE_CLINICAL_TEXT_SENTINEL';
+  await createOrUpdateMedicalIntake(authFor(patientA), {
+    appointmentId: String(appointmentA._id),
+    chiefComplaint: clinicalText,
+    symptoms: clinicalText,
+    symptomDuration: '1 day',
+  } as any);
+  const createLog: any = await AuditLog.findOne({ action: 'medical.intake.created' }).lean();
+  assert.ok(createLog);
+  assert.equal(JSON.stringify(createLog).includes(clinicalText), false);
+
+  await submitMedicalIntake(authFor(patientA), String(appointmentA._id));
+  const reviewNote = 'SENSITIVE_REVIEW_NOTE_SENTINEL';
+  await reviewMedicalIntake(authFor(doctor), String(appointmentA._id), { status: 'reviewed', reviewNotes: reviewNote });
+
+  const reviewLog: any = await AuditLog.findOne({ action: 'medical.intake.reviewed' }).lean();
+  assert.ok(reviewLog);
+  assert.equal(reviewLog.summary.appointmentId, String(appointmentA._id));
+  assert.equal(JSON.stringify(reviewLog).includes(clinicalText), false);
+  assert.equal(JSON.stringify(reviewLog).includes(reviewNote), false);
+
+  const fileName = 'SENSITIVE_FILENAME_SENTINEL.jpg';
+  const bytes = makeJpegBuffer();
+  const file = new File([bytes as unknown as BlobPart], fileName, { type: 'image/jpeg' });
+  await uploadMedicalDocument(authFor(patientA), String(appointmentA._id), file, bytes, 'medical-image');
+  const uploadLog: any = await AuditLog.findOne({ action: 'medical.document.uploaded' }).lean();
+  assert.ok(uploadLog);
+  assert.equal(JSON.stringify(uploadLog).includes(fileName), false);
 });
 
 test('patient cannot read doctor review notes via getMedicalIntakeByAppointment', async () => {
