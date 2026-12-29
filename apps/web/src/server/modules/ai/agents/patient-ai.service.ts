@@ -99,7 +99,7 @@ export type AgentDeps = {
   listPrescriptions?: (auth: AuthContext) => Promise<{ items: any[]; pagination: any }>;
   listFollowUps?: (auth: AuthContext, appointmentId: string) => Promise<any>;
   bookAppointment?: (auth: AuthContext, input: { slotId: string; reason?: string }) => Promise<any>;
-  initiatePaymentSession?: (auth: AuthContext, appointmentId: string) => Promise<{ transactionId: string; status: string; sessionKey: string; checkoutUrl: string }>;
+  initiatePaymentSession?: (auth: AuthContext, appointmentId: string) => Promise<PatientAiPaymentSession>;
   runAi?: (params: Parameters<typeof runAI>[0]) => Promise<Awaited<ReturnType<typeof runAI>>>;
 };
 
@@ -114,7 +114,19 @@ export type PatientAiServicePorts = {
   listPrescriptions: (auth: AuthContext, page: number, limit: number) => Promise<{ items: any[]; pagination: any }>;
   listFollowUps: (auth: AuthContext, appointmentId: string) => Promise<any>;
   bookAppointment: (auth: AuthContext, input: { slotId: string; reason?: string }) => Promise<any>;
-  initiatePaymentSession: (input: { auth: AuthContext; appointmentId: string }) => Promise<{ transactionId: string; status: string; sessionKey: string; checkoutUrl: string }>;
+  initiatePaymentSession: (input: { auth: AuthContext; appointmentId: string }) => Promise<PatientAiPaymentServiceResult>;
+};
+
+type PatientAiPaymentSession = {
+  transactionId: string;
+  status: string;
+  checkoutUrl: string;
+};
+
+type PatientAiPaymentServiceResult = {
+  transaction: { _id: unknown; status: string };
+  sessionKey: string;
+  checkoutUrl: string;
 };
 
 const defaultPatientAiServicePorts: PatientAiServicePorts = {
@@ -191,7 +203,14 @@ export function createDefaultAgentDeps(services: PatientAiServicePorts = default
     listPrescriptions: (auth) => services.listPrescriptions(auth, 1, 50),
     listFollowUps: (auth, appointmentId) => services.listFollowUps(auth, appointmentId),
     bookAppointment: (auth, input) => services.bookAppointment(auth, input),
-    initiatePaymentSession: (auth, appointmentId) => services.initiatePaymentSession({ auth, appointmentId }),
+    initiatePaymentSession: async (auth, appointmentId) => {
+      const result = await services.initiatePaymentSession({ auth, appointmentId });
+      return {
+        transactionId: String(result.transaction._id),
+        status: result.transaction.status,
+        checkoutUrl: result.checkoutUrl,
+      };
+    },
   };
 }
 
@@ -582,7 +601,8 @@ export async function runPatientAiAgent({
   }
   // Booking action (Prompt 35B). Only executes when explicitly confirmed.
   let bookingResult: any = null;
-  let paymentSession: any = null;
+  let paymentSession: PatientAiPaymentSession | null = null;
+  let paymentError: { code: string; message: string } | null = null;
   if (input.slotId && input.confirmBooking === true) {
     const bookAppointment = deps.bookAppointment!;
     try {
@@ -593,15 +613,20 @@ export async function runPatientAiAgent({
         const initiate = deps.initiatePaymentSession!;
         try {
           paymentSession = await initiate(auth, apptId);
-        } catch {
-          paymentSession = null;
+        } catch (error) {
+          paymentError = error instanceof AppError
+            ? { code: error.code, message: error.message }
+            : {
+                code: 'PAYMENT_SESSION_UNAVAILABLE',
+                message: 'Your appointment was booked, but a payment session could not be started. Open My Appointments to retry payment.',
+              };
         }
       }
     } catch (error: any) {
       bookingResult = { error: error?.message ?? 'Booking failed', code: error?.code };
     }
   } else if (input.slotId) {
-    // Preview only: revalidate slot availability and fee.
+    // This is only an acknowledgement; booking is revalidated atomically on confirmation.
     bookingResult = { preview: true, slotId: input.slotId };
   }
 
@@ -741,6 +766,7 @@ export async function runPatientAiAgent({
 
   if (bookingResult) toolData.booking = bookingResult;
   if (paymentSession) toolData.paymentSession = paymentSession;
+  if (paymentError) toolData.paymentError = paymentError;
 
   // Private records and user-authored text remain inside CareFlow. The gateway
   // receives only a typed context of public directory/availability aggregates.

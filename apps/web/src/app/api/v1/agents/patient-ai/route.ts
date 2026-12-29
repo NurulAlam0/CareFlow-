@@ -12,12 +12,13 @@ import type { PatientAiChatInput } from '@/server/modules/ai/agents/patient-ai.v
  * POST /api/v1/agents/patient-ai — Patient AI Copilot.
  *
  * Patient-only, authenticated. Accepts a free-text message plus optional page
- * context, classifies intent, executes only authorized read-only tools
+ * context, classifies intent, executes authorized read-only tools
  * (departments, doctors, availability, appointments, payment status,
  * medical intake, Zoom availability, prescriptions, follow-ups), and returns
  * structured output through the shared AI Gateway. Private records and raw
  * messages stay local; the provider receives only allowlisted public context.
- * Explicitly confirmed actions remain server-side.
+ * Booking requires explicit confirmation and uses the existing booking and
+ * payment services.
  */
 export const POST = routeHandler(async ({ request, requestId }) => {
   await connectDatabase();

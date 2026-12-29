@@ -19,13 +19,6 @@ production security controls. These extend the baseline described below; their
 presence in source does not establish database, external-service, or deployment
 verification. See `IMPLEMENTATION_STATUS.md` for current evidence and blockers.
 
-The current repository also contains approved remediation-scope extensions:
-Medical Intake and private documents, Zoom consultations, follow-ups and
-consultation history, Sandbox-only SSLCommerz payments, Patient AI, and
-production security controls. These extend the baseline described below; their
-presence in source does not establish database, external-service, or deployment
-verification. See `IMPLEMENTATION_STATUS.md` for current evidence and blockers.
-
 The project is divided into two main parts:
 
 ### Part 1 — Core Appointment System

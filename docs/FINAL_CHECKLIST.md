@@ -23,3 +23,23 @@
   deployment/external-service verification.
 
 No live application URL, GitHub link, or demo video is claimed without evidence.
+
+## Final quality-gate follow-up (2026-12-29)
+
+- [x] Patient AI booking UI now submits the selected slot with explicit
+  confirmation and hands the appointment to the existing payment flow.
+- [x] Admin appointment details now requests and displays payment-attempt
+  status from the existing safe, role-scoped payment-status endpoint.
+- [x] Payment session response is minimized to transaction ID/status and
+  checkout URL; gateway session key and full transaction document are not
+  returned through Patient AI.
+- [x] Patient AI tests: 27 passed, 0 failed.
+- [x] Combined Patient AI, Medical Intake, payment-state and SSLCommerz client
+  tests: 74 passed, 0 failed.
+- [x] Complete DB-free suite: 153 passed, 0 failed.
+- [x] Typecheck, syntax scan and production build passed.
+- [ ] DB-backed workflows remain blocked until an isolated disposable replica
+  set is available; external integrations and deployment storage remain
+  unverified.
+- [ ] Audit event viewer is not implemented; audit-write paths exist, but no
+  list API or UI is present. The architecture does not specify viewer behavior.

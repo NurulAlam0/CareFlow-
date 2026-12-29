@@ -78,7 +78,11 @@ function makeServicePorts(overrides: Partial<PatientAiServicePorts> = {}): Patie
     listPrescriptions: async () => ({ items: [], pagination: {} }),
     listFollowUps: async () => ({ items: [], bookedAppointment: null }),
     bookAppointment: async () => ({}),
-    initiatePaymentSession: async () => ({ transactionId: 'tx', status: 'pending', sessionKey: '', checkoutUrl: '' }),
+    initiatePaymentSession: async () => ({
+      transaction: { _id: 'payment-1', status: 'awaiting_payment' },
+      sessionKey: 'private-session-key',
+      checkoutUrl: 'https://sandbox.example/checkout',
+    }),
     ...overrides,
   };
 }
@@ -220,10 +224,10 @@ test('no facts from tools means no provider call', async () => {
   assert.equal(result.output.summary, 'No matching records.');
 });
 
-test('tools are read-only — no booking or write methods exposed', async () => {
+test('natural-language booking request never invokes an unconfirmed write action', async () => {
   const deps = makeDeps();
   const result = await runPatientAiAgent({ auth: AUTH, input: { message: 'Book an appointment for me' }, requestId: 'req-1', deps });
-  // The agent classifies booking intent as availability/doctors, never a write tool.
+  // Booking is a separate explicit action, not an LLM-selected tool.
   assert.ok(!result.toolsCalled.some((t) => t === 'book' || t === 'create' || t === 'cancel'));
 });
 
@@ -283,7 +287,14 @@ test('all default patient adapters pass the verified session identity to service
     },
     listFollowUps: async (auth) => { capture(auth); return { items: [], bookedAppointment: null }; },
     bookAppointment: async (auth) => { capture(auth); return {}; },
-    initiatePaymentSession: async ({ auth }) => { capture(auth); return { transactionId: 'tx', status: 'pending', sessionKey: '', checkoutUrl: '' }; },
+    initiatePaymentSession: async ({ auth }) => {
+      capture(auth);
+      return {
+        transaction: { _id: 'payment-1', status: 'awaiting_payment' },
+        sessionKey: 'private-session-key',
+        checkoutUrl: 'https://sandbox.example/checkout',
+      };
+    },
   };
   const result = await runPatientAiAgent({
     auth: AUTH,
@@ -317,6 +328,7 @@ test('all default patient adapters pass the verified session identity to service
 });
 
 test('Patient AI does not book or initiate payment without explicit confirmation', async () => {
+  assert.equal(patientAiChatSchema.safeParse({ message: 'Confirm booking', confirmBooking: true }).success, false);
   let bookingCalls = 0;
   let paymentCalls = 0;
   const deps = makeDeps({
@@ -348,7 +360,11 @@ test('confirmed Patient AI booking uses the verified session identity and existi
     },
     initiatePaymentSession: async (input) => {
       paymentInput = input;
-      return { transactionId: 'tx', status: 'pending', sessionKey: 'session', checkoutUrl: 'https://sandbox.example/checkout' };
+      return {
+        transaction: { _id: 'payment-1', status: 'awaiting_payment' },
+        sessionKey: 'private-session-key',
+        checkoutUrl: 'https://sandbox.example/checkout',
+      };
     },
   }));
   deps.resolvePatientProfile = async () => PROFILE;
@@ -368,7 +384,32 @@ test('confirmed Patient AI booking uses the verified session identity and existi
   assert.equal(bookingAuth, AUTH);
   assert.deepEqual(paymentInput, { auth: AUTH, appointmentId: 'appointment-created' });
   assert.deepEqual(result.toolData.booking, { appointment: { id: 'appointment-created' } });
-  assert.equal(result.toolData.paymentSession.transactionId, 'tx');
+  assert.deepEqual(result.toolData.paymentSession, {
+    transactionId: 'payment-1',
+    status: 'awaiting_payment',
+    checkoutUrl: 'https://sandbox.example/checkout',
+  });
+  assert.equal('sessionKey' in result.toolData.paymentSession, false);
+});
+
+test('confirmed booking reports payment-session failures without hiding the booked appointment', async () => {
+  const deps = makeDeps({
+    bookAppointment: async () => ({ appointment: { id: 'appointment-created' } }),
+    initiatePaymentSession: async () => { throw new Error('gateway details must not reach the response'); },
+  });
+  const result = await runPatientAiAgent({
+    auth: AUTH,
+    input: { message: 'Confirm booking', slotId: 'slot-1', confirmBooking: true },
+    requestId: 'req-payment-failure',
+    deps,
+  });
+
+  assert.deepEqual(result.toolData.booking, { appointment: { id: 'appointment-created' } });
+  assert.deepEqual(result.toolData.paymentError, {
+    code: 'PAYMENT_SESSION_UNAVAILABLE',
+    message: 'Your appointment was booked, but a payment session could not be started. Open My Appointments to retry payment.',
+  });
+  assert.equal(JSON.stringify(result.toolData).includes('gateway details'), false);
 });
 
 const MEDICAL_DRAFT = {

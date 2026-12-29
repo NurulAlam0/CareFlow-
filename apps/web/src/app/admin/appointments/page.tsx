@@ -28,6 +28,16 @@ type Appointment = {
 
 type ListResponse = { items: Appointment[]; pagination: { page: number; limit: number; total: number; pages: number } };
 type DoctorOption = { _id: string; doctorCode: string; user: { fullName: string } | null };
+type PaymentAttempt = {
+  id: string;
+  merchantTransactionId: string;
+  status: string;
+  amountMinor: number;
+  currency: string;
+  paidAt: string | null;
+  validatedAt: string | null;
+  createdAt: string;
+};
 
 const STATUS_OPTIONS = ['BOOKED', 'CONFIRMED', 'COMPLETED', 'NO_SHOW', 'CANCELLED'];
 
@@ -39,6 +49,12 @@ function timeLabel(iso: string | null) {
 function statusPill(status: string) {
   if (status === 'BOOKED' || status === 'CONFIRMED') return 'status-pill';
   if (status === 'CANCELLED' || status === 'NO_SHOW') return 'status-pill inactive';
+  return 'status-pill warning';
+}
+
+function paymentStatusPill(status: string) {
+  if (status === 'paid') return 'status-pill';
+  if (['failed', 'cancelled', 'expired'].includes(status)) return 'status-pill inactive';
   return 'status-pill warning';
 }
 
@@ -56,6 +72,9 @@ export default function AdminAppointmentsPage() {
   const [notice, setNotice] = useState('');
   const [selected, setSelected] = useState<Appointment | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [paymentAttempts, setPaymentAttempts] = useState<PaymentAttempt[]>([]);
+  const [paymentLoading, setPaymentLoading] = useState(false);
+  const [paymentError, setPaymentError] = useState('');
   const [actionBusy, setActionBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -93,14 +112,25 @@ export default function AdminAppointmentsPage() {
 
   async function openDetail(id: string) {
     setDetailLoading(true);
+    setPaymentLoading(true);
     setError('');
+    setPaymentError('');
+    setPaymentAttempts([]);
+    setSelected(null);
     try {
       const result = await apiRequest<{ appointment: Appointment }>(`/appointments/${id}`);
       setSelected(result.appointment);
+      try {
+        const payments = await apiRequest<{ payments: PaymentAttempt[] }>(`/payments/appointment/${id}`);
+        setPaymentAttempts(payments.payments);
+      } catch (err) {
+        setPaymentError(err instanceof Error ? err.message : 'Unable to load payment attempts.');
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load the appointment.');
     } finally {
       setDetailLoading(false);
+      setPaymentLoading(false);
     }
   }
 
@@ -198,6 +228,30 @@ export default function AdminAppointmentsPage() {
                   {selected.checkedInAt && <div className="field"><label>Checked in</label><span>{new Date(selected.checkedInAt).toLocaleString()}</span></div>}
                   {selected.consultationStartedAt && <div className="field"><label>Consultation started</label><span>{new Date(selected.consultationStartedAt).toLocaleString()}</span></div>}
                 </div>
+                <section className="panel" style={{ marginTop: 16 }}>
+                  <div className="panel-header"><div><h3>Payment attempts</h3><p>Verified status from the payment service</p></div></div>
+                  <div className="panel-body">
+                    {paymentLoading ? <div className="empty-state">Loading payment attempts…</div>
+                      : paymentError ? <div className="form-error" role="alert">{paymentError}</div>
+                        : paymentAttempts.length === 0 ? <div className="empty-state">No payment attempts recorded.</div>
+                          : (
+                            <div className="table-wrap">
+                              <table>
+                                <thead><tr><th>Reference</th><th>Status</th><th>Amount</th><th>Started</th><th>Paid</th></tr></thead>
+                                <tbody>{paymentAttempts.map((payment) => (
+                                  <tr key={payment.id}>
+                                    <td><code>{payment.merchantTransactionId}</code></td>
+                                    <td><span className={paymentStatusPill(payment.status)}>{payment.status}</span></td>
+                                    <td>{(payment.amountMinor / 100).toFixed(2)} {payment.currency}</td>
+                                    <td>{new Date(payment.createdAt).toLocaleString()}</td>
+                                    <td>{payment.paidAt ? new Date(payment.paidAt).toLocaleString() : '—'}</td>
+                                  </tr>
+                                ))}</tbody>
+                              </table>
+                            </div>
+                          )}
+                  </div>
+                </section>
               </div>
               <div className="modal-footer">
                 <button type="button" className="secondary-button" onClick={() => setSelected(null)}>Close</button>

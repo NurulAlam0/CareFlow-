@@ -27,6 +27,9 @@ export const patientAiChatSchema = z.object({
   confirmMedicalIntake: z.boolean().optional(),
   medicalIntakeData: patientAiMedicalIntakeDataSchema.optional(),
 }).strict().superRefine((input, context) => {
+  if (input.confirmBooking && !input.slotId) {
+    context.addIssue({ code: 'custom', path: ['slotId'], message: 'A selected appointment slot is required to confirm booking.' });
+  }
   if (input.confirmMedicalIntake && !input.appointmentId) {
     context.addIssue({ code: 'custom', path: ['appointmentId'], message: 'An appointment is required to save medical information.' });
   }

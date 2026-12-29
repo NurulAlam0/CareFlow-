@@ -72,6 +72,11 @@ allowlist. Its free-form message and private medical records are not sent to the
 provider. AI output is advisory and does not replace the ordinary booking,
 payment, Medical Intake, prescription, or consultation workflows.
 
-The API schema supports a confirmation-gated booking action, but the current
-Patient AI chat panel does not submit `slotId` or `confirmBooking`; patients
-complete booking through the standard appointment workflow.
+On the patient booking page, the Patient AI panel can list slots for a selected
+doctor/date. Selecting a slot and pressing **Confirm booking** submits its
+`slotId` with `confirmBooking: true` to this endpoint. The server uses the
+authenticated patient identity and existing atomic booking service, then
+initiates the configured payment flow. The UI offers the returned checkout
+link; the appointment is not considered confirmed until payment verification.
+If payment session creation fails after booking, the response preserves the
+appointment result and gives a safe retry message linking to My Appointments.

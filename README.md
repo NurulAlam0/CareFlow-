@@ -15,7 +15,7 @@ CareFlow is a single Next.js App Router modular monolith (TypeScript) for managi
 - SSLCommerz Sandbox payment integration for supported payment flows; Live processing is disabled.
 - Role-scoped analytics dashboards.
 - Staff patient directory (`GET /api/v1/patients`, Admin + Receptionist only) and doctor self-profile (`GET /api/v1/doctors/me`).
-- EJP-14 Appointment Navigation and Reception Queue Brief agents, plus Patient AI (35A–35E) with ten scoped tools and an explicit-confirmation Medical Intake draft save.
+- EJP-14 Appointment Navigation and Reception Queue Brief agents, plus Patient AI (35A–35E) with ten scoped tools, slot selection and explicit-confirmation booking/payment handoff, and explicit-confirmation Medical Intake draft save.
 - Patient AI does not forward the raw patient message or private medical records to the external provider; only strictly allowlisted public facts and intent/page labels are eligible.
 - Synthetic demo seed for all four roles.
 
@@ -81,7 +81,7 @@ Server-side only, OpenRouter integration disabled by default (`AI_AGENTS_ENABLED
 
 ## Testing
 - `npm run typecheck` — TypeScript.
-- `npm test` — **152 passed, 0 failed** in the R4 verification; includes `tests/unit`.
+- `npm test` — **153 passed, 0 failed** in the final quality-gate run; includes `tests/unit`.
 - `npm run test:integration` — DB-backed suite; **not run in R4** because the available MongoDB instance and its existing data are not positively confirmed disposable. The suite calls `dropDatabase()`.
 - `npm run check:syntax` — **254 files checked, 0 syntax diagnostics** in R4.
 - `npm run build` — production build.
