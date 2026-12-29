@@ -21,6 +21,8 @@ export const patientAiChatSchema = z.object({
   confirmBooking: z.boolean().optional(),
   reason: z.string().trim().max(500).optional(),
   idempotencyKey: z.string().trim().max(200).optional(),
+  confirmMedicalIntake: z.boolean().optional(),
+  medicalIntakeData: z.record(z.string(), z.unknown()).optional(),
 });
 
 export type PatientAiChatInput = z.infer<typeof patientAiChatSchema>;

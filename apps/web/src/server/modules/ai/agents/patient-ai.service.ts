@@ -86,6 +86,8 @@ export type AgentDeps = {
   getAppointmentById?: (appointmentId: string, patientId: unknown) => Promise<any | null>;
   listAppointmentPayments?: (appointmentId: string, patientId: unknown) => Promise<any[]>;
   getMedicalIntakeByAppointment?: (appointmentId: string, patientId: unknown) => Promise<{ intake: any | null; documents: any[] }>;
+  createMedicalIntake?: (auth: AuthContext, input: any) => Promise<any>;
+  updateMedicalIntake?: (auth: AuthContext, appointmentId: string, input: any) => Promise<any>;
   getConsultation?: (appointmentId: string, patientId: unknown) => Promise<any>;
   listPrescriptions?: (patientId: unknown) => Promise<{ items: any[]; pagination: any }>;
   listFollowUps?: (appointmentId: string, patientId: unknown) => Promise<any>;
@@ -147,6 +149,18 @@ function defaultGetMedicalIntakeByAppointment(appointmentId: string, patientId: 
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { getMedicalIntakeByAppointment } = require('@/server/modules/medical-intake/medical-intake.service');
   return getMedicalIntakeByAppointment({ role: 'patient', userId: '' } as any, appointmentId);
+}
+
+function defaultCreateMedicalIntake(auth: AuthContext, input: any) {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { createMedicalIntake } = require('@/server/modules/medical-intake/medical-intake.service');
+  return createMedicalIntake(auth, input);
+}
+
+function defaultUpdateMedicalIntake(auth: AuthContext, appointmentId: string, input: any) {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { updateMedicalIntake } = require('@/server/modules/medical-intake/medical-intake.service');
+  return updateMedicalIntake(auth, appointmentId, input);
 }
 
 function defaultGetConsultation(appointmentId: string, patientId: unknown) {
@@ -531,6 +545,29 @@ export async function runPatientAiAgent({
     bookingResult = { preview: true, slotId: input.slotId };
   }
 
+  // Medical Intake save (Prompt 35C). Only on explicit confirmation.
+  let medicalIntakeResult: any = null;
+  if (input.appointmentId && input.confirmMedicalIntake === true && input.medicalIntakeData) {
+    const getMI = deps.getMedicalIntakeByAppointment ?? defaultGetMedicalIntakeByAppointment;
+    const existing = await getMI(input.appointmentId, patientId).catch(() => ({ intake: null }));
+    const createMI = deps.createMedicalIntake ?? defaultCreateMedicalIntake;
+    const updateMI = deps.updateMedicalIntake ?? defaultUpdateMedicalIntake;
+    try {
+      if (existing?.intake) {
+        // Respect submitted/reviewed protection: only update if draft.
+        if (existing.intake.status === 'draft') {
+          medicalIntakeResult = await updateMI(auth, input.appointmentId, input.medicalIntakeData);
+        } else {
+          medicalIntakeResult = { error: 'Medical information is already submitted or reviewed and cannot be overwritten.' };
+        }
+      } else {
+        medicalIntakeResult = await createMI(auth, { appointmentId: input.appointmentId, ...input.medicalIntakeData });
+      }
+    } catch (error: any) {
+      medicalIntakeResult = { error: error?.message ?? 'Save failed', code: error?.code };
+    }
+  }
+
   // 1. Classify intent -> select tools.
   const toolsCalled = classifyTools(input.message, input.page);
 
@@ -624,6 +661,7 @@ export async function runPatientAiAgent({
 
   if (bookingResult) toolData.booking = bookingResult;
   if (paymentSession) toolData.paymentSession = paymentSession;
+  if (medicalIntakeResult) toolData.medicalIntakeSave = medicalIntakeResult;
 
   // 4. If no facts from tools, no AI call.
   if (!allFacts.length) {
