@@ -304,9 +304,6 @@ export async function getMedicalIntakeByAppointment(
   const intake = await MedicalIntake.findOne({ appointmentId }).lean();
   if (!intake) return { intake: null, documents: [] };
 
-  const isOwner = auth.role === 'patient' && String(intake.patientId) === String(
-    (await PatientProfile.findOne({ userId: auth.userId }).lean())?._id,
-  );
   const isAssignedDoctor = auth.role === 'doctor' && String(intake.appointmentId) === String(appointment._id);
 
   const documents = await MedicalDocument.find({ appointmentId })
@@ -318,10 +315,12 @@ export async function getMedicalIntakeByAppointment(
       ...intake,
       id: String(intake._id),
       _id: undefined,
-      // Doctor-only review notes are stripped for patients.
-      reviewNotes: (isOwner || auth.role === 'doctor' || auth.role === 'admin') ? intake.reviewNotes : undefined,
-      reviewedBy: (isOwner || auth.role === 'doctor' || auth.role === 'admin') ? intake.reviewedBy : undefined,
-      reviewedAt: (isOwner || auth.role === 'doctor' || auth.role === 'admin') ? intake.reviewedAt : undefined,
+      // Doctor-only review notes are stripped for patients; only the
+      // assigned doctor may see them (admin/receptionist are already denied
+      // by fetchAppointmentAndCheckAccess).
+      reviewNotes: isAssignedDoctor ? intake.reviewNotes : undefined,
+      reviewedBy: isAssignedDoctor ? intake.reviewedBy : undefined,
+      reviewedAt: isAssignedDoctor ? intake.reviewedAt : undefined,
     },
     documents: documents.map((doc) => ({
       ...doc,

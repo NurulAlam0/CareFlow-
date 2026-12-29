@@ -592,3 +592,21 @@ test('assigned doctor reviews submitted intake', async () => {
   assert.equal(reviewed.reviewedBy.toString(), String(doctorProfile._id));
   assert.equal(reviewed.reviewNotes, 'Looks good');
 });
+
+test('patient cannot read doctor review notes via getMedicalIntakeByAppointment', async () => {
+  await createIntakeViaService(patientA, appointmentA);
+  await submitMedicalIntake(authFor(patientA), String(appointmentA._id));
+  await reviewMedicalIntake(authFor(doctor), String(appointmentA._id), { status: 'reviewed', reviewNotes: 'Doctor-only note' });
+
+  const patientView = await getMedicalIntakeByAppointment(authFor(patientA), String(appointmentA._id));
+  assert.equal(patientView.intake.status, 'reviewed');
+  assert.equal(patientView.intake.reviewNotes, undefined, 'reviewNotes must be stripped for patients');
+  assert.equal(patientView.intake.reviewedBy, undefined, 'reviewedBy must be stripped for patients');
+  assert.equal(patientView.intake.reviewedAt, undefined, 'reviewedAt must be stripped for patients');
+
+  const doctorView = await getMedicalIntakeByAppointment(authFor(doctor), String(appointmentA._id));
+  assert.equal(doctorView.intake.status, 'reviewed');
+  assert.equal(doctorView.intake.reviewNotes, 'Doctor-only note');
+  assert.equal(doctorView.intake.reviewedBy.toString(), String(doctorProfile._id));
+  assert.ok(doctorView.intake.reviewedAt);
+});

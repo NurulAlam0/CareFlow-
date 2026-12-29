@@ -247,7 +247,7 @@ function CreateBillModal({ onClose, onCreated }: { onClose: () => void; onCreate
         discountMinor: toMinor(discount || '0'),
       };
       if (payload.items.length === 0) throw new ApiError('Add at least one line with a description and price.', 'VALIDATION_ERROR', 422);
-      const result = await apiRequest<{ bill: Bill }>('/bills', { method: 'POST', body: JSON.stringify(payload) });
+      const result = await apiRequest<{ bill: Bill }>(`/appointments/${encodeURIComponent(appointmentId)}/bill`, { method: 'POST', body: JSON.stringify(payload) });
       await onCreated(result.bill.invoiceNumber);
     } catch (err) {
       setError(err instanceof ApiError || err instanceof Error ? err.message : 'Unable to create the bill.');
