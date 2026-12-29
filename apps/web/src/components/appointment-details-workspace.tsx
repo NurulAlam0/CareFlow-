@@ -8,6 +8,7 @@ import { MedicalIntakePanel } from '@/components/medical-intake-panel';
 import { ZoomConsultationPanel } from '@/components/zoom-consultation-panel';
 import { PrescriptionPanel } from '@/components/prescription-panel';
 import { FollowUpPanel } from '@/components/follow-up-panel';
+import { ConsultationHistoryPanel } from '@/components/consultation-history-panel';
 
 type AppointmentDetails = {
   id: string;
@@ -70,13 +71,6 @@ function timeLabel(iso: string | null): string {
 function newIdempotencyKey(): string {
   return globalThis.crypto?.randomUUID?.() ?? `pay-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
-
-const FUTURE_SECTIONS = [
-  {
-    title: 'Consultation History',
-    note: 'Authorized consultation notes and records will be available here.',
-  },
-];
 
 export function AppointmentDetailsWorkspace({
   appointmentId,
@@ -214,6 +208,8 @@ export function AppointmentDetailsWorkspace({
           <PrescriptionPanel appointmentId={appointmentId} role={role} />
 
           <FollowUpPanel appointmentId={appointmentId} role={role} />
+
+          <ConsultationHistoryPanel appointmentId={appointmentId} role={role} />
 
           <section className="panel" style={{ marginBottom: 18 }}>
             <div className="panel-header">
@@ -364,18 +360,6 @@ export function AppointmentDetailsWorkspace({
               )}
             </div>
           </section>
-
-          {FUTURE_SECTIONS.map((section) => (
-            <section className="panel" key={section.title} style={{ marginBottom: 18 }}>
-              <div className="panel-header">
-                <div><h2>{section.title}</h2><p>Part of this appointment workspace.</p></div>
-                <span className="status-pill warning">Coming soon</span>
-              </div>
-              <div className="panel-body">
-                <p className="cell-sub" style={{ margin: 0 }}>{section.note} No action is available in this update.</p>
-              </div>
-            </section>
-          ))}
         </>
       )}
     </div>
