@@ -12,6 +12,7 @@ import { MedicalDocument } from '../../src/server/modules/medical-intake/medical
 import { AuditLog } from '../../src/server/modules/audit/audit-log.model';
 import {
   createOrUpdateMedicalIntake,
+  updateMedicalIntake,
   submitMedicalIntake,
   getMedicalIntakeByAppointment,
   reviewMedicalIntake,
@@ -263,6 +264,36 @@ test('patient updates an allowed draft', async () => {
   } as any);
   assert.equal(result.created, false);
   assert.equal(result.intake.chiefComplaint, 'Updated complaint');
+});
+
+test('submitted and reviewed intake records cannot be overwritten by create or update', async () => {
+  for (const targetStatus of ['submitted', 'reviewed'] as const) {
+    const created = await createIntakeViaService(patientA, appointmentA);
+    await submitMedicalIntake(authFor(patientA), String(appointmentA._id));
+    if (targetStatus === 'reviewed') {
+      await reviewMedicalIntake(authFor(doctor), String(appointmentA._id), { status: 'reviewed', reviewNotes: 'Reviewed record' });
+    }
+
+    await assert.rejects(
+      () => createOrUpdateMedicalIntake(authFor(patientA), {
+        appointmentId: String(appointmentA._id),
+        chiefComplaint: 'Overwrite attempt',
+        symptoms: 'Changed symptoms',
+        symptomDuration: '1 day',
+      } as any),
+      (error: any) => error.statusCode === 409,
+    );
+    await assert.rejects(
+      () => updateMedicalIntake(authFor(patientA), String(appointmentA._id), {
+        chiefComplaint: 'Overwrite attempt',
+      }),
+      (error: any) => error.statusCode === 409,
+    );
+
+    const unchanged = await MedicalIntake.findById(created.intake._id).lean();
+    assert.equal(unchanged?.status, targetStatus);
+    assert.equal(unchanged?.chiefComplaint, 'Fever and headache');
+  }
 });
 
 test('patient cannot modify another patient medical information', async () => {

@@ -9,6 +9,7 @@ import {
   FileText,
   Loader2,
   RefreshCw,
+  ShieldCheck,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -143,8 +144,14 @@ function validateForm(form: IntakeForm): Record<string, string> {
 }
 
 function buildSavePayload(appointmentId: string, form: IntakeForm): Record<string, unknown> {
-  const payload: Record<string, unknown> = {
+  return {
     appointmentId,
+    ...buildMedicalIntakeData(form),
+  };
+}
+
+function buildMedicalIntakeData(form: IntakeForm): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
     chiefComplaint: form.chiefComplaint.trim(),
     symptoms: form.symptoms.trim(),
     symptomDuration: form.symptomDuration.trim(),
@@ -413,8 +420,8 @@ function EditableInput({ id, label, value, onChange, placeholder, maxLength, err
 /**
  * Medical intake workspace for Patient and Doctor roles: symptoms, medical
  * history, medicines and allergies, secure document upload/download and the
- * doctor review action. Every call goes through the authenticated Medical
- * Intake API; documents are only ever read through the private download route.
+ * doctor review action. Draft saves require an explicit local preview
+ * confirmation; documents are only read through the private download route.
  */
 export function MedicalIntakePanel({
   appointmentId,
@@ -435,6 +442,7 @@ export function MedicalIntakePanel({
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState('');
   const [actionNotice, setActionNotice] = useState('');
+  const [draftPreviewOpen, setDraftPreviewOpen] = useState(false);
 
   const [uploading, setUploading] = useState(false);
   const [uploadCategory, setUploadCategory] = useState('other-report');
@@ -532,8 +540,43 @@ export function MedicalIntakePanel({
 
   async function handleSaveDraft() {
     setActionNotice('');
-    const saved = await persistDraft();
-    if (saved) setActionNotice('Draft saved.');
+    const errors = validateForm(form);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setActionError('Please correct the highlighted fields before saving.');
+      return;
+    }
+    setActionError('');
+    setDraftPreviewOpen(true);
+  }
+
+  async function handleConfirmSaveDraft() {
+    setSaving(true);
+    setActionError('');
+    try {
+      const result = await apiRequest<{ toolData?: { medicalIntakeSave?: { error?: string } } }>('/agents/patient-ai', {
+        method: 'POST',
+        body: JSON.stringify({
+          message: 'Save the confirmed medical information draft in CareFlow.',
+          page: 'appointment-detail',
+          appointmentId,
+          confirmMedicalIntake: true,
+          medicalIntakeData: buildMedicalIntakeData(form),
+        }),
+      });
+      const saveResult = result.toolData?.medicalIntakeSave;
+      if (saveResult?.error || !saveResult) {
+        throw new Error(saveResult?.error ?? 'The draft was not saved. Please try again.');
+      }
+      dirtyRef.current = false;
+      setDraftPreviewOpen(false);
+      await load(true);
+      setActionNotice('Draft saved securely in CareFlow.');
+    } catch (err) {
+      setActionError(messageOf(err, 'Unable to save your medical information.'));
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function handleSubmitIntake() {
@@ -1237,6 +1280,48 @@ export function MedicalIntakePanel({
           )}
         </div>
       </section>
+
+      {draftPreviewOpen && (
+        <div className="modal-backdrop" role="presentation">
+          <section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="intake-draft-preview-title">
+            <div className="modal-title">
+              <button
+                onClick={() => setDraftPreviewOpen(false)}
+                aria-label="Close draft preview"
+                style={{ float: 'right', border: 0, background: 'transparent', color: '#758391', cursor: 'pointer' }}
+                disabled={saving}
+              >
+                ×
+              </button>
+              <h2 id="intake-draft-preview-title">Review medical information draft</h2>
+              <p>Confirm to save this draft to your CareFlow medical record.</p>
+            </div>
+            <div className="modal-content">
+              <div className="notice-card" style={{ marginBottom: 16 }}>
+                <div className="notice-icon"><ShieldCheck size={18} /></div>
+                <div>
+                  <strong>Private CareFlow save</strong>
+                  <p>This draft is sent only to CareFlow. It is not sent to an external AI provider.</p>
+                </div>
+              </div>
+              <div className="field"><label>Main health problem</label><ReadValue value={form.chiefComplaint} /></div>
+              <div className="field"><label>Symptoms</label><ReadValue value={form.symptoms} /></div>
+              <div className="field"><label>Duration</label><ReadValue value={form.symptomDuration} /></div>
+              <div className="field"><label>Current medicines</label><ReadValue value={form.currentMedications} /></div>
+              <div className="field"><label>Allergies</label><ReadValue value={form.allergies} /></div>
+              <div className="field"><label>Medical history</label><ReadValue value={form.medicalHistory} /></div>
+              <div className="field"><label>Previous treatment</label><ReadValue value={form.previousTreatment} /></div>
+              <div className="field"><label>Additional information</label><ReadValue value={form.additionalInformation} /></div>
+            </div>
+            <div className="modal-footer">
+              <button className="secondary-button" onClick={() => setDraftPreviewOpen(false)} disabled={saving}>Keep Editing</button>
+              <button className="primary-button" onClick={() => void handleConfirmSaveDraft()} disabled={saving}>
+                {saving ? 'Saving…' : 'Confirm and Save Draft'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {preview && (
         <div

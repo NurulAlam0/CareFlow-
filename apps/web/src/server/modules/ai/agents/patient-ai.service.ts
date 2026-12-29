@@ -2,8 +2,15 @@ import { toHospitalWallTime } from '@/lib/hospital-timezone';
 import { AppError } from '@/server/errors/app-error';
 import type { AuthContext } from '@/server/auth/authenticate';
 import { runAI } from '../ai.service';
+import type { PatientAiPublicContext } from '../ai.service';
 import { EvidenceSchema, type Evidence } from '../ai.validation';
 import type { PatientAiChatInput } from './patient-ai.validation';
+import {
+  createMedicalIntakeSchema,
+  updateMedicalIntakeSchema,
+  type CreateMedicalIntakeInput,
+  type UpdateMedicalIntakeInput,
+} from '@/server/modules/medical-intake/medical-intake.validation';
 
 const PAGE_TOOLS: Record<string, string[]> = {
   dashboard: ['appointments', 'payments', 'prescriptions'],
@@ -82,19 +89,111 @@ export type AgentDeps = {
     limit?: number;
   }) => Promise<{ items: any[]; pagination: any }>;
   listAvailableSlots?: (doctorId: string, date: string) => Promise<{ items: Array<{ _id: string; startsAt: string; endsAt: string }> }>;
-  listAppointments?: (patientId: unknown) => Promise<{ items: any[]; pagination: any }>;
-  getAppointmentById?: (appointmentId: string, patientId: unknown) => Promise<any | null>;
-  listAppointmentPayments?: (appointmentId: string, patientId: unknown) => Promise<any[]>;
-  getMedicalIntakeByAppointment?: (appointmentId: string, patientId: unknown) => Promise<{ intake: any | null; documents: any[] }>;
-  createMedicalIntake?: (auth: AuthContext, input: any) => Promise<any>;
-  updateMedicalIntake?: (auth: AuthContext, appointmentId: string, input: any) => Promise<any>;
-  getConsultation?: (appointmentId: string, patientId: unknown) => Promise<any>;
-  listPrescriptions?: (patientId: unknown) => Promise<{ items: any[]; pagination: any }>;
-  listFollowUps?: (appointmentId: string, patientId: unknown) => Promise<any>;
+  listAppointments?: (auth: AuthContext) => Promise<{ items: any[]; pagination: any }>;
+  getAppointmentById?: (auth: AuthContext, appointmentId: string) => Promise<any | null>;
+  listAppointmentPayments?: (auth: AuthContext, appointmentId: string) => Promise<any[]>;
+  getMedicalIntakeByAppointment?: (auth: AuthContext, appointmentId: string) => Promise<{ intake: any | null; documents: any[] }>;
+  createMedicalIntake?: (auth: AuthContext, input: CreateMedicalIntakeInput) => Promise<any>;
+  updateMedicalIntake?: (auth: AuthContext, appointmentId: string, input: UpdateMedicalIntakeInput) => Promise<any>;
+  getConsultation?: (auth: AuthContext, appointmentId: string) => Promise<any>;
+  listPrescriptions?: (auth: AuthContext) => Promise<{ items: any[]; pagination: any }>;
+  listFollowUps?: (auth: AuthContext, appointmentId: string) => Promise<any>;
   bookAppointment?: (auth: AuthContext, input: { slotId: string; reason?: string }) => Promise<any>;
   initiatePaymentSession?: (auth: AuthContext, appointmentId: string) => Promise<{ transactionId: string; status: string; sessionKey: string; checkoutUrl: string }>;
   runAi?: (params: Parameters<typeof runAI>[0]) => Promise<Awaited<ReturnType<typeof runAI>>>;
 };
+
+export type PatientAiServicePorts = {
+  listAppointments: (auth: AuthContext, options: { page: number; limit: number }) => Promise<{ items: any[]; pagination: any }>;
+  getAppointmentById: (auth: AuthContext, appointmentId: string) => Promise<any | null>;
+  listAppointmentPayments: (auth: AuthContext, appointmentId: string) => Promise<any[]>;
+  getMedicalIntakeByAppointment: (auth: AuthContext, appointmentId: string) => Promise<{ intake: any | null; documents: any[] }>;
+  createOrUpdateMedicalIntake: (auth: AuthContext, input: CreateMedicalIntakeInput) => Promise<any>;
+  updateMedicalIntake: (auth: AuthContext, appointmentId: string, input: UpdateMedicalIntakeInput) => Promise<any>;
+  getConsultation: (auth: AuthContext, appointmentId: string) => Promise<any>;
+  listPrescriptions: (auth: AuthContext, page: number, limit: number) => Promise<{ items: any[]; pagination: any }>;
+  listFollowUps: (auth: AuthContext, appointmentId: string) => Promise<any>;
+  bookAppointment: (auth: AuthContext, input: { slotId: string; reason?: string }) => Promise<any>;
+  initiatePaymentSession: (input: { auth: AuthContext; appointmentId: string }) => Promise<{ transactionId: string; status: string; sessionKey: string; checkoutUrl: string }>;
+};
+
+const defaultPatientAiServicePorts: PatientAiServicePorts = {
+  listAppointments: (auth, options) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { listAppointments } = require('@/server/modules/appointments/appointment.service');
+    return listAppointments(auth, options);
+  },
+  getAppointmentById: (auth, appointmentId) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { getAppointmentById } = require('@/server/modules/appointments/appointment.service');
+    return getAppointmentById(auth, appointmentId);
+  },
+  listAppointmentPayments: (auth, appointmentId) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { listAppointmentPayments } = require('@/server/modules/payments/payment-status.service');
+    return listAppointmentPayments(auth, appointmentId);
+  },
+  getMedicalIntakeByAppointment: (auth, appointmentId) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { getMedicalIntakeByAppointment } = require('@/server/modules/medical-intake/medical-intake.service');
+    return getMedicalIntakeByAppointment(auth, appointmentId);
+  },
+  createOrUpdateMedicalIntake: (auth, input) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { createOrUpdateMedicalIntake } = require('@/server/modules/medical-intake/medical-intake.service');
+    return createOrUpdateMedicalIntake(auth, input);
+  },
+  updateMedicalIntake: (auth, appointmentId, input) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { updateMedicalIntake } = require('@/server/modules/medical-intake/medical-intake.service');
+    return updateMedicalIntake(auth, appointmentId, input);
+  },
+  getConsultation: (auth, appointmentId) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { getConsultation } = require('@/server/modules/zoom/zoom-consultation.service');
+    return getConsultation(auth, appointmentId);
+  },
+  listPrescriptions: (auth, page, limit) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { listPrescriptions } = require('@/server/modules/prescriptions/prescription.service');
+    return listPrescriptions(auth, page, limit);
+  },
+  listFollowUps: (auth, appointmentId) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { listFollowUps } = require('@/server/modules/follow-ups/follow-up.service');
+    return listFollowUps(auth, appointmentId);
+  },
+  bookAppointment: (auth, input) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { bookAppointment } = require('@/server/modules/appointments/appointment.service');
+    return bookAppointment(auth, input, undefined);
+  },
+  initiatePaymentSession: (input) => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { initiatePaymentSession } = require('@/server/modules/payments/payment.service');
+    return initiatePaymentSession(input);
+  },
+};
+
+export function createDefaultAgentDeps(services: PatientAiServicePorts = defaultPatientAiServicePorts): AgentDeps {
+  return {
+    resolvePatientProfile: defaultResolvePatientProfile,
+    listDepartments: defaultListDepartments,
+    listDoctors: defaultListDoctors,
+    listAvailableSlots: defaultListAvailableSlots,
+    listAppointments: (auth) => services.listAppointments(auth, { page: 1, limit: 50 }),
+    getAppointmentById: (auth, appointmentId) => services.getAppointmentById(auth, appointmentId),
+    listAppointmentPayments: (auth, appointmentId) => services.listAppointmentPayments(auth, appointmentId),
+    getMedicalIntakeByAppointment: (auth, appointmentId) => services.getMedicalIntakeByAppointment(auth, appointmentId),
+    createMedicalIntake: (auth, input) => services.createOrUpdateMedicalIntake(auth, input),
+    updateMedicalIntake: (auth, appointmentId, input) => services.updateMedicalIntake(auth, appointmentId, input),
+    getConsultation: (auth, appointmentId) => services.getConsultation(auth, appointmentId),
+    listPrescriptions: (auth) => services.listPrescriptions(auth, 1, 50),
+    listFollowUps: (auth, appointmentId) => services.listFollowUps(auth, appointmentId),
+    bookAppointment: (auth, input) => services.bookAppointment(auth, input),
+    initiatePaymentSession: (auth, appointmentId) => services.initiatePaymentSession({ auth, appointmentId }),
+  };
+}
 
 function defaultResolvePatientProfile(userId: string) {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -125,72 +224,6 @@ function defaultListAvailableSlots(doctorId: string, date: string) {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { listAvailableSlots } = require('@/server/modules/schedules/slot-browsing.service');
   return listAvailableSlots(doctorId, date);
-}
-
-function defaultListAppointments(patientId: unknown) {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { listAppointments } = require('@/server/modules/appointments/appointment.service');
-  return listAppointments({ patientId: String(patientId), page: 1, limit: 50 } as any);
-}
-
-function defaultGetAppointmentById(appointmentId: string, patientId: unknown) {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { getAppointmentById } = require('@/server/modules/appointments/appointment.service');
-  return getAppointmentById({ role: 'patient', userId: '' } as any, appointmentId);
-}
-
-function defaultListAppointmentPayments(appointmentId: string, patientId: unknown) {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { listAppointmentPayments } = require('@/server/modules/payments/payment-status.service');
-  return listAppointmentPayments({ role: 'patient', userId: '' } as any, appointmentId);
-}
-
-function defaultGetMedicalIntakeByAppointment(appointmentId: string, patientId: unknown) {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { getMedicalIntakeByAppointment } = require('@/server/modules/medical-intake/medical-intake.service');
-  return getMedicalIntakeByAppointment({ role: 'patient', userId: '' } as any, appointmentId);
-}
-
-function defaultCreateMedicalIntake(auth: AuthContext, input: any) {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { createMedicalIntake } = require('@/server/modules/medical-intake/medical-intake.service');
-  return createMedicalIntake(auth, input);
-}
-
-function defaultUpdateMedicalIntake(auth: AuthContext, appointmentId: string, input: any) {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { updateMedicalIntake } = require('@/server/modules/medical-intake/medical-intake.service');
-  return updateMedicalIntake(auth, appointmentId, input);
-}
-
-function defaultGetConsultation(appointmentId: string, patientId: unknown) {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { getConsultation } = require('@/server/modules/zoom/zoom-consultation.service');
-  return getConsultation({ role: 'patient', userId: '' } as any, appointmentId);
-}
-
-function defaultListPrescriptions(patientId: unknown) {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { listPrescriptions } = require('@/server/modules/prescriptions/prescription.service');
-  return listPrescriptions({ role: 'patient', userId: '' } as any, 1, 50);
-}
-
-function defaultListFollowUps(appointmentId: string, patientId: unknown) {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { listFollowUps } = require('@/server/modules/follow-ups/follow-up.service');
-  return listFollowUps({ role: 'patient', userId: '' } as any, appointmentId);
-}
-
-function defaultBookAppointment(auth: AuthContext, input: { slotId: string; reason?: string }) {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { bookAppointment } = require('@/server/modules/appointments/appointment.service');
-  return bookAppointment(auth, { slotId: input.slotId, reason: input.reason }, undefined);
-}
-
-function defaultInitiatePaymentSession(auth: AuthContext, appointmentId: string) {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { initiatePaymentSession } = require('@/server/modules/payments/payment.service');
-  return initiatePaymentSession({ auth, appointmentId });
 }
 
 /* ------------------------------------------------------------------ */
@@ -270,9 +303,9 @@ async function toolAvailability(deps: AgentDeps, input: any): Promise<{ data: an
   };
 }
 
-async function toolAppointments(deps: AgentDeps, patientId: unknown): Promise<{ data: any; facts: Evidence[] }> {
-  const listAppointments = deps.listAppointments ?? defaultListAppointments;
-  const result = await listAppointments(patientId);
+async function toolAppointments(deps: AgentDeps, auth: AuthContext): Promise<{ data: any; facts: Evidence[] }> {
+  const listAppointments = deps.listAppointments!;
+  const result = await listAppointments(auth);
   const items = result.items ?? [];
   const upcoming = items.filter((a: any) => ['BOOKED', 'CONFIRMED'].includes(a.status));
   const ids = buildEvidenceIds(Math.max(1, items.length));
@@ -307,9 +340,9 @@ async function toolAppointments(deps: AgentDeps, patientId: unknown): Promise<{ 
   };
 }
 
-async function toolAppointmentStatus(deps: AgentDeps, appointmentId: string, patientId: unknown): Promise<{ data: any; facts: Evidence[] }> {
-  const getAppointmentById = deps.getAppointmentById ?? defaultGetAppointmentById;
-  const appointment = await getAppointmentById(appointmentId, patientId);
+async function toolAppointmentStatus(deps: AgentDeps, auth: AuthContext, appointmentId: string): Promise<{ data: any; facts: Evidence[] }> {
+  const getAppointmentById = deps.getAppointmentById!;
+  const appointment = await getAppointmentById(auth, appointmentId);
   if (!appointment) throw new AppError(404, 'NOT_FOUND', 'The appointment was not found.');
   const ids = buildEvidenceIds(1);
   const doctor = appointment.doctor ? (appointment.doctor.fullName ?? `Dr. ${appointment.doctor.doctorCode ?? 'Doctor'}`) : 'Doctor';
@@ -334,9 +367,9 @@ async function toolAppointmentStatus(deps: AgentDeps, appointmentId: string, pat
   };
 }
 
-async function toolPayments(deps: AgentDeps, appointmentId: string, patientId: unknown): Promise<{ data: any; facts: Evidence[] }> {
-  const listAppointmentPayments = deps.listAppointmentPayments ?? defaultListAppointmentPayments;
-  const transactions = await listAppointmentPayments(appointmentId, patientId);
+async function toolPayments(deps: AgentDeps, auth: AuthContext, appointmentId: string): Promise<{ data: any; facts: Evidence[] }> {
+  const listAppointmentPayments = deps.listAppointmentPayments!;
+  const transactions = await listAppointmentPayments(auth, appointmentId);
   const ids = buildEvidenceIds(transactions.length);
   const facts: Evidence[] = transactions.map((t: any, i: number) => {
     const paid = t.status === 'paid';
@@ -359,9 +392,9 @@ async function toolPayments(deps: AgentDeps, appointmentId: string, patientId: u
   };
 }
 
-async function toolMedicalIntake(deps: AgentDeps, appointmentId: string, patientId: unknown): Promise<{ data: any; facts: Evidence[] }> {
-  const getMedicalIntakeByAppointment = deps.getMedicalIntakeByAppointment ?? defaultGetMedicalIntakeByAppointment;
-  const result = await getMedicalIntakeByAppointment(appointmentId, patientId);
+async function toolMedicalIntake(deps: AgentDeps, auth: AuthContext, appointmentId: string): Promise<{ data: any; facts: Evidence[] }> {
+  const getMedicalIntakeByAppointment = deps.getMedicalIntakeByAppointment!;
+  const result = await getMedicalIntakeByAppointment(auth, appointmentId);
   const intake = result.intake;
   const ids = buildEvidenceIds(1);
   if (!intake) {
@@ -382,9 +415,9 @@ async function toolMedicalIntake(deps: AgentDeps, appointmentId: string, patient
   };
 }
 
-async function toolZoom(deps: AgentDeps, appointmentId: string, patientId: unknown): Promise<{ data: any; facts: Evidence[] }> {
-  const getConsultation = deps.getConsultation ?? defaultGetConsultation;
-  const consultation = await getConsultation(appointmentId, patientId);
+async function toolZoom(deps: AgentDeps, auth: AuthContext, appointmentId: string): Promise<{ data: any; facts: Evidence[] }> {
+  const getConsultation = deps.getConsultation!;
+  const consultation = await getConsultation(auth, appointmentId);
   const ids = buildEvidenceIds(1);
   const meeting = consultation.meeting;
   const eligible = consultation.eligibility?.eligible ?? false;
@@ -414,9 +447,9 @@ async function toolZoom(deps: AgentDeps, appointmentId: string, patientId: unkno
   };
 }
 
-async function toolPrescriptions(deps: AgentDeps, patientId: unknown): Promise<{ data: any; facts: Evidence[] }> {
-  const listPrescriptions = deps.listPrescriptions ?? defaultListPrescriptions;
-  const result = await listPrescriptions(patientId);
+async function toolPrescriptions(deps: AgentDeps, auth: AuthContext): Promise<{ data: any; facts: Evidence[] }> {
+  const listPrescriptions = deps.listPrescriptions!;
+  const result = await listPrescriptions(auth);
   const items = result.items ?? [];
   const ids = buildEvidenceIds(items.length);
   const facts: Evidence[] = [];
@@ -445,9 +478,9 @@ async function toolPrescriptions(deps: AgentDeps, patientId: unknown): Promise<{
   };
 }
 
-async function toolFollowUps(deps: AgentDeps, appointmentId: string, patientId: unknown): Promise<{ data: any; facts: Evidence[] }> {
-  const listFollowUps = deps.listFollowUps ?? defaultListFollowUps;
-  const result = await listFollowUps(appointmentId, patientId);
+async function toolFollowUps(deps: AgentDeps, auth: AuthContext, appointmentId: string): Promise<{ data: any; facts: Evidence[] }> {
+  const listFollowUps = deps.listFollowUps!;
+  const result = await listFollowUps(auth, appointmentId);
   const items = result.items ?? [];
   const ids = buildEvidenceIds(items.length);
   const facts: Evidence[] = [];
@@ -491,6 +524,33 @@ export type PatientAiResult = {
   toolsCalled: string[];
 };
 
+const PUBLIC_PATIENT_AI_TOOLS = new Set(['departments', 'doctors', 'availability']);
+
+function buildPublicContext(
+  input: PatientAiChatInput,
+  toolsCalled: string[],
+  toolData: Record<string, any>,
+): PatientAiPublicContext {
+  const context: PatientAiPublicContext = {
+    intents: toolsCalled.filter((tool) => PUBLIC_PATIENT_AI_TOOLS.has(tool)) as PatientAiPublicContext['intents'],
+  };
+  if (input.page === 'book-appointment') context.page = input.page;
+  if (toolData.departments) {
+    context.activeDepartmentCount = Math.min(toolData.departments.departments.length, 100);
+  }
+  if (toolData.doctors) {
+    context.activeDoctorCount = Math.min(toolData.doctors.doctors.length, 1000);
+  }
+  if (toolData.availability) {
+    const slots = Array.isArray(toolData.availability.slots) ? toolData.availability.slots : [];
+    context.availableSlots = slots.slice(0, 50).map((slot: { startsAt: string }) => {
+      const localTime = toHospitalWallTime(slot.startsAt);
+      return { date: localTime.slice(0, 10), time: localTime.slice(11, 16) };
+    });
+  }
+  return context;
+}
+
 export async function runPatientAiAgent({
   auth,
   input,
@@ -506,6 +566,8 @@ export async function runPatientAiAgent({
     throw new AppError(403, 'FORBIDDEN', 'Only patients can use the Patient AI copilot.');
   }
 
+  deps = { ...createDefaultAgentDeps(), ...deps };
+
   const resolvePatientProfile = deps.resolvePatientProfile ?? defaultResolvePatientProfile;
   const profile = await resolvePatientProfile(auth.userId);
   if (!profile) {
@@ -518,19 +580,17 @@ export async function runPatientAiAgent({
       toolsCalled: [],
     };
   }
-  const patientId = profile._id;
-
   // Booking action (Prompt 35B). Only executes when explicitly confirmed.
   let bookingResult: any = null;
   let paymentSession: any = null;
   if (input.slotId && input.confirmBooking === true) {
-    const bookAppointment = deps.bookAppointment ?? defaultBookAppointment;
+    const bookAppointment = deps.bookAppointment!;
     try {
       bookingResult = await bookAppointment(auth, { slotId: input.slotId, reason: input.reason });
       // Revalidate: appointment created as BOOKED (unconfirmed). Hand off to payment.
       const apptId = bookingResult?.appointment?.id;
       if (apptId) {
-        const initiate = deps.initiatePaymentSession ?? defaultInitiatePaymentSession;
+        const initiate = deps.initiatePaymentSession!;
         try {
           paymentSession = await initiate(auth, apptId);
         } catch {
@@ -545,27 +605,48 @@ export async function runPatientAiAgent({
     bookingResult = { preview: true, slotId: input.slotId };
   }
 
-  // Medical Intake save (Prompt 35C). Only on explicit confirmation.
-  let medicalIntakeResult: any = null;
-  if (input.appointmentId && input.confirmMedicalIntake === true && input.medicalIntakeData) {
-    const getMI = deps.getMedicalIntakeByAppointment ?? defaultGetMedicalIntakeByAppointment;
-    const existing = await getMI(input.appointmentId, patientId).catch(() => ({ intake: null }));
-    const createMI = deps.createMedicalIntake ?? defaultCreateMedicalIntake;
-    const updateMI = deps.updateMedicalIntake ?? defaultUpdateMedicalIntake;
+  // Medical Intake is saved locally through the authenticated CareFlow service.
+  if (input.confirmMedicalIntake === true) {
+    let medicalIntakeResult: any;
     try {
-      if (existing?.intake) {
-        // Respect submitted/reviewed protection: only update if draft.
-        if (existing.intake.status === 'draft') {
-          medicalIntakeResult = await updateMI(auth, input.appointmentId, input.medicalIntakeData);
-        } else {
-          medicalIntakeResult = { error: 'Medical information is already submitted or reviewed and cannot be overwritten.' };
+      if (!input.appointmentId || !input.medicalIntakeData) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'Appointment and medical information are required to save a draft.');
+      }
+
+      const getMI = deps.getMedicalIntakeByAppointment!;
+      const existing = await getMI(auth, input.appointmentId);
+      if (existing.intake) {
+        if (existing.intake.status !== 'draft') {
+          throw new AppError(409, 'INVALID_TRANSITION', 'Only a draft medical intake can be updated.');
         }
+        const updateInput = updateMedicalIntakeSchema.parse(input.medicalIntakeData);
+        const updateMI = deps.updateMedicalIntake!;
+        medicalIntakeResult = await updateMI(auth, input.appointmentId, updateInput);
       } else {
-        medicalIntakeResult = await createMI(auth, { appointmentId: input.appointmentId, ...input.medicalIntakeData });
+        const createInput = createMedicalIntakeSchema.parse({
+          appointmentId: input.appointmentId,
+          ...input.medicalIntakeData,
+        });
+        const createMI = deps.createMedicalIntake!;
+        medicalIntakeResult = await createMI(auth, createInput);
       }
     } catch (error: any) {
       medicalIntakeResult = { error: error?.message ?? 'Save failed', code: error?.code };
     }
+
+    return {
+      output: {
+        summary: medicalIntakeResult?.error
+          ? 'The draft could not be saved. Review the form and try again.'
+          : 'Your medical information draft was saved securely in CareFlow.',
+        suggestions: [],
+      },
+      evidence: [],
+      mode: 'fallback',
+      generatedAt: new Date().toISOString(),
+      toolData: { medicalIntakeSave: medicalIntakeResult },
+      toolsCalled: ['medicalIntake'],
+    };
   }
 
   // 1. Classify intent -> select tools.
@@ -574,9 +655,9 @@ export async function runPatientAiAgent({
   // 2. Resolve appointment context if provided.
   let appointmentContext: any = null;
   if (input.appointmentId) {
-    const getAppointmentById = deps.getAppointmentById ?? defaultGetAppointmentById;
+    const getAppointmentById = deps.getAppointmentById!;
     try {
-      appointmentContext = await getAppointmentById(input.appointmentId, patientId);
+      appointmentContext = await getAppointmentById(auth, input.appointmentId);
     } catch {
       appointmentContext = null;
     }
@@ -608,41 +689,41 @@ export async function runPatientAiAgent({
           data = r.data; facts = r.facts; break;
         }
         case 'appointments': {
-          const r = await toolAppointments(deps, patientId);
+          const r = await toolAppointments(deps, auth);
           data = r.data; facts = r.facts; break;
         }
         case 'appointmentStatus': {
           const id = input.appointmentId;
           if (!id) break;
-          const r = await toolAppointmentStatus(deps, id, patientId);
+          const r = await toolAppointmentStatus(deps, auth, id);
           data = r.data; facts = r.facts; break;
         }
         case 'payments': {
           const id = input.appointmentId;
           if (!id) break;
-          const r = await toolPayments(deps, id, patientId);
+          const r = await toolPayments(deps, auth, id);
           data = r.data; facts = r.facts; break;
         }
         case 'medicalIntake': {
           const id = input.appointmentId;
           if (!id) break;
-          const r = await toolMedicalIntake(deps, id, patientId);
+          const r = await toolMedicalIntake(deps, auth, id);
           data = r.data; facts = r.facts; break;
         }
         case 'zoom': {
           const id = input.appointmentId;
           if (!id) break;
-          const r = await toolZoom(deps, id, patientId);
+          const r = await toolZoom(deps, auth, id);
           data = r.data; facts = r.facts; break;
         }
         case 'prescriptions': {
-          const r = await toolPrescriptions(deps, patientId);
+          const r = await toolPrescriptions(deps, auth);
           data = r.data; facts = r.facts; break;
         }
         case 'followUps': {
           const id = input.appointmentId;
           if (!id) break;
-          const r = await toolFollowUps(deps, id, patientId);
+          const r = await toolFollowUps(deps, auth, id);
           data = r.data; facts = r.facts; break;
         }
       }
@@ -651,7 +732,6 @@ export async function runPatientAiAgent({
     }
 
     if (data) toolData[toolName] = data;
-    const toolIds = buildEvidenceIds(facts.length);
     for (let i = 0; i < facts.length; i += 1) {
       facts[i] = evidence(`E${factIndex + i + 1}`, facts[i].text);
     }
@@ -661,13 +741,24 @@ export async function runPatientAiAgent({
 
   if (bookingResult) toolData.booking = bookingResult;
   if (paymentSession) toolData.paymentSession = paymentSession;
-  if (medicalIntakeResult) toolData.medicalIntakeSave = medicalIntakeResult;
 
-  // 4. If no facts from tools, no AI call.
-  if (!allFacts.length) {
+  // Private records and user-authored text remain inside CareFlow. The gateway
+  // receives only a typed context of public directory/availability aggregates.
+  const hasPrivateTool = toolsCalled.some((tool) => !PUBLIC_PATIENT_AI_TOOLS.has(tool));
+  const patientAiPublicContext = buildPublicContext(input, toolsCalled, toolData);
+  const hasPublicContext = patientAiPublicContext.activeDepartmentCount !== undefined
+    || patientAiPublicContext.activeDoctorCount !== undefined
+    || (patientAiPublicContext.availableSlots?.length ?? 0) > 0;
+
+  if (!allFacts.length || hasPrivateTool || !hasPublicContext) {
     return {
-      output: { summary: 'No matching records.', suggestions: [] },
-      evidence: [],
+      output: {
+        summary: allFacts.length
+          ? 'Your verified CareFlow records are shown below. Medical questions should be discussed with your doctor.'
+          : 'No matching records.',
+        suggestions: [],
+      },
+      evidence: allFacts,
       mode: 'fallback',
       generatedAt: new Date().toISOString(),
       toolData,
@@ -681,17 +772,18 @@ export async function runPatientAiAgent({
   try {
     aiResult = await runAi({
       agent: 'patient-ai',
-      task: `Answer the patient's question about their care using only the supplied facts. Question: "${input.message}"`,
-      system: `You are CareFlow's patient AI copilot. You are read-only and helpful. Only describe real records from the supplied facts. Never diagnose, prescribe, or recommend medication changes. Never invent appointments, payments, prescriptions, or medical details. Reference evidence IDs exactly as provided. Keep answers short and actionable. The patient is authenticated as their own account only.`,
-      facts: allFacts,
-      evidenceIds: allFacts.map((f) => f.id),
+      task: 'Summarize the supplied public directory and availability information.',
+      system: 'Describe only the supplied public directory and availability information. Do not diagnose or provide treatment advice.',
+      facts: [],
+      evidenceIds: [],
       userId: auth.userId,
       requestId,
+      patientAiPublicContext,
     });
   } catch {
     return {
       output: { summary: 'AI unavailable — showing verified records.', suggestions: [] },
-      evidence: [],
+      evidence: allFacts,
       mode: 'fallback',
       generatedAt: new Date().toISOString(),
       toolData,
@@ -700,14 +792,15 @@ export async function runPatientAiAgent({
   }
 
   // 6. Validate evidence IDs against server-issued allowlist.
-  const allowed = new Set(allFacts.map((f) => f.id));
+  const safeEvidence = aiResult.evidence;
+  const allowed = new Set(safeEvidence.map((f) => f.id));
   const invalidEvidence = aiResult.output.suggestions.some((suggestion) =>
     suggestion.evidenceIds.some((id) => !allowed.has(id)),
   );
   if (invalidEvidence) {
     return {
       output: { summary: 'AI unavailable — showing verified records.', suggestions: [] },
-      evidence: [],
+      evidence: allFacts,
       mode: 'fallback',
       generatedAt: new Date().toISOString(),
       toolData,
@@ -717,7 +810,7 @@ export async function runPatientAiAgent({
 
   return {
     output: aiResult.output,
-    evidence: aiResult.evidence,
+    evidence: safeEvidence,
     mode: aiResult.mode,
     provider: aiResult.provider,
     model: aiResult.model,

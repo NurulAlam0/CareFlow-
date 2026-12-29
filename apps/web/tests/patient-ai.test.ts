@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { runPatientAiAgent } from '../src/server/modules/ai/agents/patient-ai.service';
 import type { AuthContext } from '../src/server/auth/authenticate';
 import type { AgentDeps } from '../src/server/modules/ai/agents/patient-ai.service';
+import { createDefaultAgentDeps, type PatientAiServicePorts } from '../src/server/modules/ai/agents/patient-ai.service';
 import type { PatientAiChatInput } from '../src/server/modules/ai/agents/patient-ai.validation';
+import { patientAiChatSchema } from '../src/server/modules/ai/agents/patient-ai.validation';
 
 const AUTH: AuthContext = { userId: 'user-patient-1', role: 'patient', status: 'active' };
 const NON_PATIENT_AUTH: AuthContext = { userId: 'user-doc-1', role: 'doctor', status: 'active' };
@@ -64,16 +66,33 @@ function makeDeps(overrides: Partial<AgentDeps> = {}): AgentDeps {
   };
 }
 
+function makeServicePorts(overrides: Partial<PatientAiServicePorts> = {}): PatientAiServicePorts {
+  return {
+    listAppointments: async () => ({ items: [], pagination: {} }),
+    getAppointmentById: async () => null,
+    listAppointmentPayments: async () => [],
+    getMedicalIntakeByAppointment: async () => ({ intake: null, documents: [] }),
+    createOrUpdateMedicalIntake: async () => ({ created: true }),
+    updateMedicalIntake: async () => ({}),
+    getConsultation: async () => ({ state: 'upcoming', meeting: null, eligibility: {} }),
+    listPrescriptions: async () => ({ items: [], pagination: {} }),
+    listFollowUps: async () => ({ items: [], bookedAppointment: null }),
+    bookAppointment: async () => ({}),
+    initiatePaymentSession: async () => ({ transactionId: 'tx', status: 'pending', sessionKey: '', checkoutUrl: '' }),
+    ...overrides,
+  };
+}
+
 afterEach(() => {});
 
 test('patient can chat and receives AI response with tool data', async () => {
   const deps = makeDeps();
-  const input: PatientAiChatInput = { message: 'When is my next appointment?', page: 'dashboard' };
+  const input: PatientAiChatInput = { message: 'Which departments are available?', page: 'book-appointment' };
   const result = await runPatientAiAgent({ auth: AUTH, input, requestId: 'req-1', deps });
   assert.equal(result.mode, 'live');
   assert.equal(result.output.summary, 'Your next appointment is on 2027-06-16.');
-  assert.ok(result.toolsCalled.includes('appointments'));
-  assert.ok(result.toolData.appointments);
+  assert.ok(result.toolsCalled.includes('departments'));
+  assert.ok(result.toolData.departments);
 });
 
 test('non-patient role is rejected', async () => {
@@ -92,13 +111,14 @@ test('missing patient profile returns graceful fallback', async () => {
 });
 
 test('tool authorization enforces patient ownership via appointment context', async () => {
+  let receivedAuth: AuthContext | undefined;
   const deps = makeDeps({
-    getAppointmentById: async () => { throw new Error('not found'); },
+    getAppointmentById: async (auth) => { receivedAuth = auth; return null; },
   });
   const input: PatientAiChatInput = { message: 'What is the status of this appointment?', page: 'appointment-detail', appointmentId: 'appt-other' };
   const result = await runPatientAiAgent({ auth: AUTH, input, requestId: 'req-1', deps });
-  // Tool failure is not fatal: agent still returns a valid response.
-  assert.ok(result.toolsCalled.length >= 0);
+  assert.equal(receivedAuth, AUTH);
+  assert.equal(result.toolData.appointmentStatus, undefined);
 });
 
 test('appointment status tool reads real backend data', async () => {
@@ -170,7 +190,7 @@ test('availability tool reads real slot data', async () => {
 
 test('AI disabled / provider failure returns fallback and does not throw', async () => {
   const deps = makeDeps({ runAi: async () => { throw new Error('network down'); } });
-  const result = await runPatientAiAgent({ auth: AUTH, input: { message: 'hi' }, requestId: 'req-1', deps });
+  const result = await runPatientAiAgent({ auth: AUTH, input: { message: 'Which departments are available?', page: 'book-appointment' }, requestId: 'req-1', deps });
   assert.equal(result.mode, 'fallback');
   assert.equal(result.output.summary, 'AI unavailable — showing verified records.');
 });
@@ -183,7 +203,7 @@ test('unknown evidence IDs in AI response trigger fallback', async () => {
       provider: 'openrouter', model: 'm', evidence: [], generatedAt: '2027-06-16T10:00:00Z',
     }),
   });
-  const result = await runPatientAiAgent({ auth: AUTH, input: { message: 'hi' }, requestId: 'req-1', deps });
+  const result = await runPatientAiAgent({ auth: AUTH, input: { message: 'Which departments are available?', page: 'book-appointment' }, requestId: 'req-1', deps });
   assert.equal(result.mode, 'fallback');
   assert.equal(result.output.summary, 'AI unavailable — showing verified records.');
 });
@@ -211,8 +231,8 @@ test('cross-patient data protection — profile resolved from session only', asy
   const captured: string[] = [];
   const deps = makeDeps({
     resolvePatientProfile: async (userId) => { captured.push(userId); return PROFILE; },
-    listAppointments: async (patientId) => {
-      assert.equal(String(patientId), String(PROFILE._id), 'patientId must come from session-resolved profile');
+    listAppointments: async (auth) => {
+      assert.equal(auth.userId, AUTH.userId, 'the authenticated identity must be passed to the service');
       return { items: [], pagination: { page: 1, limit: 50, total: 0, pages: 0 } };
     },
     runAi: async () => AI_RESULT,
@@ -231,4 +251,183 @@ test('conversation isolation — each call resolves its own profile', async () =
   await runPatientAiAgent({ auth: AUTH, input: { message: 'hi' }, requestId: 'req-1', deps });
   await runPatientAiAgent({ auth: AUTH, input: { message: 'hi again' }, requestId: 'req-2', deps });
   assert.equal(calls, 2);
+});
+
+test('all default patient adapters pass the verified session identity to services', async () => {
+  const received: AuthContext[] = [];
+  const capture = (auth: AuthContext) => { received.push(auth); };
+  const servicePorts: PatientAiServicePorts = {
+    listAppointments: async (auth, options) => {
+      capture(auth);
+      assert.deepEqual(options, { page: 1, limit: 50 });
+      return { items: [], pagination: {} };
+    },
+    getAppointmentById: async (auth) => {
+      capture(auth);
+      return {
+        id: 'appt-1', doctorId: 'doctor-1', serialNumber: 1, status: 'BOOKED',
+        appointmentDate: '2027-06-16', startsAt: '2027-06-16T02:30:00Z', endsAt: '2027-06-16T02:45:00Z',
+        doctor: { fullName: 'Doctor' }, department: { name: 'Cardiology' },
+      };
+    },
+    listAppointmentPayments: async (auth) => { capture(auth); return []; },
+    getMedicalIntakeByAppointment: async (auth) => { capture(auth); return { intake: null, documents: [] }; },
+    createOrUpdateMedicalIntake: async (auth) => { capture(auth); return { created: true }; },
+    updateMedicalIntake: async (auth) => { capture(auth); return {}; },
+    getConsultation: async (auth) => { capture(auth); return { state: 'upcoming', meeting: null, eligibility: {} }; },
+    listPrescriptions: async (auth, page, limit) => {
+      capture(auth);
+      assert.equal(page, 1);
+      assert.equal(limit, 50);
+      return { items: [], pagination: {} };
+    },
+    listFollowUps: async (auth) => { capture(auth); return { items: [], bookedAppointment: null }; },
+    bookAppointment: async (auth) => { capture(auth); return {}; },
+    initiatePaymentSession: async ({ auth }) => { capture(auth); return { transactionId: 'tx', status: 'pending', sessionKey: '', checkoutUrl: '' }; },
+  };
+  const result = await runPatientAiAgent({
+    auth: AUTH,
+    input: {
+      message: 'Which departments, doctors and slots are available? Also check my appointments, status, payment, medical intake, Zoom, prescriptions and follow-up.',
+      page: 'appointment-detail',
+      appointmentId: 'appt-1',
+      doctorId: 'doctor-1',
+      date: '2027-06-16',
+    },
+    requestId: 'req-default-adapters',
+    deps: {
+      ...createDefaultAgentDeps(servicePorts),
+      resolvePatientProfile: async () => PROFILE,
+      listDepartments: async () => [{ _id: 'dept-1', name: 'Cardiology', isActive: true }],
+      listDoctors: async () => ({ items: [], pagination: {} }),
+      listAvailableSlots: async () => ({ items: [] }),
+    },
+  });
+  for (const auth of received) assert.equal(auth, AUTH);
+  assert.ok(result.toolsCalled.includes('appointments'));
+  assert.ok(result.toolsCalled.includes('appointmentStatus'));
+  assert.ok(result.toolsCalled.includes('payments'));
+  assert.ok(result.toolsCalled.includes('medicalIntake'));
+  assert.ok(result.toolsCalled.includes('zoom'));
+  assert.ok(result.toolsCalled.includes('prescriptions'));
+  assert.ok(result.toolsCalled.includes('followUps'));
+  assert.ok(result.toolsCalled.includes('departments'));
+  assert.ok(result.toolsCalled.includes('doctors'));
+  assert.ok(result.toolsCalled.includes('availability'));
+});
+
+const MEDICAL_DRAFT = {
+  chiefComplaint: 'Headache',
+  symptoms: 'Recurring headache',
+  symptomDuration: 'Two days',
+  currentMedications: '',
+  allergies: '',
+  medicalHistory: '',
+  previousTreatment: '',
+  additionalInformation: '',
+};
+
+test('Medical Intake write requires explicit confirmation and schema-complete data', async () => {
+  assert.equal(patientAiChatSchema.safeParse({ message: 'save it', confirmMedicalIntake: true }).success, false);
+  assert.equal(patientAiChatSchema.safeParse({ message: 'show data', patientId: 'other-patient' }).success, false);
+  let writeCalls = 0;
+  const deps = makeDeps({
+    getMedicalIntakeByAppointment: async () => ({ intake: null, documents: [] }),
+    createMedicalIntake: async () => { writeCalls += 1; return { created: true }; },
+  });
+  await runPatientAiAgent({
+    auth: AUTH,
+    input: { message: 'Save this medical information', page: 'appointment-detail', appointmentId: 'appt-1', medicalIntakeData: MEDICAL_DRAFT },
+    requestId: 'req-no-confirm',
+    deps,
+  });
+  assert.equal(writeCalls, 0);
+});
+
+test('confirmed Medical Intake save creates a draft through the existing create-or-update service adapter', async () => {
+  let createdInput: unknown;
+  const deps = createDefaultAgentDeps(makeServicePorts({
+    getMedicalIntakeByAppointment: async (auth) => {
+      assert.equal(auth, AUTH);
+      return { intake: null, documents: [] };
+    },
+    createOrUpdateMedicalIntake: async (auth, input) => {
+      assert.equal(auth, AUTH);
+      createdInput = input;
+      return { intake: { status: 'draft' }, created: true };
+    },
+  }));
+  deps.resolvePatientProfile = async () => PROFILE;
+  const result = await runPatientAiAgent({
+    auth: AUTH,
+    input: { message: 'Save my draft', appointmentId: 'appt-1', confirmMedicalIntake: true, medicalIntakeData: MEDICAL_DRAFT },
+    requestId: 'req-medical-create',
+    deps,
+  });
+  assert.equal((createdInput as { appointmentId: string }).appointmentId, 'appt-1');
+  assert.equal(result.toolData.medicalIntakeSave.created, true);
+  assert.equal(result.mode, 'fallback');
+});
+
+test('confirmed Medical Intake save updates draft only and blocks submitted or reviewed records', async () => {
+  for (const status of ['draft', 'submitted', 'reviewed']) {
+    let updateCalls = 0;
+    const deps = createDefaultAgentDeps(makeServicePorts({
+      getMedicalIntakeByAppointment: async () => ({ intake: { status }, documents: [] }),
+      updateMedicalIntake: async (auth, appointmentId) => {
+        assert.equal(auth, AUTH);
+        assert.equal(appointmentId, 'appt-1');
+        updateCalls += 1;
+        return { status: 'draft' };
+      },
+    }));
+    deps.resolvePatientProfile = async () => PROFILE;
+    const result = await runPatientAiAgent({
+      auth: AUTH,
+      input: { message: 'Save my draft', appointmentId: 'appt-1', confirmMedicalIntake: true, medicalIntakeData: MEDICAL_DRAFT },
+      requestId: `req-medical-${status}`,
+      deps,
+    });
+    assert.equal(updateCalls, status === 'draft' ? 1 : 0);
+    if (status !== 'draft') assert.ok(result.toolData.medicalIntakeSave.error);
+  }
+});
+
+test('raw messages and private records never reach the Patient AI provider call', async () => {
+  let providerCalled = false;
+  const rawPatientMessage = 'My symptoms are severe; my medication is confidential. Patient Jane Example, appointment appt-secret.';
+  const deps = makeDeps({
+    runAi: async () => { providerCalled = true; return AI_RESULT; },
+  });
+  const result = await runPatientAiAgent({
+    auth: AUTH,
+    input: { message: rawPatientMessage, page: 'appointment-detail', appointmentId: 'appt-secret' },
+    requestId: 'req-private',
+    deps,
+  });
+  assert.equal(providerCalled, false);
+  assert.equal(result.mode, 'fallback');
+});
+
+test('public Patient AI gateway context excludes the user question and private tool facts', async () => {
+  let received: Parameters<NonNullable<AgentDeps['runAi']>>[0] | undefined;
+  const rawPatientMessage = 'My confidential health details are private (patient Jane Example, 555-0101). Which departments are open?';
+  const result = await runPatientAiAgent({
+    auth: AUTH,
+    input: { message: rawPatientMessage, page: 'book-appointment' },
+    requestId: 'req-public-context',
+    deps: makeDeps({
+      runAi: async (params) => { received = params; return AI_RESULT; },
+    }),
+  });
+  assert.equal(result.mode, 'live');
+  assert.equal(received?.task.includes(rawPatientMessage), false);
+  assert.deepEqual(received?.facts, []);
+  assert.deepEqual(received?.patientAiPublicContext, {
+    intents: ['departments', 'doctors', 'availability'],
+    page: 'book-appointment',
+    activeDepartmentCount: 2,
+    activeDoctorCount: 1,
+    availableSlots: [],
+  });
 });

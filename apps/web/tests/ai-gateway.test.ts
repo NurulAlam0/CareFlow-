@@ -116,6 +116,92 @@ test('successful provider response returns validated structured output', async (
   AiOutputSchema.parse(result.output);
 });
 
+test('Patient AI provider boundary drops raw prompts, private facts and caller-supplied instructions', async () => {
+  enabledEnv();
+  const outbound: Array<{ system: string; data: string }> = [];
+  const rawMessage = 'Jane Example reports severe symptoms; appointment appt-private-123.';
+  const privateFact = 'Jane Example, diagnosis and prescription details.';
+  const result = await runAI({
+    agent: 'patient-ai',
+    task: rawMessage,
+    system: rawMessage,
+    facts: [{ id: 'PRIVATE-ID', text: privateFact }],
+    evidenceIds: ['PRIVATE-ID'],
+    userId: 'patient-user-private',
+    patientAiPublicContext: {
+      intents: ['departments'],
+      page: 'book-appointment',
+      activeDepartmentCount: 2,
+    },
+    deps: {
+      completeFn: async (system, data) => {
+        outbound.push({ system, data });
+        return OK_COMPLETE();
+      },
+      quotaCollection: makeQuotaFake(),
+      runCollection: makeRunFake(),
+    },
+  });
+  assert.equal(result.mode, 'live');
+  assert.equal(outbound.length, 1);
+  const wirePayload = `${outbound[0].system}\n${outbound[0].data}`;
+  const providerData = JSON.parse(outbound[0].data);
+  const providerTask = JSON.parse(providerData.task);
+  assert.ok(!wirePayload.includes(rawMessage));
+  assert.ok(!wirePayload.includes(privateFact));
+  assert.ok(!wirePayload.includes('PRIVATE-ID'));
+  assert.ok(!wirePayload.includes('appt-private-123'));
+  assert.ok(!wirePayload.includes('patient-user-private'));
+  assert.ok(wirePayload.includes('Active departments listed: 2.'));
+  assert.deepEqual(providerTask, { intents: ['departments'], page: 'book-appointment' });
+});
+
+test('Patient AI preserves AI-disabled fallback without provider calls', async () => {
+  env({ AI_AGENTS_ENABLED: 'false', AI_PROVIDER: 'openrouter', AI_MODEL: 'openrouter/free', OPENROUTER_API_KEY: 'sk-test-key' });
+  let providerCalled = false;
+  const result = await runAI({
+    agent: 'patient-ai',
+    task: 'raw symptoms and patient message',
+    system: 'caller instructions',
+    facts: [{ id: 'E1', text: 'private medical details' }],
+    evidenceIds: ['E1'],
+    userId: 'patient-user-1',
+    patientAiPublicContext: {
+      intents: ['departments'],
+      activeDepartmentCount: 1,
+    },
+    deps: {
+      completeFn: async () => { providerCalled = true; return OK_COMPLETE(); },
+      quotaCollection: makeQuotaFake(),
+      runCollection: makeRunFake(),
+    },
+  });
+  assert.equal(providerCalled, false);
+  assert.equal(result.mode, 'fallback');
+  assert.deepEqual(result.evidence, [{ id: 'E1', text: 'Active departments listed: 1.' }]);
+});
+
+test('Patient AI rejects untyped provider context without calling provider', async () => {
+  enabledEnv();
+  let providerCalled = false;
+  const result = await runAI({
+    agent: 'patient-ai',
+    task: 'raw patient text',
+    system: 'raw patient text',
+    facts: [{ id: 'E1', text: 'private medical details' }],
+    evidenceIds: ['E1'],
+    userId: 'patient-user-1',
+    patientAiPublicContext: { intents: ['appointments'], appointmentId: 'appt-private' },
+    deps: {
+      completeFn: async () => { providerCalled = true; return OK_COMPLETE(); },
+      quotaCollection: makeQuotaFake(),
+      runCollection: makeRunFake(),
+    },
+  });
+  assert.equal(providerCalled, false);
+  assert.equal(result.mode, 'fallback');
+});
+
 test('empty facts never call the provider', async () => {
   enabledEnv();
   let providerCalled = false;

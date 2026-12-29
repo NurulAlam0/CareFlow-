@@ -11,6 +11,7 @@ import { reserveQuota, cacheGet, cacheKey, cacheSet, type QuotaCollection } from
 import { AppError } from '../../errors/app-error';
 import { createHash } from 'node:crypto';
 import { AiOutputSchema, type AiOutput, type Evidence } from './ai.validation';
+import { z } from 'zod';
 
 export type AiRunResult = {
   output: AiOutput;
@@ -32,6 +33,35 @@ type AiRunDeps = {
 };
 
 const MAX_FACT_TEXT = 700;
+const PatientAiPublicContextSchema = z.object({
+  intents: z.array(z.enum(['departments', 'doctors', 'availability'])).min(1).max(3),
+  page: z.enum(['book-appointment']).optional(),
+  activeDepartmentCount: z.number().int().min(0).max(100).optional(),
+  activeDoctorCount: z.number().int().min(0).max(1000).optional(),
+  availableSlots: z.array(z.object({
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    time: z.string().regex(/^\d{2}:\d{2}$/),
+  }).strict()).max(50).optional(),
+}).strict();
+
+export type PatientAiPublicContext = z.infer<typeof PatientAiPublicContextSchema>;
+
+function patientAiPublicFacts(context: PatientAiPublicContext): Evidence[] {
+  const facts: Evidence[] = [];
+  if (context.activeDepartmentCount !== undefined) {
+    facts.push({ id: `E${facts.length + 1}`, text: `Active departments listed: ${context.activeDepartmentCount}.` });
+  }
+  if (context.activeDoctorCount !== undefined) {
+    facts.push({ id: `E${facts.length + 1}`, text: `Active doctors listed: ${context.activeDoctorCount}.` });
+  }
+  for (const slot of context.availableSlots ?? []) {
+    facts.push({
+      id: `E${facts.length + 1}`,
+      text: `Available appointment time: ${slot.time} on ${slot.date}.`,
+    });
+  }
+  return facts;
+}
 
 function normalizeFacts(facts: Evidence[]): Evidence[] {
   return facts.map((f) => ({ id: f.id, text: f.text.slice(0, MAX_FACT_TEXT) }));
@@ -55,6 +85,8 @@ function safeLog(message: string, meta: Record<string, unknown>): void {
  * Callers (agent routes) must authenticate the actor, enforce role/ownership,
  * and supply only minimum-necessary, de-identified facts with an opaque
  * server-generated evidence-ID allowlist.
+ * Patient AI instead supplies a strict public-context DTO; this gateway
+ * discards its free-form task, instructions, and facts.
  */
 export async function runAI({
   agent,
@@ -64,6 +96,7 @@ export async function runAI({
   evidenceIds,
   userId,
   requestId,
+  patientAiPublicContext,
   deps = {},
 }: {
   agent: string;
@@ -73,9 +106,15 @@ export async function runAI({
   evidenceIds: string[];
   userId: string | null;
   requestId?: string;
+  patientAiPublicContext?: unknown;
   deps?: AiRunDeps;
 }): Promise<AiRunResult> {
-  const normalizedFacts = normalizeFacts(facts);
+  const parsedPatientContext = agent === 'patient-ai'
+    ? PatientAiPublicContextSchema.safeParse(patientAiPublicContext)
+    : null;
+  const normalizedFacts = agent === 'patient-ai'
+    ? parsedPatientContext?.success ? patientAiPublicFacts(parsedPatientContext.data) : []
+    : normalizeFacts(facts);
   const generatedAt = new Date(deps.now ?? Date.now()).toISOString();
   const completeFn = deps.completeFn ?? complete;
   const quotaCollection = deps.quotaCollection ?? AIDailyQuota;
@@ -113,6 +152,12 @@ export async function runAI({
   });
 
   const start = Date.now();
+
+  if (agent === 'patient-ai' && !parsedPatientContext?.success) {
+    await recordRun('privacy_rejected', 'fallback', Date.now() - start);
+    safeLog('ai.patient_context_rejected', { agent, userId, requestId });
+    return fallback('privacy_rejected');
+  }
 
   // 1. Feature flag — disabled means no provider call at all.
   if (!aiEnv.AI_AGENTS_ENABLED) {
@@ -154,9 +199,22 @@ export async function runAI({
   }
 
   // 5. Provider call.
+  const providerTask = agent === 'patient-ai'
+    ? JSON.stringify({
+      intents: parsedPatientContext?.success ? parsedPatientContext.data.intents : [],
+      page: parsedPatientContext?.success ? parsedPatientContext.data.page ?? null : null,
+    })
+    : task;
+  const providerSystem = agent === 'patient-ai'
+    ? 'You are CareFlow’s patient assistant. Explain only the supplied public directory and availability facts. Do not diagnose, give treatment advice, or claim to know private patient records. Reference evidence IDs exactly as supplied.'
+    : system;
+  const allowedEvidenceIds = agent === 'patient-ai'
+    ? normalizedFacts.map((fact) => fact.id)
+    : evidenceIds;
+
   let reply: ChatResult;
   try {
-    reply = await completeFn(system, JSON.stringify({ task, facts: normalizedFacts }));
+    reply = await completeFn(providerSystem, JSON.stringify({ task: providerTask, facts: normalizedFacts }));
   } catch (error) {
     const durationMs = Date.now() - start;
     if (error instanceof ProviderError) {
@@ -183,7 +241,7 @@ export async function runAI({
   }
 
   // 7. Evidence IDs must come from the server-provided allowlist.
-  const allowed = new Set(evidenceIds);
+  const allowed = new Set(allowedEvidenceIds);
   const invalidEvidence = output.suggestions.some((suggestion) =>
     suggestion.evidenceIds.some((id) => !allowed.has(id)),
   );

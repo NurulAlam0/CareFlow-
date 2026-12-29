@@ -14,10 +14,10 @@ import type { PatientAiChatInput } from '@/server/modules/ai/agents/patient-ai.v
  * Patient-only, authenticated. Accepts a free-text message plus optional page
  * context, classifies intent, executes only authorized read-only tools
  * (departments, doctors, availability, appointments, payment status,
- * medical intake, Zoom availability, prescriptions, follow-ups), builds
- * de-identified evidence facts, and returns a structured AI response through
- * the shared AI Gateway. Never books, never modifies payments, never sends
- * PII to the provider.
+ * medical intake, Zoom availability, prescriptions, follow-ups), and returns
+ * structured output through the shared AI Gateway. Private records and raw
+ * messages stay local; the provider receives only allowlisted public context.
+ * Explicitly confirmed actions remain server-side.
  */
 export const POST = routeHandler(async ({ request, requestId }) => {
   await connectDatabase();

@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { createMedicalIntakeSchema } from '@/server/modules/medical-intake/medical-intake.validation';
+
+const patientAiMedicalIntakeDataSchema = createMedicalIntakeSchema.omit({ appointmentId: true });
 
 export const patientAiChatSchema = z.object({
   message: z.string().min(1, 'Message is required.').max(1000),
@@ -22,7 +25,14 @@ export const patientAiChatSchema = z.object({
   reason: z.string().trim().max(500).optional(),
   idempotencyKey: z.string().trim().max(200).optional(),
   confirmMedicalIntake: z.boolean().optional(),
-  medicalIntakeData: z.record(z.string(), z.unknown()).optional(),
+  medicalIntakeData: patientAiMedicalIntakeDataSchema.optional(),
+}).strict().superRefine((input, context) => {
+  if (input.confirmMedicalIntake && !input.appointmentId) {
+    context.addIssue({ code: 'custom', path: ['appointmentId'], message: 'An appointment is required to save medical information.' });
+  }
+  if (input.confirmMedicalIntake && !input.medicalIntakeData) {
+    context.addIssue({ code: 'custom', path: ['medicalIntakeData'], message: 'Medical information is required to save a draft.' });
+  }
 });
 
 export type PatientAiChatInput = z.infer<typeof patientAiChatSchema>;

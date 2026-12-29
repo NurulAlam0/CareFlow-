@@ -80,8 +80,7 @@ async function fetchAppointmentAndCheckAccess(auth: AuthContext, appointmentId: 
 
 function canModifyIntake(appointment: any, intake: any): boolean {
   if (CONSULTATION_COMPLETED_STATUSES.has(appointment.status)) return false;
-  if (intake.status === 'reviewed') return false;
-  return true;
+  return intake.status === 'draft';
 }
 
 export async function createOrUpdateMedicalIntake(
@@ -112,7 +111,7 @@ export async function createOrUpdateMedicalIntake(
         }
 
         const updated = await MedicalIntake.findOneAndUpdate(
-          { _id: existing._id },
+          { _id: existing._id, status: 'draft' },
           {
             $set: {
               chiefComplaint: input.chiefComplaint,
@@ -198,11 +197,11 @@ export async function submitMedicalIntake(
   if (String(intake.patientId) !== String(profile._id)) {
     throw new AppError(403, 'FORBIDDEN', 'You can only submit your own medical information.');
   }
-  if (!canModifyIntake(appointment, intake)) {
-    throw new AppError(409, 'INVALID_TRANSITION', 'This medical information can no longer be submitted.');
-  }
   if (intake.status === 'submitted') {
     throw new AppError(409, 'INVALID_TRANSITION', 'This medical information has already been submitted.');
+  }
+  if (!canModifyIntake(appointment, intake)) {
+    throw new AppError(409, 'INVALID_TRANSITION', 'This medical information can no longer be submitted.');
   }
 
   const session = await mongoose.startSession();
@@ -271,7 +270,7 @@ export async function updateMedicalIntake(
 
     await session.withTransaction(async () => {
       updated = await MedicalIntake.findOneAndUpdate(
-        { _id: intake._id },
+        { _id: intake._id, status: 'draft' },
         { $set: updateFields },
         { new: true, session },
       ).lean();

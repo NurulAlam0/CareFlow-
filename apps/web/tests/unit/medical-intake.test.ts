@@ -12,6 +12,7 @@ import {
   DEFAULT_MAX_FILE_SIZE_MB,
   DEFAULT_MAX_UPLOADS_PER_APPOINTMENT,
 } from '@/lib/upload-storage';
+import { createMedicalIntakeSchema } from '@/server/modules/medical-intake/medical-intake.validation';
 
 function makeFile(name: string, type: string, bytes: number[]): File {
   const buffer = Buffer.from(bytes);
@@ -31,6 +32,28 @@ test('supported MIME types and extensions are defined', () => {
 test('default limits are sane', () => {
   assert.equal(DEFAULT_MAX_FILE_SIZE_MB, 10);
   assert.equal(DEFAULT_MAX_UPLOADS_PER_APPOINTMENT, 10);
+});
+
+test('manual Medical Intake create payload remains valid and strict', () => {
+  const result = createMedicalIntakeSchema.safeParse({
+    appointmentId: 'appointment-1',
+    chiefComplaint: 'Headache',
+    symptoms: 'Recurring headache',
+    symptomDuration: 'Two days',
+    currentMedications: '',
+    allergies: '',
+    medicalHistory: '',
+    previousTreatment: '',
+    additionalInformation: '',
+  });
+  assert.equal(result.success, true);
+  assert.equal(createMedicalIntakeSchema.safeParse({
+    appointmentId: 'appointment-1',
+    chiefComplaint: 'Headache',
+    symptoms: 'Recurring headache',
+    symptomDuration: 'Two days',
+    patientId: 'client-controlled-patient',
+  }).success, false);
 });
 
 test('getSafeExtension maps MIME types correctly', () => {

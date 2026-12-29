@@ -247,6 +247,13 @@ export function PatientAiPanel() {
             </button>
           </div>
 
+          <div
+            role="note"
+            style={{ padding: '10px 14px', background: '#eef8f7', color: '#315b58', fontSize: 11, lineHeight: 1.5, borderBottom: '1px solid var(--border)' }}
+          >
+            <strong>Privacy:</strong> Your messages and private health records stay in CareFlow. Raw messages, symptoms, medical history, prescriptions, uploaded-report contents, personal details, and appointment IDs are never sent to an external AI provider. External AI, when enabled, receives only fixed instructions, approved intent/page labels, and limited public directory or availability facts.
+          </div>
+
           <div className="patient-ai-suggestions">
             <span className="patient-ai-sugg-title">Suggested questions</span>
             <div className="patient-ai-sugg-list">
