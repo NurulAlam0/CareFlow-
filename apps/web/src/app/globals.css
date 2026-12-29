@@ -179,3 +179,69 @@ html{scroll-behavior:smooth}[id]{scroll-margin-top:88px}[hidden]{display:none !i
 .hf-center{display:flex;align-items:center;justify-content:center}
 .hf-spinner{width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--teal-dark);border-radius:50%;animation:hf-spin .8s linear infinite}
 @keyframes hf-spin{to{transform:rotate(360deg)}}
+
+/* Patient AI Copilot panel */
+.patient-ai-wrapper{position:relative}
+.patient-ai-float{position:fixed;right:24px;bottom:24px;z-index:100;display:inline-flex;align-items:center;justify-content:center;gap:8px;width:48px;height:48px;border-radius:50%;background:var(--navy);color:#fff;border:0;box-shadow:var(--shadow);font-size:12px;font-weight:700;transition:transform .15s,background .15s}
+.patient-ai-float:hover{background:var(--teal-dark);transform:translateY(-2px)}
+.patient-ai-label{position:absolute;left:100%;top:50%;transform:translateY(-50%);white-space:nowrap;background:var(--navy);color:#fff;padding:6px 10px;border-radius:6px;font-size:11px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;margin-left:10px}
+.patient-ai-float:hover .patient-ai-label{opacity:1}
+
+.patient-ai-panel{position:fixed;right:24px;bottom:88px;z-index:101;width:min(380px,92vw);max-height:72vh;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 20px 60px rgba(23,59,87,.12);display:flex;flex-direction:column;overflow:hidden;animation:patientAiSlide .18s ease-out}
+@keyframes patientAiSlide{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+.patient-ai-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border);background:#fff}
+.patient-ai-header div{display:flex;align-items:center;gap:8px}
+.patient-ai-header span{font-size:14px;font-weight:700;color:var(--navy);letter-spacing:-.02em}
+.patient-ai-close{width:30px;height:30px;border-radius:8px;border:0;background:#f4f8f9;color:#667681;display:grid;place-items:center;cursor:pointer}
+.patient-ai-close:hover{background:var(--border);color:var(--navy)}
+
+.patient-ai-suggestions{padding:12px 16px;border-bottom:1px solid var(--border);background:#fbfcfd}
+.patient-ai-sugg-title{font-size:11px;font-weight:700;color:#95a1aa;text-transform:uppercase;letter-spacing:.08em;display:block;margin-bottom:8px}
+.patient-ai-sugg-list{display:flex;flex-wrap:wrap;gap:8px}
+.patient-ai-sugg-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:#fff;color:#344858;font-size:12px;font-weight:600;cursor:pointer}
+.patient-ai-sugg-chip:hover{border-color:var(--teal-dark);color:var(--teal-dark);background:#f2fffc}
+
+.patient-ai-messages{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.patient-ai-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:40px 20px;color:var(--muted);font-size:12px;text-align:center}
+.patient-ai-empty p{margin:0}
+
+.patient-ai-msg{display:flex;flex-direction:column;gap:4px;max-width:100%}
+.patient-ai-msg-user{align-self:flex-end}
+.patient-ai-msg-assistant{align-self:flex-start}
+.patient-ai-msg-bubble{padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.5;max-width:90%;white-space:pre-wrap}
+.patient-ai-msg-user .patient-ai-msg-bubble{background:var(--navy);color:#fff;border-bottom-right-radius:2px}
+.patient-ai-msg-assistant .patient-ai-msg-bubble{background:#f4f8f9;color:var(--text);border-bottom-left-radius:2px}
+
+.patient-ai-mode-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:12px;background:#fff6e9;color:#99611b;font-size:10px;font-weight:700;margin-top:6px}
+.patient-ai-typing{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+.patient-ai-loader{animation:hf-spin .8s linear infinite}
+
+.patient-ai-error{color:#690005;background:#ffebea;border:1px solid #f0c5c1;border-radius:8px;padding:10px 12px;font-size:12px}
+.patient-ai-retry{margin-top:6px;padding:4px 10px;border-radius:6px;border:1px solid var(--border);background:#fff;color:var(--navy);font-size:11px;cursor:pointer}
+.patient-ai-retry:disabled{opacity:.6;cursor:not-allowed}
+
+.patient-ai-suggestions-inline{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+
+.patient-ai-tooldata{margin-top:10px}
+.patient-ai-section{margin-top:10px}
+.patient-ai-section-title{display:block;font-size:11px;font-weight:700;color:#95a1aa;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.patient-ai-list{display:flex;flex-direction:column;gap:6px}
+.patient-ai-item{padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fff}
+.patient-ai-item-title{font-size:12px;font-weight:700;color:var(--navy)}
+.patient-ai-item-sub{font-size:11px;color:var(--muted);margin-top:2px}
+
+.patient-ai-quick-actions{padding:12px 16px;border-top:1px solid var(--border);background:#fbfcfd}
+.patient-ai-quick-link{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:#fff;color:#344858;font-size:12px;font-weight:600;text-decoration:none}
+.patient-ai-quick-link:hover{border-color:var(--teal-dark);color:var(--teal-dark);background:#f2fffc}
+
+.patient-ai-form{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--border);background:#fff}
+.patient-ai-input{flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);font-size:13px;outline:none}
+.patient-ai-input:focus{border-color:var(--teal)}
+.patient-ai-input:disabled{opacity:.6;cursor:not-allowed}
+.patient-ai-send{width:36px;height:36px;border-radius:8px;border:0;background:var(--navy);color:#fff;display:grid;place-items:center;cursor:pointer}
+.patient-ai-send:disabled{opacity:.6;cursor:not-allowed;background:var(--border)}
+.patient-ai-clear{margin-top:8px;align-self:flex-start;padding:6px 12px;border-radius:6px;border:1px solid var(--border);background:#fff;color:#667681;font-size:11px;cursor:pointer}
+.patient-ai-clear:hover{border-color:var(--navy);color:var(--navy)}
+
+@media(max-width:640px){.patient-ai-panel{width:calc(100vw - 32px);right:16px;bottom:80px;max-height:80vh}}

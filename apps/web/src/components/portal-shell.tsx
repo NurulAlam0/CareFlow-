@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Activity, CalendarDays, CalendarPlus, ClipboardList, CreditCard, LayoutDashboard, LogOut, Settings, Stethoscope, Users, Building2, FileText, UserRound, UserCog, HeartPulse, House } from 'lucide-react';
 import { useAuth, type CareFlowRole } from '@/providers/auth-provider';
+import { PatientAiPanel } from '@/components/patient-ai-panel';
 
 const menus: Record<CareFlowRole, { label: string; href: string; icon: typeof LayoutDashboard }[]> = {
   admin: [
@@ -61,23 +62,26 @@ export function PortalShell({ role, children, title = 'Dashboard' }: { role: Car
   }
 
   return (
-    <div className="portal-layout">
-      <aside className="sidebar">
-        <Link href={`/${role}/dashboard`} className="brand"><span className="brand-mark"><HeartPulse size={22} /></span><span>CareFlow</span></Link>
-        <div className="sidebar-caption">{titles[role]}</div>
-        <nav className="sidebar-nav">
-          {items.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href || (item.href !== `/${role}/dashboard` && pathname.startsWith(item.href + '/'));
-            return <Link key={item.href} href={item.href} className={`nav-item${active ? ' active' : ''}`}><Icon size={18} /><span>{item.label}</span></Link>;
-          })}
-        </nav>
-        <div className="sidebar-bottom"><div className="user-mini"><span className="avatar">{user?.fullName?.slice(0, 1).toUpperCase() || 'U'}</span><span className="user-mini-text"><strong>{user?.fullName || 'CareFlow User'}</strong><small>{role}</small></span></div><button className="nav-item nav-button" onClick={handleSignOut}><LogOut size={18} /><span>Sign out</span></button></div>
-      </aside>
-      <main className="portal-main">
-        <header className="topbar"><div><div className="breadcrumb">CareFlow / {titles[role]}</div><h1>{title}</h1></div><div className="topbar-right"><span className="timezone-pill">Asia/Dhaka</span><span className="avatar avatar-small">{user?.fullName?.slice(0, 1).toUpperCase() || 'U'}</span></div></header>
-        <div className="portal-content">{children}</div>
-      </main>
-    </div>
+    <>
+      <div className="portal-layout">
+        <aside className="sidebar">
+          <Link href={`/${role}/dashboard`} className="brand"><span className="brand-mark"><HeartPulse size={22} /></span><span>CareFlow</span></Link>
+          <div className="sidebar-caption">{titles[role]}</div>
+          <nav className="sidebar-nav">
+            {items.map((item) => {
+              const Icon = item.icon;
+              const active = pathname === item.href || (item.href !== `/${role}/dashboard` && pathname.startsWith(item.href + '/'));
+              return <Link key={item.href} href={item.href} className={`nav-item${active ? ' active' : ''}`}><Icon size={18} /><span>{item.label}</span></Link>;
+            })}
+          </nav>
+          <div className="sidebar-bottom"><div className="user-mini"><span className="avatar">{user?.fullName?.slice(0, 1).toUpperCase() || 'U'}</span><span className="user-mini-text"><strong>{user?.fullName || 'CareFlow User'}</strong><small>{role}</small></span></div><button className="nav-item nav-button" onClick={handleSignOut}><LogOut size={18} /><span>Sign out</span></button></div>
+        </aside>
+        <main className="portal-main">
+          <header className="topbar"><div><div className="breadcrumb">CareFlow / {titles[role]}</div><h1>{title}</h1></div><div className="topbar-right"><span className="timezone-pill">Asia/Dhaka</span><span className="avatar avatar-small">{user?.fullName?.slice(0, 1).toUpperCase() || 'U'}</span></div></header>
+          <div className="portal-content">{children}</div>
+        </main>
+      </div>
+      {role === 'patient' && <PatientAiPanel />}
+    </>
   );
 }
