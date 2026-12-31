@@ -4,6 +4,7 @@ import path from 'node:path';
 import mongoose from 'mongoose';
 
 import { connectDatabase } from '../src/server/config/db';
+import { Appointment } from '../src/server/modules/appointments/appointment.model';
 import { Department } from '../src/server/modules/departments/department.model';
 import { DoctorProfile } from '../src/server/modules/doctors/doctor-profile.model';
 import { User } from '../src/server/modules/users/user.model';
@@ -55,6 +56,12 @@ async function main() {
 
   console.info(`Departments: ${await Department.countDocuments()}`);
   console.info(`Doctor profiles: ${await DoctorProfile.countDocuments()}`);
+  console.info(`Appointments: ${await Appointment.countDocuments()}`);
+
+  // Marker created on the live site during QA on 2026-12-31. If it is absent
+  // here, this environment points at a different database than production.
+  const qaBooking = await Appointment.findById('6b3672046e9b6be0af7e4b0e').select('_id status');
+  console.info(`Live-site QA booking exists here: ${qaBooking ? `yes (${qaBooking.status})` : 'no'}`);
 }
 
 main()
