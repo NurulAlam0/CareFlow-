@@ -1,29 +1,40 @@
-import { existsSync } from 'node:fs';
+import fs from 'node:fs';
 import path from 'node:path';
-import process from 'node:process';
 
 import mongoose from 'mongoose';
 
-// Read-only diagnostic: which database is this environment pointing at, and
-// what accounts/data does it hold? Prints counts and existence only — never
-// passwords, hashes, connection strings, or personal data beyond demo emails.
+import { connectDatabase } from '../src/server/config/db';
+import { Department } from '../src/server/modules/departments/department.model';
+import { DoctorProfile } from '../src/server/modules/doctors/doctor-profile.model';
+import { User } from '../src/server/modules/users/user.model';
 
-for (const candidate of [
-  path.resolve(process.cwd(), '.env.local'),
-  path.resolve(process.cwd(), 'apps/web/.env.local'),
-]) {
-  if (existsSync(candidate)) {
-    process.loadEnvFile(candidate);
-    break;
+/**
+ * Read-only diagnostic: which database is this environment pointing at, and
+ * what accounts/data does it hold? Prints counts and existence only — never
+ * passwords, hashes, or connection strings.
+ *
+ *   npm run db:diagnose
+ */
+function loadEnvFile(): void {
+  const candidates = [
+    path.resolve(process.cwd(), '.env.local'),
+    path.resolve(process.cwd(), '..', '.env.local'),
+    path.resolve(process.cwd(), 'apps', 'web', '.env.local'),
+  ];
+  const file = candidates.find((candidate) => fs.existsSync(candidate));
+  if (!file) return;
+  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#') || !trimmed.includes('=')) continue;
+    const equals = trimmed.indexOf('=');
+    const key = trimmed.slice(0, equals).trim();
+    const value = trimmed.slice(equals + 1).trim().replace(/^["']|["']$/g, '');
+    if (process.env[key] === undefined) process.env[key] = value;
   }
 }
 
-const { connectDatabase } = await import('../src/server/config/db');
-const { User } = await import('../src/server/modules/users/user.model');
-const { Department } = await import('../src/server/modules/departments/department.model');
-const { DoctorProfile } = await import('../src/server/modules/doctors/doctor-profile.model');
-
-try {
+async function main() {
+  loadEnvFile();
   await connectDatabase();
   console.info(`Database: "${mongoose.connection.name}" on ${mongoose.connection.host}`);
 
@@ -44,6 +55,13 @@ try {
 
   console.info(`Departments: ${await Department.countDocuments()}`);
   console.info(`Doctor profiles: ${await DoctorProfile.countDocuments()}`);
-} finally {
-  await mongoose.disconnect();
 }
+
+main()
+  .catch((error) => {
+    console.error('Database diagnostic failed:', error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await mongoose.disconnect().catch(() => undefined);
+  });
