@@ -23,7 +23,14 @@ function loadEnvFile(): void {
     path.resolve(process.cwd(), 'apps', 'web', '.env.local'),
   ];
   const file = candidates.find((candidate) => fs.existsSync(candidate));
-  if (!file) return;
+  if (!file) {
+    console.info('Env file: none found');
+    return;
+  }
+  console.info(`Env file: ${file}`);
+  const raw = fs.readFileSync(file, 'utf8');
+  const occurrences = raw.split(/\r?\n/).filter((line) => line.trim().startsWith('DEMO_SEED_PASSWORD=')).length;
+  console.info(`DEMO_SEED_PASSWORD lines in env file: ${occurrences}`);
   for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#') || !trimmed.includes('=')) continue;
@@ -36,6 +43,7 @@ function loadEnvFile(): void {
 
 async function main() {
   loadEnvFile();
+  console.info(`DEMO_SEED_PASSWORD length (parsed): ${(process.env.DEMO_SEED_PASSWORD || '').length}`);
   await connectDatabase();
   console.info(`Database: "${mongoose.connection.name}" on ${mongoose.connection.host}`);
 
