@@ -96,9 +96,20 @@ export function callbackRedirect(
   result: PaymentProcessingResult,
   appointmentId?: string | null,
 ): Response {
+  const reference = result.merchantTransactionId
+    ? `?reference=${encodeURIComponent(result.merchantTransactionId)}`
+    : '';
+
+  // A gateway-verified payment gets the dedicated confirmation page. Every other
+  // outcome returns the patient to the appointment receipt view (or the full
+  // payment status page when no appointment is linked).
+  if (result.status === 'paid') {
+    return new Response(null, { status: 303, headers: { location: `/payment/success${reference}` } });
+  }
+
   const location = appointmentId
     ? `/patient/appointments/${appointmentId}`
-    : `/payment/result${result.merchantTransactionId ? `?reference=${encodeURIComponent(result.merchantTransactionId)}` : ''}`;
+    : `/payment/result${reference}`;
   return new Response(null, { status: 303, headers: { location } });
 }
 

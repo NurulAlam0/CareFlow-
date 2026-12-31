@@ -1,103 +1,243 @@
-# CareFlow — Hospital Appointment Management System
+# CareFlow
 
-CareFlow is a single Next.js App Router modular monolith (TypeScript) for managing hospital departments, doctors, schedules, appointments, queues, prescriptions, bills, analytics, medical intake, consultation workflows, and bounded AI assistance. UI and JSON API ship in one deployable app; API routes live under `apps/web/src/app/api` and server code under `apps/web/src/server`. There is no separate backend and no cross-origin traffic.
+CareFlow is a hospital appointment and operations web application. It brings
+patient booking, staff workflows, and hospital administration together in one
+role-based application.
 
-## Features
-- Role-based auth (Admin, Doctor, Receptionist, Patient) with JWT access tokens + rotating HttpOnly refresh cookies.
-- **Free booking policy**: reserving an appointment slot is free and does not require checkout. Payable consultation/follow-up fees use the separate configured payment workflow; SSLCommerz remains Sandbox-only.
-- Admin-managed departments, doctor profiles, weekly schedules, blocked times, slot generation.
-- Atomic appointment booking with MongoDB transactions and unique indexes to prevent double-booking; staff cancellation releases the slot transactionally and is audited.
-- Live serial queue (check-in, call next, status transitions) plus the patient's own queue view (`/patient/queue`: serial, now serving, waiting ahead).
-- Receptionist book-for-existing-patient flow with patient search and real slot availability.
-- Prescriptions and bills with backend-calculated totals and formatted BDT money views.
-- Medical Intake drafts, submission/review, and authenticated private document upload/download.
-- Zoom consultation workflow, appointment follow-ups, and consultation history.
-- SSLCommerz Sandbox payment integration for supported payment flows; Live processing is disabled.
-- Role-scoped analytics dashboards.
-- Staff patient directory (`GET /api/v1/patients`, Admin + Receptionist only) and doctor self-profile (`GET /api/v1/doctors/me`).
-- EJP-14 Appointment Navigation and Reception Queue Brief agents, plus Patient AI (35A–35E) with ten scoped tools, slot selection and explicit-confirmation booking/payment handoff, and explicit-confirmation Medical Intake draft save.
-- Patient AI does not forward the raw patient message or private medical records to the external provider; only strictly allowlisted public facts and intent/page labels are eligible.
-- Synthetic demo seed for all four roles.
+> **Project status:** the production build and typecheck pass. The latest
+> database-backed integration run passed 312 of 314 tests; two Medical Intake
+> integration tests still need investigation. CareFlow has not been verified as
+> a production deployment. See [current limitations](#known-limitations).
 
-## Tech stack
-Next.js 16.5, React 19, TypeScript 5.9, Tailwind CSS 4, MongoDB + Mongoose 9, Zod 4, bcryptjs, jsonwebtoken. Node 22 LTS, npm 10+.
+## What CareFlow does
 
-## Roles and permissions
-See `docs/PROJECT_ARCHITECTURE.md` §3 for the full matrix. In short: Admin manages users/departments/doctors/schedules/bills/analytics; Doctor manages own schedule and prescriptions; Receptionist manages operational bookings/queue/bills; Patient books and views own records.
+- Manages departments, doctor profiles, weekly schedules, blocked times, and
+  available appointment slots.
+- Supports patient booking and receptionist-assisted booking. Slot reservation
+  is atomic to prevent two patients booking the same slot.
+- Provides live queue, check-in, and appointment status workflows.
+- Manages prescriptions, consultation history, follow-ups, bills, and supported
+  payment flows.
+- Provides private Medical Intake records and authenticated document upload,
+  review, download, and removal.
+- Offers role-scoped dashboards and analytics.
+- Includes optional AI assistance for appointment navigation, reception queue
+  summaries, and patient questions. AI is advisory and can be disabled.
 
-## Architecture diagram
+## AI agents
+
+CareFlow has three AI features, each attached to an existing role workflow:
+
+### Appointment Navigation — Patient
+
+On the appointment-booking page, a patient selects a department, doctor, date,
+and optional time preference, then asks CareFlow to find suitable appointments.
+The app checks real available slots, filters and sorts them on the server, and
+uses AI only to explain those verified options. The patient still selects a
+slot and uses the normal booking flow; this agent does not book appointments or
+infer a medical specialty from symptoms.
+
+### Reception Queue Brief — Receptionist
+
+The receptionist dashboard has a **Generate Queue Brief** action. It summarizes
+server-calculated queue counts, longest wait, doctor/department workload, and a
+30-minute long-wait threshold. It does not change queue order or assign
+clinical priority. Patient names, IDs, contact details, symptoms, prescriptions,
+diagnoses, and medical history are not sent to the AI provider.
+
+### Patient AI Copilot — Patient
+
+The patient portal's CareFlow AI panel can answer questions using authorized
+CareFlow data about departments, doctors, availability, the signed-in patient's
+appointments and status, payments, Medical Intake status, video consultations,
+prescriptions, and follow-ups. Access to private records is resolved through
+the patient's authenticated session and existing ownership checks. Private
+record details and the patient's raw message are not sent to the external AI
+provider; record-specific answers are built from verified CareFlow results.
+
+The copilot can also help the patient choose an available slot. Booking happens
+only after the patient selects a slot and explicitly confirms; the app then
+uses its existing booking and payment-session workflows. Medical Intake drafts
+are saved only after the patient reviews and confirms the form in the existing
+Medical Intake workflow. The copilot does not diagnose or prescribe.
+
+### Shared behavior and boundaries
+
+- All three endpoints require authentication and enforce the relevant role.
+- AI is opt-in (`AI_AGENTS_ENABLED=false` by default). Live responses use the
+  server-side OpenRouter gateway; no provider key is exposed to the browser.
+- Responses are schema- and evidence-checked. If AI is disabled, unavailable,
+  or returns invalid output, CareFlow labels the result as fallback and shows
+  verified records where available.
+- Quotas, bounded requests, and short-lived caching limit provider use. AI text
+  is explanatory only; existing server services continue to enforce
+  authorization and business rules for any confirmed action.
+
+## Role workspaces
+
+| Role | Main workflows |
+| --- | --- |
+| **Admin** | Manage users, departments, doctors, schedules, appointments, queues, bills, prescriptions, and hospital analytics. |
+| **Doctor** | Manage their own schedule, appointments, queue, consultations, prescriptions, follow-ups, and assigned patient workflows. |
+| **Receptionist** | Find patients, book appointments for them, check patients in, manage the queue, and handle bills. |
+| **Patient** | Manage their profile, find and book appointments, check queue status, and view their own medical, prescription, and billing information. |
+
+Authorization is enforced by server routes and services; hiding a page or menu
+item is not the security boundary.
+
+## Technology and architecture
+
+- **Web:** Next.js App Router, React, TypeScript, Tailwind CSS
+- **API:** Next.js Route Handlers under `/api/v1`
+- **Data:** MongoDB and Mongoose; replica-set transactions are used by workflows
+  that need atomic updates
+- **Validation and auth:** Zod, JWT access tokens, rotating HttpOnly refresh
+  cookies
+- **Optional AI:** a server-side OpenRouter gateway with bounded requests,
+  validated output, evidence checks, quotas, and fallback behavior
+
 ```mermaid
 flowchart LR
-  Browser -->|same-origin /api/v1| Next[Next.js App Router]
-  Next --> Services[Server modules]
+  Browser --> Next[Next.js UI and Route Handlers]
+  Next --> Auth[Authentication and role/ownership checks]
+  Auth --> Services[Domain services]
   Services --> Mongo[(MongoDB replica set)]
-  Services --> AI[OpenRouter via AI Gateway]
+  Services -. optional, server-side .-> AI[OpenRouter AI gateway]
 ```
 
-## Database
-MongoDB replica set. Collections include users, departments, doctors, patients, schedules, slots, appointments, queues, prescriptions, bills, payments, medical intakes/documents, consultation records, Zoom meetings, follow-ups, audit logs, AI runs/quotas, and sessions. See `docs/PROJECT_ARCHITECTURE.md` and `docs/CareFlow_Project_Architecture.md` §9.
+The app is a same-origin modular monolith: the UI and API are part of the
+`apps/web` Next.js application. The examples in `docs/ejp-agent-kit` are
+reference material, not runtime dependencies.
 
-## Setup
-1. `npm install`
-2. Copy `apps/web/.env.local.example` → `apps/web/.env.local`; set `MONGODB_URI` (replica set/Atlas), `JWT_ACCESS_SECRET` (≥32 chars).
-3. MongoDB must run as a replica set for transactions.
-4. `npm run dev` → http://localhost:3000
-5. Health: `GET /api/health/ready`.
+## Run locally
 
-## Environment configuration
-All server-side. Key vars: `MONGODB_URI`, `MONGODB_DB`, `JWT_ACCESS_SECRET`, `APP_ORIGIN`, `AI_AGENTS_ENABLED` (default false), `AI_PROVIDER`, `AI_MODEL`, `OPENROUTER_API_KEY`, `AI_PER_USER_DAILY_LIMIT`, `AI_GLOBAL_DAILY_LIMIT`, `SEED_ADMIN_*`, `DEMO_SEED_*`. See `.env.example` and [the deployment guide](docs/DEPLOYMENT_GUIDE.md) for production HTTPS, Secure cookies, trusted-proxy/rate-limit requirements, and durable private medical storage.
+### Prerequisites
 
-## Admin bootstrap
-Set `SEED_ADMIN_NAME/EMAIL/PASSWORD`, run `npm run seed:admin`. No public admin registration endpoint.
+- Node.js 22 LTS and npm 10+
+- MongoDB running as a replica set (required for transaction-based workflows)
 
-## Synthetic demo seed
-Set `DEMO_SEED_ENABLED=true` and `DEMO_SEED_PASSWORD` (≥12 chars), run `npm run seed:demo` for the minimal seed or `npm run seed:demo-rich` for the full demo (5 departments, 4 doctors, 5 patients, ~35 appointments across queue statuses, bills and prescriptions). Both create accounts (shared password from env):
-- admin.demo@example.test
-- doctor.demo@example.test
-- doctor2.demo@example.test
-- doctor3.demo@example.test
-- doctor4.demo@example.test
-- receptionist.demo@example.test
-- patient.demo@example.test
-- patient2.demo@example.test
-- patient3.demo@example.test
-- patient4.demo@example.test
-Never commit the password. Remove it after seeding. The rich seeder is idempotent (resets and rebuilds demo data).
+### 1. Install dependencies
 
-## npm scripts
-Root: `dev`, `build`, `typecheck`, `test`, `test:integration`, `seed:admin`, `check:syntax`. Web: also `start`, `seed:demo`.
+From the repository root:
 
-## API endpoint summary
-Base path `/api/v1`. Routes cover authentication, users, departments, doctors, patients, schedules/blocked times/slots, appointments, queues, prescriptions, bills, payment callbacks/IPN, Medical Intake documents/review, Zoom consultations, follow-ups, consultation history, analytics, and all three agent endpoints. Health: `/api/health/live`, `/api/health/ready`. See `docs/API_DOCUMENTATION.md`.
+```powershell
+npm install
+```
 
-## Appointment booking and double-booking prevention
-Slot documents in `doctorSlots` with unique `{doctorId, startsAt}`. Appointments have unique partial index on `slotId` where `isActiveBooking:true`. Booking uses a MongoDB transaction with conditional `findOneAndUpdate` reserving an AVAILABLE slot; concurrent conflicts return 409. See `docs/PROJECT_ARCHITECTURE.md` §6.
+### 2. Start MongoDB
 
-## Workflows
-Queue: check-in → WAITING → CALLED → IN_CONSULTATION → COMPLETED/NO_SHOW. Prescriptions are doctor-owned and finalized records are protected. Bills use backend-calculated totals. Analytics use database queries. EJP agents are read-only explainers; Patient AI Medical Intake saves require explicit confirmation and remain in the authenticated CareFlow workflow.
+For a local MongoDB installation, create a data directory and start a single-node
+replica set in one terminal:
 
-## EJP-14 AI Gateway
-Server-side only, OpenRouter integration disabled by default (`AI_AGENTS_ENABLED=false`), Zod-validated JSON, evidence-ID allowlist, atomic per-user/global quota in MongoDB, bounded TTL cache, deterministic fallback, and hashed run metadata. EJP agents are Appointment Navigation and Reception Queue Brief. Patient AI (35A–35E) has a separate strict provider boundary: no raw patient message, symptoms, health history, prescriptions, uploaded contents, PII, or appointment identifiers are sent externally. The R4 synthetic provider smoke request returned the configured fallback after a provider error; no successful live response was confirmed. No real patient information was sent.
+```powershell
+$mongoData = Join-Path $env:LOCALAPPDATA 'CareFlow\mongodb-data'
+New-Item -ItemType Directory -Force $mongoData | Out-Null
+mongod --dbpath $mongoData --replSet rs0 --bind_ip 127.0.0.1 --port 27017
+```
 
-## Testing
-- `npm run typecheck` — TypeScript.
-- `npm test` — **153 passed, 0 failed** in the final quality-gate run; includes `tests/unit`.
-- `npm run test:integration` — DB-backed suite; **not run in R4** because the available MongoDB instance and its existing data are not positively confirmed disposable. The suite calls `dropDatabase()`.
-- `npm run check:syntax` — **254 files checked, 0 syntax diagnostics** in R4.
-- `npm run build` — production build.
-- `npm run typecheck` — passed in R4.
-- Browser E2E — no automated E2E command/configuration is present; prior manual browser notes are not a current R4 run.
-- R4 production build passed with no Turbopack filesystem-tracing warnings after marking private runtime storage paths as intentionally external to the deployment bundle.
+In another terminal, initialize the replica set once:
 
-## Deployment
-See `docs/DEPLOYMENT_GUIDE.md`. Requires MongoDB replica set/Atlas, env vars, HTTPS, index creation, synthetic seed only, AI disabled until configured.
+```powershell
+mongosh --host 127.0.0.1:27017 --eval "rs.initiate()"
+```
+
+If you already have a MongoDB replica set or Atlas URI, use that instead.
+
+### 3. Configure the app
+
+```powershell
+Copy-Item apps\web\.env.local.example apps\web\.env.local
+```
+
+Edit `apps/web/.env.local`. Set `MONGODB_URI`, `MONGODB_DB`, and a unique
+`JWT_ACCESS_SECRET` of at least 32 characters. Keep secrets server-side and out
+of Git; do not use a `NEXT_PUBLIC_` prefix for credentials.
+
+### 4. Start the web app
+
+```powershell
+npm run dev
+```
+
+Open <http://localhost:3000>. Health endpoints are
+`/api/health/live` and `/api/health/ready`.
+
+## Create accounts and demo data
+
+To create the first administrator, set `SEED_ADMIN_NAME`, `SEED_ADMIN_EMAIL`,
+and `SEED_ADMIN_PASSWORD` in the local environment file, then run:
+
+```powershell
+npm run seed:admin
+```
+
+For synthetic accounts and example workflows, set `DEMO_SEED_ENABLED=true` and
+a `DEMO_SEED_PASSWORD` of at least 12 characters, then run one of:
+
+```powershell
+npm run seed:demo
+npm run seed:demo-rich
+```
+
+The rich seed rebuilds demo appointments, slots, bills, and prescriptions for
+its synthetic demo accounts. **Use an isolated development/demo database only;
+never run demo seeding against production data.** Demo account names and login
+details are in [the demo guide](docs/DEMO_GUIDE.md). Remove seed passwords from
+the environment when finished.
+
+## Useful commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Create a production build |
+| `npm run start` | Start the production server |
+| `npm run typecheck` | Run the TypeScript check |
+| `npm test` | Run unit and focused tests |
+| `npm run test:integration` | Run MongoDB-backed integration tests |
+| `npm run check:syntax` | Check source syntax |
+
+Integration tests use dedicated test database names and call `dropDatabase()`.
+Before running them, verify that their MongoDB connection points only to an
+isolated, disposable test database—not your development or production database.
+
+## Current verification
+
+Local checks last run on 2026-12-31:
+
+- `npm run build` — passed
+- `npm run typecheck` — passed
+- `npm run check:syntax` — 258 source files checked; no syntax diagnostics
+- `npm test` — 156 passed, 0 failed
+- `npm run test:integration` — 312 passed, 2 failed
+
+Both integration failures are in `apps/web/tests/integration/medical-intake.test.ts`
+(submitted/reviewed intake test setup and audit-event selection). The suite is
+not fully green yet. Passing build and unit checks do not replace a production
+deployment check or a manual browser test for each role.
+
+## API and project documentation
+
+- [API reference](docs/API_DOCUMENTATION.md)
+- [Project architecture](docs/PROJECT_ARCHITECTURE.md)
+- [Implementation status and verification notes](docs/IMPLEMENTATION_STATUS.md)
+- [Deployment and production security requirements](docs/DEPLOYMENT_GUIDE.md)
+- [Synthetic demo workflow](docs/DEMO_GUIDE.md)
 
 ## Known limitations
-- AI optional; disabled by default.
-- Forgot password returns 501 until delivery configured (honest error, never a fake email-sent success).
-- No Live payment processing. SSLCommerz integration remains Sandbox-only; no Sandbox credentials were present for a real smoke test in R4.
-- Appointment cancellation is staff-operated (Admin/Receptionist); patients ask the front desk.
-- Zoom integration is implemented but no external Zoom smoke test was performed; available credentials were not confirmed as test credentials.
-- Pharmacy, laboratory, and insurance modules are not implemented in the current scope.
-- DB-backed regression workflows and deployment storage durability remain unverified; see `docs/DEPLOYMENT_GUIDE.md`.
-- No screenshots/links fabricated; deployment not claimed without evidence.
+
+- Password reset is not configured; the endpoint returns
+  `501 PASSWORD_RESET_NOT_CONFIGURED` rather than claiming an email was sent.
+- SSLCommerz is **Sandbox-only**. Live payment processing is disabled. Booking
+  an appointment does not itself require checkout; supported fees use separate
+  payment workflows.
+- AI is opt-in and disabled by default (`AI_AGENTS_ENABLED=false`). A provider
+  key is required for live AI responses; fallback behavior keeps core workflows
+  available.
+- Zoom and payment integrations have not been confirmed against live external
+  services.
+- Production requires HTTPS, a correctly configured trusted ingress/rate-limit
+  mode, MongoDB replica-set support, and durable private storage for medical
+  documents. See the [deployment guide](docs/DEPLOYMENT_GUIDE.md).
+- The current integration suite has two failing Medical Intake tests, as noted
+  above; production readiness has not been established.

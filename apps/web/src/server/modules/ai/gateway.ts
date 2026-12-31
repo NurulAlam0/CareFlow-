@@ -32,12 +32,19 @@ function providerConfig(): OpenRouterConfig | undefined {
   };
 }
 
+/** Retryable even though the response arrived: transient free-model quirks. */
+const RETRYABLE_OUTPUT_ERRORS = new Set(['No usable output', 'Invalid provider response']);
+const MAX_ATTEMPTS = 3;
+const RETRY_DELAY_MS = 400;
+
 /**
  * One chat completion through the configured provider.
  *
  * - Short, configurable timeout via AbortSignal.timeout.
  * - 429/401/402 are never retried (no quota/billing circumvention).
- * - 5xx is retryable at most once by the caller if it chooses.
+ * - Network/timeout/5xx failures and empty or malformed bodies are retried
+ *   up to MAX_ATTEMPTS total: the free model pool routes each request to a
+ *   different model, so a fresh attempt usually lands on a healthy one.
  * - Provider credentials are never logged or returned.
  */
 export async function complete(
@@ -51,6 +58,28 @@ export async function complete(
   const config = providerConfig();
   if (!config) throw new ProviderError('AI is disabled or not configured', false);
 
+  let lastError: ProviderError;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+    try {
+      return await attemptComplete(config, system, data, fetcher, timeoutMs);
+    } catch (error) {
+      lastError = error instanceof ProviderError ? error : new ProviderError('Provider unavailable', true);
+      const retryable = lastError.retryable || RETRYABLE_OUTPUT_ERRORS.has(lastError.message);
+      if (!retryable || attempt === MAX_ATTEMPTS) throw lastError;
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+    }
+  }
+  /* istanbul ignore next — loop always returns or throws. */
+  throw lastError!;
+}
+
+async function attemptComplete(
+  config: OpenRouterConfig,
+  system: string,
+  data: string,
+  fetcher: typeof fetch,
+  timeoutMs: number,
+): Promise<ChatResult> {
   let response: Response;
   try {
     response = await fetcher(config.url, {
@@ -73,8 +102,7 @@ export async function complete(
         stream: false,
       }),
     });
-  } catch (error) {
-    if (error instanceof ProviderError) throw error;
+  } catch {
     throw new ProviderError('Provider unavailable', true);
   }
 

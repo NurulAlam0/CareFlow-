@@ -132,6 +132,21 @@ function parseGatewayResponse(text: string): GatewayResponse {
   return validated.data;
 }
 
+export function sandboxGatewayRejectionMessage(diagnostics: unknown): string {
+  const failedReason =
+    diagnostics !== null
+    && typeof diagnostics === 'object'
+    && 'failedreason' in diagnostics
+    && typeof diagnostics.failedreason === 'string'
+      ? diagnostics.failedreason.trim().toLowerCase()
+      : '';
+
+  if (failedReason === 'store password credential mismatch.') {
+    return 'The configured SSLCommerz Sandbox Store ID and Store Password do not match.';
+  }
+  return 'The payment gateway rejected the session request.';
+}
+
 export async function initiateSandboxSession(
   params: InitiateSessionRequest,
   config: SslCommerzConfig = loadConfig(),
@@ -140,8 +155,11 @@ export async function initiateSandboxSession(
 
   const body = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
+    if (key === 'store_id' || key === 'store_passwd') continue;
     body.set(key, value);
   }
+  body.set('store_id', config.storeId);
+  body.set('store_passwd', config.storePassword);
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);

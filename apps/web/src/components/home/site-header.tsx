@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { useAuth, type CareFlowRole } from '@/providers/auth-provider';
 
 const NAV_ITEMS = [
   { href: '#top', label: 'Home' },
@@ -11,6 +13,14 @@ const NAV_ITEMS = [
   { href: '#about', label: 'About Us' },
   { href: '#contact', label: 'Contact' },
 ];
+
+/** Where each signed-in role lands: dashboard always, profile when it exists. */
+const ACCOUNT: Record<CareFlowRole, { label: string; dashboard: string; profile?: string }> = {
+  admin: { label: 'Administrator', dashboard: '/admin/dashboard' },
+  doctor: { label: 'Doctor', dashboard: '/doctor/dashboard', profile: '/doctor/profile' },
+  receptionist: { label: 'Receptionist', dashboard: '/receptionist/dashboard' },
+  patient: { label: 'Patient portal', dashboard: '/patient/dashboard', profile: '/patient/profile' },
+};
 
 function MenuIcon() {
   return (
@@ -39,8 +49,124 @@ function BrandMark() {
   );
 }
 
+function DashboardIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" />
+      <rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" />
+    </svg>
+  );
+}
+
+function ProfileIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" />
+    </svg>
+  );
+}
+
+function SignOutIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" />
+    </svg>
+  );
+}
+
+function ChevronIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  );
+}
+
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { user, loading, signOut } = useAuth();
+  const pathname = usePathname();
+  const accountRef = useRef<HTMLDivElement>(null);
+
+  const account = user ? ACCOUNT[user.role] : null;
+  const initial = (user?.fullName || user?.email || '?').trim().slice(0, 1).toUpperCase();
+
+  // Close the account menu on outside click and on Escape.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (accountRef.current && !accountRef.current.contains(event.target as Node)) setMenuOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
+
+  // Navigating anywhere (portal links included) should never leave a stale menu open.
+  useEffect(() => { setMenuOpen(false); setOpen(false); }, [pathname]);
+
+  async function handleSignOut() {
+    setMenuOpen(false);
+    setOpen(false);
+    await signOut();
+  }
+
+  const signedInActions = account && user ? (
+    <div className="hf-account" ref={accountRef}>
+      <button
+        type="button"
+        className="hf-account-trigger"
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        aria-controls="account-menu"
+        onClick={() => setMenuOpen((value) => !value)}
+      >
+        <span className="hf-account-avatar" aria-hidden="true">{initial}</span>
+        <span className="hf-account-name hf-hide-sm">{user.fullName || user.email || 'My account'}</span>
+        <span className="hf-account-caret" aria-hidden="true"><ChevronIcon /></span>
+      </button>
+      {menuOpen && (
+        <div className="hf-account-menu" id="account-menu" role="menu">
+          <div className="hf-account-summary">
+            <span className="hf-account-avatar" aria-hidden="true">{initial}</span>
+            <span style={{ minWidth: 0 }}>
+              <strong>{user.fullName || 'CareFlow user'}</strong>
+              <small>{user.email || user.phone || account.label}</small>
+            </span>
+          </div>
+          <Link role="menuitem" href={account.dashboard} onClick={() => setMenuOpen(false)}>
+            <DashboardIcon /> Dashboard
+          </Link>
+          {account.profile && (
+            <Link role="menuitem" href={account.profile} onClick={() => setMenuOpen(false)}>
+              <ProfileIcon /> My profile
+            </Link>
+          )}
+          <div className="hf-account-divider" />
+          <button type="button" role="menuitem" className="hf-account-signout" onClick={() => void handleSignOut()}>
+            <SignOutIcon /> Sign out
+          </button>
+        </div>
+      )}
+    </div>
+  ) : null;
+
+  const guestActions = !loading ? (
+    <>
+      <Link className="hf-btn hf-btn-ghost hf-hide-sm" href="/auth/login">Sign In</Link>
+      <Link className="hf-btn hf-btn-secondary hf-hide-sm" href="/auth/register">Register</Link>
+    </>
+  ) : (
+    // Keeps the layout from flashing "Sign In" while the session restores.
+    <span className="hf-skeleton hf-hide-sm" aria-hidden="true" style={{ width: 78, height: 38, borderRadius: 8 }} />
+  );
 
   return (
     <header className="hf-header">
@@ -55,8 +181,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="hf-nav-actions">
-          <Link className="hf-btn hf-btn-ghost hf-hide-sm" href="/auth/login">Sign In</Link>
-          <Link className="hf-btn hf-btn-secondary hf-hide-sm" href="/auth/register">Register</Link>
+          {signedInActions ?? guestActions}
           <Link className="hf-btn hf-btn-primary hf-hide-sm" href="/patient/book-appointment">Book Appointment</Link>
           <button
             type="button"
@@ -76,8 +201,20 @@ export function SiteHeader() {
             <a key={item.href} href={item.href} onClick={() => setOpen(false)}>{item.label}</a>
           ))}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
-            <Link className="hf-btn hf-btn-ghost" href="/auth/login" onClick={() => setOpen(false)}>Sign In</Link>
-            <Link className="hf-btn hf-btn-secondary" href="/auth/register" onClick={() => setOpen(false)}>Register</Link>
+            {signedInActions ? (
+              <>
+                <Link className="hf-btn hf-btn-secondary" href={account!.dashboard} onClick={() => setOpen(false)}>Dashboard</Link>
+                {account!.profile && (
+                  <Link className="hf-btn hf-btn-secondary" href={account!.profile} onClick={() => setOpen(false)}>My profile</Link>
+                )}
+                <button type="button" className="hf-btn hf-btn-ghost" onClick={() => void handleSignOut()}>Sign out</button>
+              </>
+            ) : (
+              <>
+                <Link className="hf-btn hf-btn-ghost" href="/auth/login" onClick={() => setOpen(false)}>Sign In</Link>
+                <Link className="hf-btn hf-btn-secondary" href="/auth/register" onClick={() => setOpen(false)}>Register</Link>
+              </>
+            )}
             <Link className="hf-btn hf-btn-primary" href="/patient/book-appointment" onClick={() => setOpen(false)}>Book Appointment</Link>
           </div>
         </nav>

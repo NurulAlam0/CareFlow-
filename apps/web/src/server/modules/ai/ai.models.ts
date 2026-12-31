@@ -20,7 +20,7 @@ const aiAgentRunSchema = new Schema(
     agent: { type: String, required: true, maxlength: 80 },
     /** SHA-256 of the normalized server-prepared facts (one-way, never the prompt). */
     inputHash: { type: String, required: true, maxlength: 128 },
-    model: { type: String, required: true, maxlength: 120 },
+    model: { type: String, default: '', maxlength: 120 },
     mode: { type: String, enum: ['live', 'fallback'], required: true },
     status: { type: String, required: true, maxlength: 40 },
     durationMs: { type: Number, required: true, min: 0 },

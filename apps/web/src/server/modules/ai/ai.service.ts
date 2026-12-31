@@ -7,6 +7,7 @@
 import { aiEnv } from './ai.config';
 import { AIDailyQuota, AiAgentRun } from './ai.models';
 import { ProviderError, type ChatResult, complete } from './gateway';
+import { AI_OUTPUT_CONTRACT } from './output-contract';
 import { reserveQuota, cacheGet, cacheKey, cacheSet, type QuotaCollection } from './quota';
 import { AppError } from '../../errors/app-error';
 import { createHash } from 'node:crypto';
@@ -121,7 +122,7 @@ export async function runAI({
   const runCollection = deps.runCollection ?? AiAgentRun;
   const cacheTtlMs = deps.cacheTtlMs ?? 5 * 60 * 1000;
 
-  const recordRun = async (status: string, mode: 'live' | 'fallback', durationMs: number, model?: string) => {
+  const recordRun = async (status: string, mode: 'live' | 'fallback', durationMs: number, model?: string, detail?: string) => {
     try {
       await runCollection.create([
         {
@@ -132,6 +133,8 @@ export async function runAI({
           mode,
           status,
           durationMs,
+          // Provider failure reason only (e.g. "No usable output") — never prompt data.
+          ...(detail ? { summary: detail.slice(0, 200) } : {}),
         },
       ]);
     } catch {
@@ -206,56 +209,75 @@ export async function runAI({
     })
     : task;
   const providerSystem = agent === 'patient-ai'
-    ? 'You are CareFlow’s patient assistant. Explain only the supplied public directory and availability facts. Do not diagnose, give treatment advice, or claim to know private patient records. Reference evidence IDs exactly as supplied.'
+    ? 'You are CareFlow’s patient assistant. Explain only the supplied public directory and availability facts. Do not diagnose, give treatment advice, or claim to know private patient records. Reference evidence IDs exactly as supplied. ' + AI_OUTPUT_CONTRACT
     : system;
   const allowedEvidenceIds = agent === 'patient-ai'
     ? normalizedFacts.map((fact) => fact.id)
     : evidenceIds;
 
-  let reply: ChatResult;
-  try {
-    reply = await completeFn(providerSystem, JSON.stringify({ task: providerTask, facts: normalizedFacts }));
-  } catch (error) {
-    const durationMs = Date.now() - start;
-    if (error instanceof ProviderError) {
-      await recordRun(error.retryable ? 'provider_timeout' : 'provider_error', 'fallback', durationMs);
-      safeLog('ai.provider_error', { agent, userId, retryable: error.retryable, requestId });
-    } else {
-      await recordRun('provider_error', 'fallback', durationMs);
-      safeLog('ai.provider_error', { agent, userId, unexpected: true, requestId });
+  // Free models sometimes answer with prose instead of the JSON contract, so a
+  // malformed reply gets one fresh provider attempt before we fall back.
+  const MAX_PROVIDER_ATTEMPTS = 2;
+  let reply: ChatResult | undefined;
+  let output: AiOutput | undefined;
+  let durationMs = Date.now() - start;
+
+  for (let attempt = 1; attempt <= MAX_PROVIDER_ATTEMPTS; attempt += 1) {
+    try {
+      reply = await completeFn(providerSystem, JSON.stringify({ task: providerTask, facts: normalizedFacts }));
+    } catch (error) {
+      durationMs = Date.now() - start;
+      if (error instanceof ProviderError) {
+        await recordRun(error.retryable ? 'provider_timeout' : 'provider_error', 'fallback', durationMs, undefined, error.message);
+        safeLog('ai.provider_error', { agent, userId, retryable: error.retryable, requestId, detail: error.message });
+      } else {
+        await recordRun('provider_error', 'fallback', durationMs, undefined, (error as Error)?.message);
+        safeLog('ai.provider_error', { agent, userId, unexpected: true, requestId });
+      }
+      return fallback('provider_error');
     }
-    return fallback('provider_error');
+
+    durationMs = Date.now() - start;
+
+    // 6. Strict structured output validation.
+    try {
+      const raw = reply.text.trim().replace(/^\x60\x60\x60(?:json)?\s*/i, '').replace(/\s*\x60\x60\x60$/, '');
+      output = AiOutputSchema.parse(JSON.parse(raw));
+    } catch {
+      if (attempt < MAX_PROVIDER_ATTEMPTS) {
+        safeLog('ai.invalid_output_retry', { agent, userId, requestId });
+        continue;
+      }
+      await recordRun('invalid_output', 'fallback', durationMs, reply.model);
+      safeLog('ai.invalid_output', { agent, userId, requestId });
+      return fallback('invalid_output', reply.model);
+    }
+
+    // 7. Evidence IDs must come from the server-provided allowlist.
+    const allowed = new Set(allowedEvidenceIds);
+    const invalidEvidence = output.suggestions.some((suggestion) =>
+      suggestion.evidenceIds.some((id) => !allowed.has(id)),
+    );
+    if (invalidEvidence) {
+      if (attempt < MAX_PROVIDER_ATTEMPTS) {
+        safeLog('ai.invalid_evidence_retry', { agent, userId, requestId });
+        continue;
+      }
+      await recordRun('invalid_evidence', 'fallback', durationMs, reply.model);
+      safeLog('ai.invalid_evidence', { agent, userId, requestId });
+      return fallback('invalid_evidence', reply.model);
+    }
+    break;
   }
 
-  const durationMs = Date.now() - start;
-
-  // 6. Strict structured output validation.
-  let output: AiOutput;
-  try {
-    const raw = reply.text.trim().replace(/^\x60\x60\x60(?:json)?\s*/i, '').replace(/\s*\x60\x60\x60$/, '');
-    output = AiOutputSchema.parse(JSON.parse(raw));
-  } catch {
-    await recordRun('invalid_output', 'fallback', durationMs, reply.model);
-    safeLog('ai.invalid_output', { agent, userId, requestId });
-    return fallback('invalid_output', reply.model);
-  }
-
-  // 7. Evidence IDs must come from the server-provided allowlist.
-  const allowed = new Set(allowedEvidenceIds);
-  const invalidEvidence = output.suggestions.some((suggestion) =>
-    suggestion.evidenceIds.some((id) => !allowed.has(id)),
-  );
-  if (invalidEvidence) {
-    await recordRun('invalid_evidence', 'fallback', durationMs, reply.model);
-    safeLog('ai.invalid_evidence', { agent, userId, requestId });
-    return fallback('invalid_evidence', reply.model);
-  }
+  const validatedReply = reply!;
+  const validatedOutput = output!;
 
   const result: AiRunResult = {
     mode: 'live',
-    provider: reply.provider,
-    model: reply.model,
-    output,
+    provider: validatedReply.provider,
+    model: validatedReply.model,
+    output: validatedOutput,
     evidence: normalizedFacts,
     generatedAt,
   };
@@ -263,7 +285,7 @@ export async function runAI({
   cacheSet(cacheKeyHex, result, cacheTtlMs);
 
   try {
-    await recordRun('ok', 'live', durationMs, reply.model);
+    await recordRun('ok', 'live', durationMs, validatedReply.model);
   } catch {
     // Best-effort audit metadata.
   }

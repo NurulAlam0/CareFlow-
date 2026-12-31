@@ -7,6 +7,7 @@ import { Department } from '../departments/department.model';
 import { DoctorProfile } from '../doctors/doctor-profile.model';
 import { PatientProfile } from '../patients/patient-profile.model';
 import { DoctorSlot } from '../schedules/doctor-slot.model';
+import { MedicalIntake } from '../medical-intake/medical-intake.model';
 import { User } from '../users/user.model';
 import { Appointment } from './appointment.model';
 import { QueueCounter } from './queue-counter.model';
@@ -324,7 +325,8 @@ export async function listAppointments(auth: AuthContext, options: {
     Appointment.countDocuments(filter),
   ]);
 
-  const shaped = await Promise.all(items.map((item: any) => shapeAppointment(item)));
+  const intakeStatuses = await loadIntakeStatuses(items.map((item: any) => item._id), auth.role);
+  const shaped = await Promise.all(items.map((item: any) => shapeAppointment(item, intakeStatuses.get(String(item._id)) ?? null)));
   return { items: shaped, pagination: { page: options.page, limit: options.limit, total, pages: Math.ceil(total / options.limit) } };
 }
 
@@ -352,7 +354,8 @@ export async function getAppointmentById(auth: AuthContext, id: string) {
     throw new AppError(403, 'FORBIDDEN', 'You do not have permission to perform this action.');
   }
 
-  return shapeAppointment(appointment);
+  const intakeStatuses = await loadIntakeStatuses([appointment._id], auth.role);
+  return shapeAppointment(appointment, intakeStatuses.get(String(appointment._id)) ?? null);
 }
 
 /**
@@ -509,7 +512,32 @@ export async function confirmAppointmentForPayment(
   }
 }
 
-async function shapeAppointment(item: any) {
+/**
+ * Intake submission status for the given appointments, used to tell the patient
+ * "still to send" vs "sent" and the doctor "symptoms received" without a second
+ * request per row. Only the owning patient and the assigned doctor may see it —
+ * admin/receptionist are denied intake access by the medical-intake service, so
+ * they get an empty map here too.
+ */
+async function loadIntakeStatuses(
+  ids: unknown[],
+  role: string,
+): Promise<Map<string, 'draft' | 'submitted' | 'reviewed'>> {
+  const map = new Map<string, 'draft' | 'submitted' | 'reviewed'>();
+  if (role !== 'patient' && role !== 'doctor') return map;
+  const objectIds = ids
+    .filter((id) => id && mongoose.isValidObjectId(String(id)))
+    .map((id) => new mongoose.Types.ObjectId(String(id)));
+  if (!objectIds.length) return map;
+  const rows = await MedicalIntake
+    .find({ appointmentId: { $in: objectIds } })
+    .select('appointmentId status')
+    .lean();
+  for (const row of rows) map.set(String(row.appointmentId), row.status as 'draft' | 'submitted' | 'reviewed');
+  return map;
+}
+
+async function shapeAppointment(item: any, intakeStatus: string | null = null) {
   const slot = item.slotId && typeof item.slotId === 'object' ? item.slotId : null;
   const patient = item.patientId && typeof item.patientId === 'object' ? item.patientId : null;
   const doctor = item.doctorId && typeof item.doctorId === 'object' ? item.doctorId : null;
@@ -542,6 +570,7 @@ async function shapeAppointment(item: any) {
     consultationStartedAt: item.consultationStartedAt ?? null,
     queueUpdatedAt: item.queueUpdatedAt ?? null,
     reason: item.reason ?? null,
+    intakeStatus,
     startsAt: slot?.startsAt ? new Date(slot.startsAt).toISOString() : null,
     endsAt: slot?.endsAt ? new Date(slot.endsAt).toISOString() : null,
     consultationFeeMinor: item.consultationFeeMinor ?? null,

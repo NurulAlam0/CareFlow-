@@ -2,6 +2,7 @@ import { toHospitalWallTime } from '@/lib/hospital-timezone';
 import { AppError } from '@/server/errors/app-error';
 import type { AuthContext } from '@/server/auth/authenticate';
 import { runAI } from '../ai.service';
+import { AI_OUTPUT_CONTRACT } from '../output-contract';
 import { EvidenceSchema, type Evidence } from '../ai.validation';
 import type { ReceptionQueueBriefInput } from './reception-queue-brief.validation';
 
@@ -180,7 +181,7 @@ export async function runReceptionQueueBriefAgent({
     aiResult = await runAi({
       agent: 'reception-queue-brief',
       task: 'Generate a short operational queue brief for the receptionist, covering the waiting queue, longest wait, doctor/department workload, and threshold warnings.',
-      system: 'You are a hospital operations assistant. Only describe real queue facts from the supplied evidence. Do not invent patient names, IDs, wait times, or queue counts. Do not give diagnosis, clinical urgency, or treatment recommendations. Reference evidence IDs exactly as provided.',
+      system: 'You are a hospital operations assistant. Only describe real queue facts from the supplied evidence. Do not invent patient names, IDs, wait times, or queue counts. Do not give diagnosis, clinical urgency, or treatment recommendations. Reference evidence IDs exactly as provided. ' + AI_OUTPUT_CONTRACT,
       facts,
       evidenceIds,
       userId: auth.userId,

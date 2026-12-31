@@ -437,6 +437,26 @@ test('bare browser success redirect without gateway identifiers does not confirm
   assert.equal(await confirmationAuditCount(String(appointment._id)), 0);
 });
 
+test('callback carrying the gateway origin is not rejected by the CSRF origin check', async () => {
+  const { appointment, transaction } = await createAwaiting({ patientId: profileA._id, feeMinor: 56500 });
+  const request = new Request(
+    `http://localhost:3000/api/v1/payments/callback/success?${new URLSearchParams({
+      status: 'VALID',
+      amount: '565.00',
+      currency: 'BDT',
+    }).toString()}`,
+    { method: 'GET', headers: { origin: 'https://sandbox.sslcommerz.com' } },
+  );
+
+  const response = await callbackSuccess(request, {});
+  assert.notEqual(response.status, 403);
+  assert.equal(response.status, 303);
+
+  const updated = await PaymentTransaction.findById(transaction._id).lean();
+  assert.equal(updated!.status, 'awaiting_payment');
+  assert.equal((await Appointment.findById(appointment._id).lean())!.status, 'BOOKED');
+});
+
 test('browser success callback with a verified val_id confirms the appointment', async () => {
   const { appointment, transaction, tranId } = await createAwaiting({ patientId: profileA._id, feeMinor: 57000 });
   mockValidation(validValidation(tranId, 57000));
@@ -454,6 +474,7 @@ test('browser success callback with a verified val_id confirms the appointment',
     {},
   );
   assert.equal(response.status, 303);
+  assert.equal(response.headers.get('location'), `/payment/success?reference=${tranId}`);
 
   const updated = await PaymentTransaction.findById(transaction._id).lean();
   assert.equal(updated!.status, 'paid');

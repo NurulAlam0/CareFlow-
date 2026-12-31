@@ -34,12 +34,24 @@ async function resolveParams(context?: RouteContext): Promise<RouteParams> {
  * Wraps a Route Handler with the cross-cutting behaviour the Express pipeline
  * provided: request id generation/propagation, origin (CSRF) rejection and a
  * single error boundary that always answers with the CareFlow envelope.
+ *
+ * `skipOriginCheck` is reserved for gateway-facing payment callbacks: the
+ * payment provider posts them from its own origin, and the handlers never trust
+ * the payload — every notification is re-verified server-side with the gateway
+ * before any status changes, so a browser CSRF origin adds nothing there.
  */
-export function routeHandler(handler: (args: RouteHandlerArgs) => Promise<Response>) {
+export type RouteHandlerOptions = {
+  skipOriginCheck?: boolean;
+};
+
+export function routeHandler(
+  handler: (args: RouteHandlerArgs) => Promise<Response>,
+  options: RouteHandlerOptions = {},
+) {
   return async (request: Request, context?: RouteContext): Promise<Response> => {
     const requestId = resolveRequestId(request);
     try {
-      assertAllowedOrigin(request);
+      if (!options.skipOriginCheck) assertAllowedOrigin(request);
       const params = await resolveParams(context);
       return await handler({ request, params, requestId });
     } catch (error) {

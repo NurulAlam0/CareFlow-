@@ -2,6 +2,7 @@ import { toHospitalWallTime } from '@/lib/hospital-timezone';
 import { AppError } from '@/server/errors/app-error';
 import type { AuthContext } from '@/server/auth/authenticate';
 import { runAI } from '../ai.service';
+import { AI_OUTPUT_CONTRACT } from '../output-contract';
 import type { PatientAiPublicContext } from '../ai.service';
 import { EvidenceSchema, type Evidence } from '../ai.validation';
 import type { PatientAiChatInput } from './patient-ai.validation';
@@ -799,7 +800,7 @@ export async function runPatientAiAgent({
     aiResult = await runAi({
       agent: 'patient-ai',
       task: 'Summarize the supplied public directory and availability information.',
-      system: 'Describe only the supplied public directory and availability information. Do not diagnose or provide treatment advice.',
+      system: 'Describe only the supplied public directory and availability information. Do not diagnose or provide treatment advice. ' + AI_OUTPUT_CONTRACT,
       facts: [],
       evidenceIds: [],
       userId: auth.userId,

@@ -1,12 +1,13 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarPlus, RefreshCw } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { PortalShell } from '@/components/portal-shell';
 import { RequireRole } from '@/components/require-role';
 import { apiRequest } from '@/lib/api';
 import { isHospitalDate, toHospitalWallTime } from '@/lib/hospital-timezone';
+import { TIME_PREFERENCE_LABELS, isTimePreference, matchesTimePreference, type TimePreference } from '@/lib/time-preference';
 
 type Department = { _id: string; name: string; slug?: string };
 
@@ -56,7 +57,7 @@ function BookAppointmentFlow() {
   const [departmentId, setDepartmentId] = useState('');
   const [doctorId, setDoctorId] = useState('');
   const [date, setDate] = useState('');
-  const [timePreference, setTimePreference] = useState<'morning' | 'afternoon' | 'evening' | ''>('');
+  const [timePreference, setTimePreference] = useState<TimePreference | ''>('');
   const [reason, setReason] = useState('');
 
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -187,6 +188,17 @@ function BookAppointmentFlow() {
   }, [doctorId, date]);
 
   useEffect(() => { void loadSlots(); }, [loadSlots]);
+
+  // The grid follows the chosen time window; the full fetch stays in `slots`
+  // so switching back to "Any time" never refetches or loses the other slots.
+  const visibleSlots = useMemo(
+    () => (timePreference ? slots.filter((slot) => matchesTimePreference(slot.startsAt, timePreference)) : slots),
+    [slots, timePreference],
+  );
+
+  // A window change can hide the current pick — clear it instead of leaving a
+  // review panel for a slot that is no longer listed.
+  useEffect(() => { setSelectedSlotId(''); }, [timePreference]);
 
   const bookAppointment = useCallback(async () => {
     if (!selectedSlotId || bookingLoading || bookingResult) return;
@@ -355,14 +367,22 @@ function BookAppointmentFlow() {
               <select
                 id="booking-time-preference"
                 value={timePreference}
-                onChange={(event) => setTimePreference(event.target.value as any)}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setTimePreference(isTimePreference(value) ? value : '');
+                }}
                 disabled={!doctorId || !date}
               >
                 <option value="">Any time</option>
-                <option value="morning">Morning (06:00–12:00)</option>
-                <option value="afternoon">Afternoon (12:00–18:00)</option>
-                <option value="evening">Evening (18:00–22:00)</option>
+                {(Object.keys(TIME_PREFERENCE_LABELS) as TimePreference[]).map((key) => (
+                  <option key={key} value={key}>{TIME_PREFERENCE_LABELS[key]}</option>
+                ))}
               </select>
+              <span className="field-hint">
+                {timePreference
+                  ? `Showing only ${TIME_PREFERENCE_LABELS[timePreference].replace(/\s*\(.*\)$/, '').toLowerCase()} slots (Asia/Dhaka).`
+                  : 'Filters the slots listed below. All times are Asia/Dhaka.'}
+              </span>
             </div>
           </div>
 
@@ -394,13 +414,27 @@ function BookAppointmentFlow() {
                 Nothing is bookable on {date} for this doctor. Try another date.
               </div>
             )}
-            {doctorId && date && !slotsLoading && !slotsError && slots.length > 0 && (
+            {doctorId && date && !slotsLoading && !slotsError && slots.length > 0 && visibleSlots.length === 0 && (
+              <div className="empty-state">
+                <strong>No {timePreference ? TIME_PREFERENCE_LABELS[timePreference].replace(/\s*\(.*\)$/, '').toLowerCase() : ''} slots on {date}</strong>
+                {slots.length} other {slots.length === 1 ? 'slot is' : 'slots are'} available that day, but none fall inside the
+                selected time window.
+                <div style={{ marginTop: 14 }}>
+                  <button type="button" className="secondary-button" onClick={() => setTimePreference('')}>
+                    Show all times of the day
+                  </button>
+                </div>
+              </div>
+            )}
+            {doctorId && date && !slotsLoading && !slotsError && visibleSlots.length > 0 && (
               <>
                 <p className="cell-sub" style={{ margin: '0 0 10px' }}>
-                  {slots.length} available {slots.length === 1 ? 'slot' : 'slots'} on {date} — pick one to review it.
+                  {visibleSlots.length === slots.length
+                    ? `${slots.length} available ${slots.length === 1 ? 'slot' : 'slots'} on ${date} — pick one to review it.`
+                    : `${visibleSlots.length} of ${slots.length} slots on ${date} match your time preference — pick one to review it.`}
                 </p>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10 }}>
-                  {slots.map((slot) => {
+                  {visibleSlots.map((slot) => {
                     const active = slot._id === selectedSlotId;
                     return (
                       <button
@@ -423,7 +457,7 @@ function BookAppointmentFlow() {
                 </div>
               </>
             )}
-            {doctorId && date && !slotsLoading && !slotsError && slots.length > 0 && (
+            {doctorId && date && !slotsLoading && !slotsError && visibleSlots.length > 0 && (
               <div style={{ marginTop: 14 }}>
                 <button
                   type="button"

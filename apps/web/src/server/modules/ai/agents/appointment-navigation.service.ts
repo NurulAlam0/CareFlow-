@@ -1,31 +1,20 @@
 import { toHospitalWallTime } from '@/lib/hospital-timezone';
+import { TIME_PREFERENCE_WINDOWS, minutesOfHospitalWallTime } from '@/lib/time-preference';
 import { AppError } from '@/server/errors/app-error';
 import type { AuthContext } from '@/server/auth/authenticate';
 import { runAI } from '../ai.service';
+import { AI_OUTPUT_CONTRACT } from '../output-contract';
 import { EvidenceSchema, type Evidence } from '../ai.validation';
 import type { AppointmentNavigationInput } from './appointment-navigation.validation';
-
-const TIME_PREFERENCE_WINDOWS: Record<string, { start: number; end: number }> = {
-  morning: { start: 6 * 60, end: 12 * 60 },
-  afternoon: { start: 12 * 60, end: 18 * 60 },
-  evening: { start: 18 * 60, end: 22 * 60 },
-};
-
-function minutesOfWallTime(isoString: string): number {
-  const wall = toHospitalWallTime(isoString);
-  const match = /T(\d{2}):(\d{2})/.exec(wall);
-  if (!match) return -1;
-  return Number(match[1]) * 60 + Number(match[2]);
-}
 
 function filterByTimePreference(
   slots: Array<{ _id: string; startsAt: string; endsAt: string }>,
   preference?: string,
 ) {
-  if (!preference || !TIME_PREFERENCE_WINDOWS[preference]) return slots;
-  const { start, end } = TIME_PREFERENCE_WINDOWS[preference];
+  if (!preference || !(preference in TIME_PREFERENCE_WINDOWS)) return slots;
+  const { start, end } = TIME_PREFERENCE_WINDOWS[preference as keyof typeof TIME_PREFERENCE_WINDOWS];
   return slots.filter((slot) => {
-    const m = minutesOfWallTime(slot.startsAt);
+    const m = minutesOfHospitalWallTime(slot.startsAt);
     return m >= start && m < end;
   });
 }
@@ -189,7 +178,7 @@ export async function runAppointmentNavigationAgent({
     aiResult = await runAi({
       agent: 'appointment-navigation',
       task: 'Explain available appointment options matching the patient\u2019s department, date and time preference.',
-      system: 'You are a helpful hospital appointment assistant. Only describe real available slots from the supplied facts. Do not invent doctors, dates, or slots. Reference evidence IDs exactly as provided.',
+      system: 'You are a helpful hospital appointment assistant. Only describe real available slots from the supplied facts. Do not invent doctors, dates, or slots. Reference evidence IDs exactly as provided. ' + AI_OUTPUT_CONTRACT,
       facts,
       evidenceIds,
       userId: auth.userId,

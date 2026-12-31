@@ -120,6 +120,7 @@ type AppointmentRecord = {
   appointmentDate: string;
   serialNumber: number;
   status: string;
+  consultationFeeMinor?: number | null;
 };
 
 type SlotTimes = { startsAt: Date; endsAt: Date };
@@ -193,16 +194,22 @@ function durationBetween(times: SlotTimes): number {
 
 async function evaluateEligibility(appointment: AppointmentRecord): Promise<Eligibility> {
   const confirmed = appointment.status === 'CONFIRMED';
+  const feePayable = typeof appointment.consultationFeeMinor === 'number' && appointment.consultationFeeMinor > 0;
   const paid = await PaymentTransaction
     .findOne({ appointmentId: appointment._id, status: 'paid' })
     .select('_id')
     .lean();
-  const paymentVerified = Boolean(paid);
+  // A fee-free appointment never passes through the gateway, so there is
+  // nothing to verify — BOOKED is its final, payable state.
+  const paymentVerified = !feePayable || Boolean(paid);
+  // Paid appointments must be CONFIRMED by the payment callback; free ones
+  // stay BOOKED forever and would otherwise never be able to consult.
+  const stateOk = confirmed || (!feePayable && appointment.status === 'BOOKED');
 
   if (TERMINAL_APPOINTMENT_STATUSES.has(appointment.status)) {
     return { eligible: false, confirmed, paymentVerified, reason: 'This consultation is closed.' };
   }
-  if (!confirmed) {
+  if (!stateOk) {
     return {
       eligible: false,
       confirmed,

@@ -80,4 +80,4 @@ export const POST = routeHandler(async ({ request, requestId }) => {
     outcome: result.outcome,
     status: result.status,
   }, requestId);
-});
+}, { skipOriginCheck: true });

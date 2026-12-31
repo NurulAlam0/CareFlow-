@@ -2,6 +2,7 @@ import { test, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   initiateSandboxSession,
+  sandboxGatewayRejectionMessage,
   type SslCommerzConfig,
   type InitiateSessionRequest,
   SslCommerzGatewayError,
@@ -114,6 +115,40 @@ test('sends POST to sandbox endpoint with form-urlencoded body', async () => {
   assert.equal(result.sessionKey, 'sess_123');
   assert.equal(result.gatewayPageURL.hostname, 'sandbox.sslcommerz.com');
   assert.equal(result.gatewayPageURL.protocol, 'https:');
+});
+
+test('uses configured Sandbox credentials even when request parameters contain empty credentials', async () => {
+  let capturedBody: string | null = null;
+  globalThis.fetch = mock.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+    capturedBody = init?.body instanceof URLSearchParams ? init.body.toString() : String(init?.body ?? '');
+    return Promise.resolve(new Response(JSON.stringify({
+      status: 'SUCCESS',
+      sessionkey: 'sess_configured_credentials',
+      GatewayPageURL: 'https://sandbox.sslcommerz.com/gwprocess/v4/gateway.php?sessionkey=sess_configured_credentials',
+    })));
+  });
+
+  await initiateSandboxSession({
+    ...baseParams,
+    store_id: '',
+    store_passwd: '',
+  }, baseConfig);
+
+  const parsedBody = new URLSearchParams(capturedBody ?? '');
+  assert.equal(parsedBody.get('store_id'), baseConfig.storeId);
+  assert.equal(parsedBody.get('store_passwd'), baseConfig.storePassword);
+});
+
+test('explains Sandbox Store ID/password mismatch without exposing gateway diagnostics', () => {
+  assert.equal(
+    sandboxGatewayRejectionMessage({ status: 'FAILED', failedreason: 'Store Password credential mismatch.' }),
+    'The configured SSLCommerz Sandbox Store ID and Store Password do not match.',
+  );
+  assert.equal(
+    sandboxGatewayRejectionMessage({ status: 'FAILED', failedreason: 'Invalid amount.' }),
+    'The payment gateway rejected the session request.',
+  );
+  assert.equal(sandboxGatewayRejectionMessage('untrusted provider response'), 'The payment gateway rejected the session request.');
 });
 
 test('requires Sandbox mode to be enabled', async () => {

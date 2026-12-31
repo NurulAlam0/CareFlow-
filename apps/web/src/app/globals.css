@@ -40,6 +40,24 @@ html{scroll-behavior:smooth}[id]{scroll-margin-top:88px}[hidden]{display:none !i
 .hf-mobile-nav nav{display:flex;flex-direction:column;gap:12px;font-size:14px;font-weight:500}
 .hf-mobile-nav a{color:var(--text)}.hf-mobile-nav a:hover{color:var(--teal-dark)}
 .hf-mobile-nav .hf-btn{width:100%}
+/* Signed-in account menu in the marketing header */
+.hf-account{position:relative}
+.hf-account-trigger{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);background:#fff;border-radius:30px;padding:5px 11px 5px 5px;font-size:13px;font-weight:600;color:var(--navy);transition:.15s}
+.hf-account-trigger:hover{background:var(--bg)}
+.hf-account-name{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hf-account-avatar{width:30px;height:30px;border-radius:50%;background:#e7f2f1;color:var(--navy);display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+.hf-account-caret{display:inline-flex;color:var(--muted)}
+.hf-account-menu{position:absolute;right:0;top:calc(100% + 10px);min-width:250px;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 18px 44px rgba(23,59,87,.16);padding:8px;z-index:60}
+.hf-account-summary{display:flex;align-items:center;gap:10px;padding:8px 8px 12px;border-bottom:1px solid var(--border);margin-bottom:6px}
+.hf-account-summary span:last-child{min-width:0}
+.hf-account-summary strong{display:block;font-size:13px;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hf-account-summary small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.hf-account-menu a,.hf-account-menu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;padding:10px;border-radius:9px;font-size:13px;font-weight:600;color:var(--text);text-align:left;transition:.15s}
+.hf-account-menu a:hover,.hf-account-menu button:hover{background:var(--bg);color:var(--navy)}
+.hf-account-menu .hf-account-signout{color:var(--danger)}
+.hf-account-menu .hf-account-signout:hover{background:#fff2f2;color:var(--danger)}
+.hf-account-divider{height:1px;background:var(--border);margin:6px 0}
+@media(max-width:639px){.hf-account-name{display:none !important}.hf-account-trigger{padding:5px}}
 .hf-hero{background:#fff;border-bottom:1px solid var(--border)}
 .hf-hero-grid{display:grid;grid-template-columns:1fr;gap:32px;padding:40px 0 56px}
 @media(min-width:1024px){.hf-hero-grid{grid-template-columns:repeat(12,1fr);align-items:center;padding:64px 0 72px}.hf-hero-copy{grid-column:span 6}.hf-hero-media{grid-column:span 6}}

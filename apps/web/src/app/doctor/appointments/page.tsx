@@ -15,6 +15,7 @@ type Appointment = {
   appointmentDate: string;
   queueStatus: string;
   reason: string | null;
+  intakeStatus: string | null;
   startsAt: string | null;
   endsAt: string | null;
   createdAt: string;
@@ -39,6 +40,12 @@ function statusPill(status: string) {
   if (status === 'BOOKED' || status === 'CONFIRMED') return 'status-pill';
   if (status === 'CANCELLED' || status === 'NO_SHOW') return 'status-pill inactive';
   return 'status-pill warning';
+}
+
+function intakePill(status: string | null) {
+  if (status === 'submitted' || status === 'reviewed') return { cls: 'status-pill', label: 'Symptoms received' };
+  if (status === 'draft') return { cls: 'status-pill warning', label: 'Draft in progress' };
+  return { cls: 'status-pill inactive', label: 'No symptoms yet' };
 }
 
 export default function DoctorAppointmentsPage() {
@@ -95,13 +102,14 @@ export default function DoctorAppointmentsPage() {
           ) : (
             <>
               <div className="table-wrap"><table>
-                <thead><tr><th>Date &amp; time</th><th>Serial</th><th>Patient</th><th>Status</th><th>Queue</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Date &amp; time</th><th>Serial</th><th>Patient</th><th>Status</th><th>Symptoms</th><th>Queue</th><th>Actions</th></tr></thead>
                 <tbody>{items.map((a) => (
                   <tr key={a.id}>
                     <td><span className="cell-title">{a.appointmentDate}</span><span className="cell-sub">{timeLabel(a.startsAt)}–{timeLabel(a.endsAt)}</span></td>
                     <td><span className="cell-title">#{a.serialNumber}</span></td>
                     <td><span className="cell-title">{a.patient?.fullName ?? 'Patient'}</span><span className="cell-sub">{a.patient?.patientNumber ?? '—'}</span></td>
                     <td><span className={statusPill(a.status)}>{a.status}</span></td>
+                    <td><span className={intakePill(a.intakeStatus).cls}>{intakePill(a.intakeStatus).label}</span></td>
                     <td><span className="cell-sub">{a.queueStatus}</span></td>
                     <td><Link className="secondary-button" style={{ padding: '8px 10px', display: 'inline-block' }} href={`/doctor/appointments/${a.id}`}>View</Link></td>
                   </tr>

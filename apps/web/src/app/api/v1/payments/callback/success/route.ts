@@ -8,5 +8,11 @@ import { handleCallbackRequest } from '@/server/modules/payments/payment-callbac
  * shared verification service, which re-validates with the gateway before any
  * status change. Duplicate deliveries are idempotent.
  */
-export const GET = routeHandler(({ request, requestId }) => handleCallbackRequest(request, 'callback', requestId));
-export const POST = routeHandler(({ request, requestId }) => handleCallbackRequest(request, 'callback', requestId));
+export const GET = routeHandler(
+  ({ request, requestId }) => handleCallbackRequest(request, 'callback', requestId),
+  { skipOriginCheck: true },
+);
+export const POST = routeHandler(
+  ({ request, requestId }) => handleCallbackRequest(request, 'callback', requestId),
+  { skipOriginCheck: true },
+);

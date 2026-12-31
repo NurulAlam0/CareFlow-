@@ -1,6 +1,18 @@
+'use client';
+
 import Link from 'next/link';
+import { useAuth, type CareFlowRole } from '@/providers/auth-provider';
+
+const DASHBOARD_BY_ROLE: Record<CareFlowRole, string> = {
+  admin: '/admin/dashboard',
+  doctor: '/doctor/dashboard',
+  receptionist: '/receptionist/dashboard',
+  patient: '/patient/dashboard',
+};
 
 export function FinalCta() {
+  const { user, loading } = useAuth();
+
   return (
     <section className="hf-cta">
       <div className="hf-container hf-cta-inner">
@@ -15,7 +27,13 @@ export function FinalCta() {
               <path d="M5 12h14M13 6l6 6-6 6" />
             </svg>
           </Link>
-          <Link className="hf-btn hf-btn-ghost" href="/auth/login">Sign In</Link>
+          {loading ? (
+            <span className="hf-skeleton" aria-hidden="true" style={{ width: 96, height: 40, borderRadius: 8 }} />
+          ) : user ? (
+            <Link className="hf-btn hf-btn-ghost" href={DASHBOARD_BY_ROLE[user.role]}>Go to Dashboard</Link>
+          ) : (
+            <Link className="hf-btn hf-btn-ghost" href="/auth/login">Sign In</Link>
+          )}
         </div>
       </div>
     </section>

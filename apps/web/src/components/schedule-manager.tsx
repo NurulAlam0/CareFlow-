@@ -98,6 +98,9 @@ export function ScheduleManager({ mode }: { mode: 'admin' | 'own' }) {
   const [editingId, setEditingId] = useState('');
   const [form, setForm] = useState<ScheduleForm>(emptyForm);
   const [busy, setBusy] = useState(false);
+  const [slotFromDate, setSlotFromDate] = useState('');
+  const [slotToDate, setSlotToDate] = useState('');
+  const [slotGenerationBusy, setSlotGenerationBusy] = useState(false);
   const [exceptions, setExceptions] = useState<ExceptionItem[]>([]);
   const [exceptionModalOpen, setExceptionModalOpen] = useState(false);
   const [exceptionEditingId, setExceptionEditingId] = useState('');
@@ -227,6 +230,30 @@ export function ScheduleManager({ mode }: { mode: 'admin' | 'own' }) {
       setError(err instanceof ApiError ? err.message : 'Unable to save the schedule.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function generateSlots(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!doctorId) { setError('Select a doctor first.'); return; }
+    if (!slotFromDate || !slotToDate) { setError('Choose both dates for slot generation.'); return; }
+
+    setSlotGenerationBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await apiRequest<{
+        generation: { generated: number; existing: number; blocked: number; removed: number };
+      }>(`/doctors/${doctorId}/slots/generate`, {
+        method: 'POST',
+        body: JSON.stringify({ fromDate: slotFromDate, toDate: slotToDate }),
+      });
+      const { generated, existing, blocked, removed } = result.generation;
+      setNotice(`Saved ${generated} new slots to MongoDB. ${existing} already existed; ${blocked} blocked; ${removed} stale slots removed.`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Unable to generate appointment slots.');
+    } finally {
+      setSlotGenerationBusy(false);
     }
   }
 
@@ -422,6 +449,39 @@ export function ScheduleManager({ mode }: { mode: 'admin' | 'own' }) {
               </tbody>
             </table>
           </div>
+        )}
+      </section>
+
+      <section className="panel" style={{ marginTop: 20 }}>
+        <div className="panel-header">
+          <div>
+            <h2>Generate appointment slots</h2>
+            <p>Create bookable times from active weekly schedules for a date range of up to 31 days. Times are stored in MongoDB as UTC dates and displayed in {HOSPITAL_TIMEZONE}.</p>
+          </div>
+        </div>
+        {canManage && (
+          <form onSubmit={generateSlots} style={{ padding: 20 }}>
+            <div className="form-grid">
+              <div className="field">
+                <label htmlFor="slot-generation-from">From date</label>
+                <input id="slot-generation-from" type="date" value={slotFromDate} onChange={(event) => setSlotFromDate(event.target.value)} required />
+              </div>
+              <div className="field">
+                <label htmlFor="slot-generation-to">To date</label>
+                <input id="slot-generation-to" type="date" value={slotToDate} onChange={(event) => setSlotToDate(event.target.value)} required />
+              </div>
+            </div>
+            {!schedules.some((schedule) => schedule.isActive) && (
+              <p className="cell-sub">Add and activate at least one weekly schedule before generating slots.</p>
+            )}
+            <button
+              type="submit"
+              className="primary-button"
+              disabled={slotGenerationBusy || !schedules.some((schedule) => schedule.isActive) || !slotFromDate || !slotToDate}
+            >
+              <CalendarDays size={15} /> {slotGenerationBusy ? 'Generating…' : 'Generate and save slots'}
+            </button>
+          </form>
         )}
       </section>
 

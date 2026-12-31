@@ -10,6 +10,7 @@ import {
   initiateSandboxSession,
   type InitiateSessionRequest,
   SslCommerzGatewayError,
+  sandboxGatewayRejectionMessage,
   formatAmountMinor,
   validateAmountConstraints,
 } from './sslcommerz-client';
@@ -573,7 +574,11 @@ export async function initiatePaymentSession(
           gatewayDiagnostics: error.diagnostics,
         },
       });
-      throw new AppError(422, 'GATEWAY_REJECTED', 'The payment gateway rejected the session request.');
+      throw new AppError(
+        422,
+        'GATEWAY_REJECTED',
+        sandboxGatewayRejectionMessage(error.diagnostics),
+      );
     }
     // Timeout or ambiguous network failure: leave as session_pending for safe retry.
     throw error;

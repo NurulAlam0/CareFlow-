@@ -427,10 +427,13 @@ export function MedicalIntakePanel({
   appointmentId,
   role,
   appointmentStatus,
+  onIntakeStatusChange,
 }: {
   appointmentId: string;
   role: IntakeRole;
   appointmentStatus: string;
+  /** Reports intake status changes upward so the workspace banner can react. */
+  onIntakeStatusChange?: (status: 'draft' | 'submitted' | 'reviewed' | null) => void;
 }) {
   const [intake, setIntake] = useState<MedicalIntake | null>(null);
   const [documents, setDocuments] = useState<MedicalDocument[]>([]);
@@ -471,6 +474,11 @@ export function MedicalIntakePanel({
       const nextIntake = result.intake ?? null;
       setIntake(nextIntake);
       setDocuments(result.documents ?? []);
+      onIntakeStatusChange?.(
+        nextIntake?.status === 'draft' || nextIntake?.status === 'submitted' || nextIntake?.status === 'reviewed'
+          ? nextIntake.status
+          : null,
+      );
       // A silent refresh must never wipe edits the user is still typing.
       if (!silent || !dirtyRef.current) {
         setForm(formFromIntake(nextIntake));
@@ -486,7 +494,7 @@ export function MedicalIntakePanel({
     } finally {
       if (requestId === requestIdRef.current && !silent) setLoading(false);
     }
-  }, [appointmentId]);
+  }, [appointmentId, onIntakeStatusChange]);
 
   useEffect(() => { void load(); }, [load]);
 
