@@ -263,3 +263,8 @@ html{scroll-behavior:smooth}[id]{scroll-margin-top:88px}[hidden]{display:none !i
 .patient-ai-clear:hover{border-color:var(--navy);color:var(--navy)}
 
 @media(max-width:640px){.patient-ai-panel{width:calc(100vw - 32px);right:16px;bottom:80px;max-height:80vh}}
+.auth-divider{height:auto;display:flex;align-items:center;gap:12px;background:none;color:var(--muted);font-size:11px}
+.auth-divider::before,.auth-divider::after{content:"";height:1px;flex:1;background:var(--border)}
+.google-button{width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 16px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--navy);font-size:13px;font-weight:700;text-decoration:none;transition:background .15s,border-color .15s}
+.google-button:hover{background:#f8fafb;border-color:#b9c6cf}
+.google-note{text-align:center;margin:9px 0 0;color:var(--muted);font-size:11px}

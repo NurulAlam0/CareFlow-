@@ -13,7 +13,8 @@ const userSchema = new Schema({
   // one (Mongoose logs "Duplicate schema index" and keeps the first definition).
   email: { type: String, trim: true, lowercase: true },
   phone: { type: String, trim: true },
-  passwordHash: { type: String, required: true, select: false },
+  passwordHash: { type: String, select: false },
+  googleSub: { type: String, trim: true },
   role: { type: String, enum: roles, required: true, index: true },
   status: { type: String, enum: accountStatuses, default: 'active', required: true },
   emailVerifiedAt: Date,
@@ -24,6 +25,7 @@ const userSchema = new Schema({
 
 userSchema.index({ email: 1 }, { unique: true, sparse: true });
 userSchema.index({ phone: 1 }, { unique: true, sparse: true });
+userSchema.index({ googleSub: 1 }, { unique: true, sparse: true });
 userSchema.index({ role: 1, status: 1 });
 
 export type UserDocument = InferSchemaType<typeof userSchema>;

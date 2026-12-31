@@ -118,7 +118,7 @@ export async function login(input: LoginInput, deviceInfo?: string): Promise<Aut
     ],
   }).select('+passwordHash');
 
-  if (!user || !(await bcrypt.compare(input.password, user.passwordHash))) {
+  if (!user || !user.passwordHash || !(await bcrypt.compare(input.password, user.passwordHash))) {
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Email/phone or password is incorrect.');
   }
   if (user.status !== 'active') {
@@ -128,6 +128,92 @@ export async function login(input: LoginInput, deviceInfo?: string): Promise<Aut
   user.lastLoginAt = new Date();
   await user.save();
   return createSession(user, deviceInfo);
+}
+
+export type GooglePatientIdentity = {
+  sub: string;
+  email: string;
+  name?: string;
+};
+
+type GoogleLoginUser = NonNullable<Awaited<ReturnType<typeof User.findOne>>>;
+
+async function createGooglePatientSession(user: GoogleLoginUser, deviceInfo?: string): Promise<AuthResult> {
+  if (user.role !== 'patient') {
+    throw new AppError(403, 'GOOGLE_PATIENT_ONLY', 'Google sign-in is available for patient accounts only.');
+  }
+  if (user.status !== 'active') {
+    throw new AppError(403, 'ACCOUNT_UNAVAILABLE', 'This account is not active. Please contact the administrator.');
+  }
+  user.lastLoginAt = new Date();
+  await user.save();
+  return createSession(user, deviceInfo);
+}
+
+export async function loginWithGoogle(
+  identity: GooglePatientIdentity,
+  deviceInfo?: string,
+): Promise<AuthResult> {
+  const email = normalizeEmail(identity.email);
+  if (!email || !identity.sub.trim()) {
+    throw new AppError(502, 'GOOGLE_PROFILE_INVALID', 'Google did not provide a verified account profile.');
+  }
+
+  const linkedUser = await User.findOne({ googleSub: identity.sub });
+  if (linkedUser) return createGooglePatientSession(linkedUser, deviceInfo);
+
+  const existingEmailUser = await User.findOne({ email }).select('_id').lean();
+  if (existingEmailUser) {
+    throw new AppError(
+      409,
+      'GOOGLE_ACCOUNT_EXISTS',
+      'An account already uses this email. Sign in with your existing method; Google sign-in does not link existing accounts.',
+    );
+  }
+
+  const mongoSession = await mongoose.startSession();
+  let createdUser: GoogleLoginUser | undefined;
+  let concurrentLogin: GoogleLoginUser | null = null;
+  try {
+    await mongoSession.withTransaction(async () => {
+      const fallbackName = email.split('@')[0] || 'Google Patient';
+      const fullName = (identity.name?.trim() || fallbackName).slice(0, 120);
+      const [user] = await User.create([{
+        fullName,
+        email,
+        googleSub: identity.sub,
+        emailVerifiedAt: new Date(),
+        role: 'patient',
+        status: 'active',
+        lastLoginAt: new Date(),
+      }], { session: mongoSession });
+
+      await PatientProfile.create([{
+        userId: user._id,
+        patientNumber: createReference('PAT'),
+      }], { session: mongoSession });
+      createdUser = user;
+    });
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === 11000) {
+      concurrentLogin = await User.findOne({ googleSub: identity.sub });
+      if (!concurrentLogin) {
+        throw new AppError(
+          409,
+          'GOOGLE_ACCOUNT_EXISTS',
+          'An account already uses this email. Sign in with your existing method; Google sign-in does not link existing accounts.',
+        );
+      }
+    } else {
+      throw error;
+    }
+  } finally {
+    await mongoSession.endSession();
+  }
+
+  if (concurrentLogin) return createGooglePatientSession(concurrentLogin, deviceInfo);
+  if (!createdUser) throw new Error('Google patient account creation completed without a user.');
+  return createSession(createdUser, deviceInfo);
 }
 
 export async function rotateRefreshToken(rawToken: string | undefined, deviceInfo?: string): Promise<AuthResult> {

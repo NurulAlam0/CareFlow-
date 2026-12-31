@@ -80,7 +80,7 @@ Medical Intake workflow. The copilot does not diagnose or prescribe.
 | **Admin** | Manage users, departments, doctors, schedules, appointments, queues, bills, prescriptions, and hospital analytics. |
 | **Doctor** | Manage their own schedule, appointments, queue, consultations, prescriptions, follow-ups, and assigned patient workflows. |
 | **Receptionist** | Find patients, book appointments for them, check patients in, manage the queue, and handle bills. |
-| **Patient** | Manage their profile, find and book appointments, check queue status, and view their own medical, prescription, and billing information. |
+| **Patient** | Create an account with email/password or Google, manage their profile, find and book appointments, check queue status, and view their own medical, prescription, and billing information. |
 
 Authorization is enforced by server routes and services; hiding a page or menu
 item is not the security boundary.
@@ -92,7 +92,7 @@ item is not the security boundary.
 - **Data:** MongoDB and Mongoose; replica-set transactions are used by workflows
   that need atomic updates
 - **Validation and auth:** Zod, JWT access tokens, rotating HttpOnly refresh
-  cookies
+  cookies, and optional Google OAuth for patient accounts
 - **Optional AI:** a server-side OpenRouter gateway with bounded requests,
   validated output, evidence checks, quotas, and fallback behavior
 
@@ -153,6 +153,22 @@ Edit `apps/web/.env.local`. Set `MONGODB_URI`, `MONGODB_DB`, and a unique
 `JWT_ACCESS_SECRET` of at least 32 characters. Keep secrets server-side and out
 of Git; do not use a `NEXT_PUBLIC_` prefix for credentials.
 
+### Optional: enable Google patient sign-in
+
+Create a **Web application** OAuth client in Google Cloud Console, then add
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to `apps/web/.env.local`. Register
+this exact authorized redirect URI (use the same origin as `APP_ORIGIN`):
+
+```text
+http://localhost:3000/api/v1/auth/google/callback
+```
+
+Restart the web app after configuring credentials. The login page's Google
+button creates patient accounts only. Existing accounts are never linked by
+matching email; a patient or staff member with an existing account must use
+their existing sign-in method. Leave both Google variables empty to keep Google
+sign-in unavailable.
+
 ### 4. Start the web app
 
 ```powershell
@@ -203,18 +219,19 @@ isolated, disposable test database—not your development or production database
 
 ## Current verification
 
-Local checks last run on 2026-12-31:
+After adding Google patient sign-in:
 
 - `npm run build` — passed
 - `npm run typecheck` — passed
-- `npm run check:syntax` — 258 source files checked; no syntax diagnostics
-- `npm test` — 156 passed, 0 failed
-- `npm run test:integration` — 312 passed, 2 failed
+- `npm test` — 160 passed, 0 failed
+- `npm run test:integration` — not rerun; the MongoDB replica-set server was
+  unavailable. The latest prior database-backed run passed 312 of 314 tests;
+  both failures were in `apps/web/tests/integration/medical-intake.test.ts`
+  (submitted/reviewed intake test setup and audit-event selection).
 
-Both integration failures are in `apps/web/tests/integration/medical-intake.test.ts`
-(submitted/reviewed intake test setup and audit-event selection). The suite is
-not fully green yet. Passing build and unit checks do not replace a production
-deployment check or a manual browser test for each role.
+The Google OAuth unit tests pass, but its new account/session integration tests
+still need to run against MongoDB. Passing build and unit checks do not replace
+a production deployment check or a manual browser test for each role.
 
 ## API and project documentation
 

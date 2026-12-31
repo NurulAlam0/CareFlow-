@@ -35,10 +35,9 @@ async function resolveParams(context?: RouteContext): Promise<RouteParams> {
  * provided: request id generation/propagation, origin (CSRF) rejection and a
  * single error boundary that always answers with the CareFlow envelope.
  *
- * `skipOriginCheck` is reserved for gateway-facing payment callbacks: the
- * payment provider posts them from its own origin, and the handlers never trust
- * the payload — every notification is re-verified server-side with the gateway
- * before any status changes, so a browser CSRF origin adds nothing there.
+ * `skipOriginCheck` is for verified third-party callbacks such as payment
+ * notifications and OAuth redirects. Each handler must validate its own
+ * provider signature or OAuth state before accepting callback data.
  */
 export type RouteHandlerOptions = {
   skipOriginCheck?: boolean;

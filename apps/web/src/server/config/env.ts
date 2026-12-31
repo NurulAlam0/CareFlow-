@@ -32,6 +32,8 @@ const envSchema = z.object({
   SEED_ADMIN_NAME: z.string().optional(),
   SEED_ADMIN_EMAIL: z.string().email().optional(),
   SEED_ADMIN_PASSWORD: z.string().optional(),
+  GOOGLE_CLIENT_ID: z.string().trim().optional().default(''),
+  GOOGLE_CLIENT_SECRET: z.string().trim().optional().default(''),
   // Optional SSLCommerz Sandbox configuration (Prompt 32).
   SSLCOMMERZ_SANDBOX: z.enum(['true', 'false']).optional().default('true').transform((value) => value === 'true'),
   SSLCOMMERZ_STORE_ID: z.string().optional(),
@@ -84,6 +86,13 @@ const envSchema = z.object({
       code: 'custom',
       path: ['SSLCOMMERZ_SANDBOX'],
       message: 'CareFlow payment integration is restricted to SSLCommerz Sandbox.',
+    });
+  }
+  if (Boolean(config.GOOGLE_CLIENT_ID) !== Boolean(config.GOOGLE_CLIENT_SECRET)) {
+    context.addIssue({
+      code: 'custom',
+      path: ['GOOGLE_CLIENT_ID'],
+      message: 'Configure both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or leave both empty.',
     });
   }
   if (config.MEDICAL_UPLOAD_DIR && !isSafePrivateMedicalStoragePath(config.MEDICAL_UPLOAD_DIR)) {
