@@ -57,6 +57,8 @@ async function main() {
   }
 
   await connectDatabase();
+  console.info(`Connected to database "${mongoose.connection.name}" on ${mongoose.connection.host}.`);
+  console.info('Confirm this is the same database the deployed app uses before trusting the reset.');
 
   const demoUsers = await User.find({ email: DEMO_EMAIL_PATTERN }).select('_id email role status');
   if (demoUsers.length === 0) {
@@ -70,6 +72,15 @@ async function main() {
     user.status = 'active';
     await user.save();
     console.info(`Password reset: ${user.email} (${user.role})`);
+  }
+
+  // Read one account back and verify the stored hash matches, so a reset that
+  // landed in the wrong database or failed to persist is visible immediately.
+  const check = await User.findOne({ email: 'admin.demo@example.test' }).select('+passwordHash email role status');
+  if (check?.passwordHash && (await bcrypt.compare(password, check.passwordHash))) {
+    console.info('Verified: admin.demo@example.test accepts the DEMO_SEED_PASSWORD value in this database.');
+  } else {
+    console.info('WARNING: admin.demo@example.test was not found or does not accept the new password in this database.');
   }
 
   console.info(`Done. ${demoUsers.length} demo account(s) now use the DEMO_SEED_PASSWORD value.`);
