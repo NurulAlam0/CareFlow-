@@ -6,8 +6,10 @@ role-based application.
 
 > **Project status:** the production build and typecheck pass. The latest
 > database-backed integration run passed 312 of 314 tests; two Medical Intake
-> integration tests still need investigation. CareFlow has not been verified as
-> a production deployment. See [current limitations](#known-limitations).
+> integration tests still need investigation. A Vercel deployment exists, but
+> as of 2026-12-31 its `/api/health/ready` reported the database as
+> disconnected and authentication was unavailable, so it is not verified as a
+> working production deployment. See [current limitations](#known-limitations).
 
 ## What CareFlow does
 
@@ -219,15 +221,22 @@ isolated, disposable test database—not your development or production database
 
 ## Current verification
 
-After adding Google patient sign-in:
+Local verification on 2026-12-31 (Node 24, `npm ci`):
 
-- `npm run build` — passed
+- `npm run check:syntax` — 263 files checked, 0 diagnostics
 - `npm run typecheck` — passed
 - `npm test` — 160 passed, 0 failed
-- `npm run test:integration` — not rerun; the MongoDB replica-set server was
-  unavailable. The latest prior database-backed run passed 312 of 314 tests;
-  both failures were in `apps/web/tests/integration/medical-intake.test.ts`
+- `npm run build` — passed
+- `npm run test:integration` — not run; no isolated local MongoDB replica set
+  was available, and the suites call `dropDatabase()`. The latest prior
+  database-backed run passed 312 of 314 tests; both failures were in
+  `apps/web/tests/integration/medical-intake.test.ts`
   (submitted/reviewed intake test setup and audit-event selection).
+- Live deployment check the same day: `/api/health/live` responded, but
+  `/api/health/ready` reported `not_ready` / database disconnected and
+  Google sign-in returned `RATE_LIMIT_UNAVAILABLE`, which points at missing
+  production environment configuration (see the deployment guide's serverless
+  section) rather than a build failure.
 
 The Google OAuth unit tests pass, but its new account/session integration tests
 still need to run against MongoDB. Passing build and unit checks do not replace

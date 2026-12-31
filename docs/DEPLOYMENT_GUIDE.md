@@ -24,6 +24,34 @@ server first reads it; invalid security settings fail closed.
   payment processing is not enabled.
 - Keep AI provider credentials server-only; never use a `NEXT_PUBLIC_` prefix.
 
+### Serverless platforms (for example Vercel)
+
+The production environment schema fails closed: if any production requirement
+is unmet, every route that reads server configuration returns a generic
+`500 INTERNAL_ERROR`, and `/api/health/ready` reports the database as
+disconnected even when MongoDB itself is reachable. The example files contain
+development values, so copying them unchanged into a production deployment
+breaks the app. In production all of the following must hold at once:
+
+- `APP_ORIGIN` is the public `https://` origin.
+- `COOKIE_SECURE` is not `false`.
+- Exactly one of `RATE_LIMIT_SINGLE_INSTANCE` / `RATE_LIMIT_EXTERNAL_SHARED`
+  is `true` (see the rate-limit section below for which declaration is honest).
+- `MEDICAL_UPLOAD_DIR` is an absolute private path and
+  `MEDICAL_UPLOAD_STORAGE_DURABLE=true`.
+
+Serverless filesystems are ephemeral and there is no persistent private
+volume, so the medical-storage declaration cannot be made honestly on such a
+platform today: uploads written to a temporary directory can disappear.
+Medical document storage needs a durable private volume or an object-storage
+implementation before real uploads are accepted. Likewise, the in-memory
+rate limiter is per process, so on a multi-instance platform it is only a
+best-effort local limit unless a shared ingress/store limit is configured;
+declaring `RATE_LIMIT_EXTERNAL_SHARED=true` is honest only after that shared
+limit actually exists. With `TRUSTED_PROXY_HOPS=0`, all authentication
+requests share one global bucket (20 requests per 15 minutes), so verify the
+platform's forwarded-for chain before raising the hop count.
+
 ## Proxy and authentication rate limits
 
 The application rate limiter uses an in-memory fixed-window store. It is
