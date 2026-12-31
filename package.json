@@ -13,6 +13,7 @@
     "test:integration": "npm run test:integration --workspace @careflow/web",
     "seed:admin": "npm run seed:admin --workspace @careflow/web",
     "seed:demo-reset-passwords": "npm run seed:demo-reset-passwords --workspace @careflow/web",
-    "check:syntax": "node scripts/check-source-syntax.mjs"
+    "check:syntax": "node scripts/check-source-syntax.mjs",
+    "db:diagnose": "npm run db:diagnose --workspace @careflow/web"
   }
 }
