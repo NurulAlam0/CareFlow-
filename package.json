@@ -14,6 +14,7 @@
     "seed:admin": "npm run seed:admin --workspace @careflow/web",
     "seed:demo-reset-passwords": "npm run seed:demo-reset-passwords --workspace @careflow/web",
     "check:syntax": "node scripts/check-source-syntax.mjs",
-    "db:diagnose": "npm run db:diagnose --workspace @careflow/web"
+    "db:diagnose": "npm run db:diagnose --workspace @careflow/web",
+    "db:purge-demo": "npm run db:purge-demo --workspace @careflow/web"
   }
 }

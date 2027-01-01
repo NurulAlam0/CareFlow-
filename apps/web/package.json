@@ -13,7 +13,8 @@
     "seed:demo": "tsx scripts/seed-demo.ts",
     "seed:demo-rich": "tsx scripts/seed-demo-rich.ts",
     "seed:demo-reset-passwords": "tsx scripts/reset-demo-passwords.ts",
-    "db:diagnose": "tsx scripts/diagnose-db.ts"
+    "db:diagnose": "tsx scripts/diagnose-db.ts",
+    "db:purge-demo": "tsx scripts/purge-demo-data.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
