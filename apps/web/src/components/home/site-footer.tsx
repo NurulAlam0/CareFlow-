@@ -23,6 +23,10 @@ export function SiteFooter() {
               <span style={{ fontSize: 18, fontWeight: 800, color: 'var(--navy)', letterSpacing: '-.04em' }}>CareFlow</span>
             </div>
             <p>CareFlow is a modern Hospital Appointment Management System connecting patients, doctors, and clinical teams with clear scheduling.</p>
+            <p>Global Hospital, Pahartoli, Chittagong<br />
+              <a href="mailto:globalhospital@gmail.com">globalhospital@gmail.com</a><br />
+              <a href="tel:+8801869852365">01869852365</a>
+            </p>
           </div>
           <div className="hf-footer-col">
             <h3>Quick Links</h3>
@@ -56,8 +60,8 @@ export function SiteFooter() {
         <div className="hf-footer-bottom">
           <span>© 2026 CareFlow. All rights reserved.</span>
           <div style={{ display: 'flex', gap: 16 }}>
-            <span>Privacy Policy</span>
-            <span>Terms of Service</span>
+            <Link href="/privacy">Privacy Policy</Link>
+            <Link href="/terms">Terms of Service</Link>
           </div>
         </div>
       </div>
