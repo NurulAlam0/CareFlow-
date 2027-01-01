@@ -149,10 +149,14 @@ export async function updateOwnProfile(userId: string, input: UpdatePatientProfi
   const profile = await PatientProfile.findOne({ userId }).lean();
   if (!profile) throw new AppError(404, 'NOT_FOUND', 'Patient profile was not found.');
 
-  const update: Record<string, unknown> = { ...input };
+  const { phone, ...profileInput } = input;
+  const update: Record<string, unknown> = { ...profileInput };
   if ('dateOfBirth' in update) {
-    update.dateOfBirth = input.dateOfBirth ? new Date(input.dateOfBirth) : null;
+    update.dateOfBirth = profileInput.dateOfBirth ? new Date(profileInput.dateOfBirth) : null;
   }
+  // Phone lives on the linked User (it is a sign-in identifier), normalized
+  // the same way login normalizes it so the saved value can sign in.
+  const normalizedPhone = phone === undefined ? undefined : phone?.replace(/[\s()-]/g, '') || null;
 
   const session = await mongoose.startSession();
   try {
@@ -163,6 +167,20 @@ export async function updateOwnProfile(userId: string, input: UpdatePatientProfi
         { new: true, runValidators: true, session },
       );
       if (!updated) throw new AppError(404, 'NOT_FOUND', 'Patient profile was not found.');
+      if (normalizedPhone !== undefined) {
+        try {
+          await User.findByIdAndUpdate(
+            userId,
+            normalizedPhone ? { $set: { phone: normalizedPhone } } : { $unset: { phone: 1 } },
+            { runValidators: true, session },
+          );
+        } catch (error) {
+          if (typeof error === 'object' && error !== null && 'code' in error && error.code === 11000) {
+            throw new AppError(409, 'DUPLICATE_RESOURCE', 'An account already exists with this phone number.');
+          }
+          throw error;
+        }
+      }
       await AuditLog.create([{
         actorUserId: userId, action: 'patient.profile.updated', resourceType: 'patient',
         resourceId: String(profile._id), summary: { changedFields: Object.keys(input) }, requestId,

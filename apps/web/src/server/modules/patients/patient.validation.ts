@@ -24,6 +24,7 @@ const emergencyContactSchema = z.object({
  * keys through the request; `null` clears an optional value.
  */
 export const updatePatientProfileSchema = z.object({
+  phone: z.string().trim().min(7).max(25).regex(/^\+?[0-9 ()-]+$/, 'Enter a valid phone number.').nullable().optional(),
   dateOfBirth: isoDate.nullable().optional(),
   gender: z.enum(['female', 'male', 'other', 'undisclosed']).nullable().optional(),
   bloodGroup: z.string().trim().max(5).nullable().optional(),

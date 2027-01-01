@@ -18,6 +18,7 @@ type PatientProfile = {
 type MeResponse = { user: ProfileUser; profile: PatientProfile | null };
 
 type ProfileForm = {
+  phone: string;
   dateOfBirth: string;
   gender: string;
   bloodGroup: string;
@@ -30,13 +31,14 @@ type ProfileForm = {
 };
 
 const emptyForm: ProfileForm = {
-  dateOfBirth: '', gender: '', bloodGroup: '', line1: '', city: '', postalCode: '',
+  phone: '', dateOfBirth: '', gender: '', bloodGroup: '', line1: '', city: '', postalCode: '',
   emergencyName: '', emergencyRelationship: '', emergencyPhone: '',
 };
 
-function formFromProfile(profile: PatientProfile | null): ProfileForm {
-  if (!profile) return emptyForm;
+function formFromProfile(profile: PatientProfile | null, phone?: string): ProfileForm {
+  if (!profile) return { ...emptyForm, phone: phone ?? '' };
   return {
+    phone: phone ?? '',
     dateOfBirth: profile.dateOfBirth ? profile.dateOfBirth.slice(0, 10) : '',
     gender: profile.gender ?? '',
     bloodGroup: profile.bloodGroup ?? '',
@@ -64,7 +66,7 @@ export default function PatientProfilePage() {
       const result = await apiRequest<MeResponse>('/patients/me');
       setUser(result.user);
       setProfile(result.profile);
-      setForm(formFromProfile(result.profile));
+      setForm(formFromProfile(result.profile, result.user.phone));
     } catch (err) { setError(err instanceof Error ? err.message : 'Unable to load your profile.'); }
     finally { setLoading(false); }
   }, []);
@@ -72,7 +74,7 @@ export default function PatientProfilePage() {
   useEffect(() => { void load(); }, [load]);
 
   function resetForm() {
-    setForm(formFromProfile(profile));
+    setForm(formFromProfile(profile, user?.phone));
     setError(''); setNotice('');
   }
 
@@ -83,6 +85,7 @@ export default function PatientProfilePage() {
       const hasAddress = Boolean(form.line1.trim() || form.city.trim() || form.postalCode.trim());
       const hasEmergency = Boolean(form.emergencyName.trim() || form.emergencyRelationship.trim() || form.emergencyPhone.trim());
       const payload = {
+        phone: form.phone.trim() || null,
         dateOfBirth: form.dateOfBirth || null,
         gender: form.gender || null,
         bloodGroup: form.bloodGroup || null,
@@ -96,7 +99,7 @@ export default function PatientProfilePage() {
       const result = await apiRequest<MeResponse>('/patients/me', { method: 'PATCH', body: JSON.stringify(payload) });
       setUser(result.user);
       setProfile(result.profile);
-      setForm(formFromProfile(result.profile));
+      setForm(formFromProfile(result.profile, result.user.phone));
       setNotice('Profile saved successfully.');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Unable to save your profile.');
@@ -127,6 +130,7 @@ export default function PatientProfilePage() {
         <form onSubmit={save}>
           <div className="panel-body">
             <div className="form-grid">
+              <div className="field"><label htmlFor="contactPhone">Phone Number</label><input id="contactPhone" type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} maxLength={25} placeholder="e.g. 01XXXXXXXXX" /></div>
               <div className="field"><label htmlFor="dob">Date of Birth</label><input id="dob" type="date" value={form.dateOfBirth} onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })} /></div>
               <div className="field"><label htmlFor="gender">Gender</label><select id="gender" value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })}><option value="">Not specified</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option><option value="undisclosed">Undisclosed</option></select></div>
               <div className="field"><label htmlFor="bloodGroup">Blood Group</label><select id="bloodGroup" value={form.bloodGroup} onChange={(e) => setForm({ ...form, bloodGroup: e.target.value })}><option value="">Not specified</option>{['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((group) => <option key={group} value={group}>{group}</option>)}</select></div>
