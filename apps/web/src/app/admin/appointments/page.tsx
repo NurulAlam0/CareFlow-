@@ -76,6 +76,7 @@ export default function AdminAppointmentsPage() {
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paymentError, setPaymentError] = useState('');
   const [actionBusy, setActionBusy] = useState(false);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -117,6 +118,7 @@ export default function AdminAppointmentsPage() {
     setPaymentError('');
     setPaymentAttempts([]);
     setSelected(null);
+    setConfirmingCancel(false);
     try {
       const result = await apiRequest<{ appointment: Appointment }>(`/appointments/${id}`);
       setSelected(result.appointment);
@@ -136,7 +138,6 @@ export default function AdminAppointmentsPage() {
 
   async function cancelAppointment() {
     if (!selected) return;
-    if (!window.confirm(`Cancel serial ${selected.serialNumber} on ${selected.appointmentDate}? The slot becomes available again.`)) return;
     setActionBusy(true);
     setError('');
     setNotice('');
@@ -144,6 +145,7 @@ export default function AdminAppointmentsPage() {
       await apiRequest(`/appointments/${selected.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'CANCELLED' }) });
       setNotice(`Appointment ${selected.id} cancelled.`);
       setSelected(null);
+      setConfirmingCancel(false);
       await load();
     } catch (err) {
       const message = err instanceof ApiError ? err.message : 'Unable to cancel the appointment.';
@@ -255,10 +257,19 @@ export default function AdminAppointmentsPage() {
               </div>
               <div className="modal-footer">
                 <button type="button" className="secondary-button" onClick={() => setSelected(null)}>Close</button>
-                {cancellable && (
-                  <button type="button" className="danger-button" onClick={() => void cancelAppointment()} disabled={actionBusy}>
-                    {actionBusy ? 'Cancelling…' : 'Cancel appointment'}
+                {cancellable && !confirmingCancel && (
+                  <button type="button" className="danger-button" onClick={() => setConfirmingCancel(true)} disabled={actionBusy}>
+                    Cancel appointment
                   </button>
+                )}
+                {cancellable && confirmingCancel && (
+                  <>
+                    <span>Cancel serial {selected.serialNumber} on {selected.appointmentDate}? The slot becomes available again.</span>
+                    <button type="button" className="secondary-button" onClick={() => setConfirmingCancel(false)} disabled={actionBusy}>Keep appointment</button>
+                    <button type="button" className="danger-button" onClick={() => void cancelAppointment()} disabled={actionBusy}>
+                      {actionBusy ? 'Cancelling…' : 'Yes, cancel it'}
+                    </button>
+                  </>
                 )}
               </div>
             </section>
