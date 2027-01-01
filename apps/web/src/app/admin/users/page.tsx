@@ -67,6 +67,19 @@ export default function UsersPage() {
     } finally { setBusy(false); }
   }
 
+  async function resendInvite(user: UserItem) {
+    setActionBusyId(user.id); setError(''); setNotice('');
+    try {
+      const result = await apiRequest<{ invitation?: { previewToken?: string } }>(`/users/${user.id}/resend-invitation`, { method: 'POST' });
+      const preview = result.invitation?.previewToken;
+      setNotice(preview
+        ? `New invitation link for ${user.email} (single-use, expires in 24h): ${window.location.origin}/auth/accept-invitation?token=${preview}`
+        : 'Invitation link renewed.');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Unable to renew the invitation link.');
+    } finally { setActionBusyId(''); }
+  }
+
   async function toggleStatus(user: UserItem) {
     if (!window.confirm(user.status === 'active' ? `Suspend ${user.fullName}?` : `Reactivate ${user.fullName}?`)) return;
     setActionBusyId(user.id); setError(''); setNotice('');
@@ -112,7 +125,7 @@ export default function UsersPage() {
       </div></div>
       {error && <div className="form-error" style={{ margin: '0 20px 14px' }} role="alert">{error}</div>}
       {loading ? <div className="empty-state">Loading users…</div> : items.length === 0 ? <div className="empty-state"><UsersIcon size={25} style={{ marginBottom: 8 }} /><strong>No users found</strong>Try adjusting your search or filters.</div> : <>
-        <div className="table-wrap"><table><thead><tr><th>User</th><th>Contact</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>{items.map((u) => <tr key={u.id}><td><span className="cell-title">{u.fullName}</span><span className="cell-sub">{u.patientNumber ? `ID ${u.patientNumber}` : 'Staff account'}</span></td><td><span className="cell-sub">{u.email || u.phone || '—'}</span></td><td><span className="status-pill">{u.role}</span></td><td><span className={statusPillClass(u.status)}>{u.status}</span></td><td>{u.status === 'invited' ? <span className="cell-sub">Awaiting acceptance</span> : <button className="secondary-button" style={{ padding: '8px 10px' }} onClick={() => void toggleStatus(u)} disabled={actionBusyId === u.id}>{u.status === 'active' ? <><Ban size={14} /> Suspend</> : <><CheckCircle2 size={14} /> Reactivate</>}</button>}</td></tr>)}</tbody></table></div>
+        <div className="table-wrap"><table><thead><tr><th>User</th><th>Contact</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>{items.map((u) => <tr key={u.id}><td><span className="cell-title">{u.fullName}</span><span className="cell-sub">{u.patientNumber ? `ID ${u.patientNumber}` : 'Staff account'}</span></td><td><span className="cell-sub">{u.email || u.phone || '—'}</span></td><td><span className="status-pill">{u.role}</span></td><td><span className={statusPillClass(u.status)}>{u.status}</span></td><td>{u.status === 'invited' ? <button className="secondary-button" style={{ padding: '8px 10px' }} onClick={() => void resendInvite(u)} disabled={actionBusyId === u.id}>New invitation link</button> : <button className="secondary-button" style={{ padding: '8px 10px' }} onClick={() => void toggleStatus(u)} disabled={actionBusyId === u.id}>{u.status === 'active' ? <><Ban size={14} /> Suspend</> : <><CheckCircle2 size={14} /> Reactivate</>}</button>}</td></tr>)}</tbody></table></div>
         <div className="toolbar" style={{ margin: 0 }}><div className="toolbar-left">
           <button className="secondary-button" disabled={pagination.page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Previous</button>
           <span className="cell-sub">Page {pagination.page} of {pagination.pages}</span>

@@ -98,6 +98,41 @@ export async function createInvitedUser(input: InviteInput, actorUserId: string,
   return result;
 }
 
+/**
+ * Issue a fresh invitation link for a still-invited staff account, replacing
+ * any previous unused invitation. Returns the raw token once to the Admin.
+ */
+export async function resendInvitation(id: string, actorUserId: string, requestId?: string) {
+  const user = await User.findById(id).lean();
+  if (!user) throw new AppError(404, 'NOT_FOUND', 'User account was not found.');
+  if (user.status !== 'invited') {
+    throw new AppError(409, 'VALIDATION_ERROR', 'Only invited accounts can receive a new invitation link.');
+  }
+  const token = createOpaqueToken();
+  const expiresAt = new Date(Date.now() + INVITATION_TTL_MS);
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      await Invitation.deleteMany({ userId: user._id, usedAt: null }, { session });
+      await Invitation.create([{
+        tokenHash: hashToken(token),
+        userId: user._id,
+        email: user.email as string,
+        fullName: user.fullName,
+        role: user.role as 'doctor' | 'receptionist',
+        expiresAt,
+      }], { session });
+      await AuditLog.create([{
+        actorUserId, action: 'user.invitation.resent', resourceType: 'user',
+        resourceId: String(user._id), summary: { email: user.email, role: user.role }, requestId,
+      }], { session });
+    });
+  } finally {
+    await session.endSession();
+  }
+  return { user: publicUser(user), invitation: { email: user.email, role: user.role, expiresAt, previewToken: token } };
+}
+
 export async function getUserById(id: string) {
   const user = await User.findById(id).select('-passwordHash').lean();
   if (!user) throw new AppError(404, 'NOT_FOUND', 'User account was not found.');
