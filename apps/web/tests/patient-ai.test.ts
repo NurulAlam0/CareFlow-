@@ -520,10 +520,8 @@ test('public Patient AI gateway context excludes the user question and private t
   assert.equal(received?.task.includes(rawPatientMessage), false);
   assert.deepEqual(received?.facts, []);
   assert.deepEqual(received?.patientAiPublicContext, {
-    intents: ['departments', 'doctors', 'availability'],
+    intents: ['departments'],
     page: 'book-appointment',
     activeDepartmentCount: 2,
-    activeDoctorCount: 1,
-    availableSlots: [],
   });
 });

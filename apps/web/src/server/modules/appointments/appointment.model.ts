@@ -1,5 +1,9 @@
 import { Schema, model, models, type InferSchemaType } from 'mongoose';
 
+// Register the DoctorSlot model so populate('slotId') works in serverless
+// routes that import Appointment without importing the schedules module.
+import '../schedules/doctor-slot.model';
+
 /** Appointment lifecycle from the architecture §4.5 (booking starts at BOOKED). */
 export const APPOINTMENT_STATUSES = ['BOOKED', 'CONFIRMED', 'CANCELLED', 'COMPLETED', 'NO_SHOW'] as const;
 export const QUEUE_STATUSES = ['NOT_CHECKED_IN', 'WAITING', 'CALLED', 'IN_CONSULTATION', 'COMPLETED', 'NO_SHOW'] as const;

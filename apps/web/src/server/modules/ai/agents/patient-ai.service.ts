@@ -28,10 +28,6 @@ function classifyTools(message: string, page?: string): string[] {
   const tools = new Set<string>();
   const lower = message.toLowerCase();
 
-  if (page && PAGE_TOOLS[page]) {
-    for (const t of PAGE_TOOLS[page]) tools.add(t);
-  }
-
   if (/(department|specialty|cardiology|neurology|pediatrics|orthopedic)/.test(lower)) tools.add('departments');
   if (/(doctor|dr\.|specialist|physician)/.test(lower)) tools.add('doctors');
   if (/(available|slot|time|book|opening|schedule|free)/.test(lower)) {
@@ -45,6 +41,13 @@ function classifyTools(message: string, page?: string): string[] {
   if (/(zoom|video|consultation|meeting|online|virtual)/.test(lower)) tools.add('zoom');
   if (/(prescription|medicine|drug|prescribed|meds)/.test(lower)) tools.add('prescriptions');
   if (/(follow.up|followup|follow-up)/.test(lower)) tools.add('followUps');
+
+  // Page context is only a fallback: adding private page tools to a public
+  // directory question would force the offline fallback and the AI gateway
+  // would never be called.
+  if (tools.size === 0 && page && PAGE_TOOLS[page]) {
+    for (const t of PAGE_TOOLS[page]) tools.add(t);
+  }
 
   if (tools.size === 0) {
     if (page === 'dashboard') tools.add('appointments');
