@@ -21,6 +21,7 @@ const EMPTY_ITEM: Item = { medicineName: '', dosage: '', frequency: '', duration
 export default function DoctorPrescriptionsPage() {
   const [appointmentId, setAppointmentId] = useState('');
   const [appointments, setAppointments] = useState<AppointmentOption[]>([]);
+  const [appointmentsLoaded, setAppointmentsLoaded] = useState(false);
   const [notes, setNotes] = useState('');
   const [items, setItems] = useState<Item[]>([{ ...EMPTY_ITEM }]);
   const [list, setList] = useState<Prescription[]>([]);
@@ -49,6 +50,7 @@ export default function DoctorPrescriptionsPage() {
         const r = await apiRequest<{ items: AppointmentOption[] }>('/appointments?limit=100');
         if (!cancelled) setAppointments(r.items.filter((a) => a.status !== 'CANCELLED'));
       } catch { /* picker stays empty; free-text id still available */ }
+      finally { if (!cancelled) setAppointmentsLoaded(true); }
     })();
     return () => { cancelled = true; };
   }, []);
@@ -98,7 +100,7 @@ export default function DoctorPrescriptionsPage() {
             <div className="field">
               <label htmlFor="rx-appointment">Appointment</label>
               <select id="rx-appointment" value={appointmentId} onChange={(e) => setAppointmentId(e.target.value)}>
-                <option value="">{appointments.length ? 'Select an appointment…' : 'Loading your appointments…'}</option>
+                <option value="">{appointments.length ? 'Select an appointment…' : appointmentsLoaded ? 'No appointments yet' : 'Loading your appointments…'}</option>
                 {appointments.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.appointmentDate} · #{a.serialNumber} · {a.patient?.fullName ?? 'Patient'} ({a.status})
