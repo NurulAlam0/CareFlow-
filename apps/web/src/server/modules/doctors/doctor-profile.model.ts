@@ -1,5 +1,9 @@
 import { Schema, model, models, type InferSchemaType } from 'mongoose';
 
+// Register referenced models so populate() works on cold serverless routes.
+import '../users/user.model';
+import '../departments/department.model';
+
 const doctorProfileSchema = new Schema({
   userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
   doctorCode: { type: String, required: true, unique: true, trim: true },
