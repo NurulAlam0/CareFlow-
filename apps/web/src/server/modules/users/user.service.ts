@@ -90,8 +90,9 @@ export async function createInvitedUser(input: InviteInput, actorUserId: string,
       role: invitation.role,
       expiresAt: invitation.expiresAt,
       used: false,
-      // Safe development-only preview; the raw token is never returned in production.
-      ...(env.NODE_ENV !== 'production' ? { previewToken: token } : {}),
+      // Returned once to the inviting Admin (this endpoint is Admin-only) so
+      // they can share the accept link; only the token hash is stored.
+      previewToken: token,
     },
   };
   return result;

@@ -54,11 +54,11 @@ export default function UsersPage() {
     try {
       const result = await apiRequest<{ user: UserItem; invitation?: { previewToken?: string } }>('/users', { method: 'POST', body: JSON.stringify({ fullName: inviteFullName, email: inviteEmail, role: inviteRole }) });
       setModalOpen(false);
-      // The raw token is only ever present outside production (development-only
-      // preview); in production the invitee receives the link another way.
+      // The Admin shares this single-use link with the invitee, who sets
+      // their own password on the accept page. Expires in 24 hours.
       const preview = result.invitation?.previewToken;
       setNotice(preview
-        ? `Invitation created for ${result.user.email}. Development preview token (single-use, expires in 24h): ${preview}`
+        ? `Invitation created for ${result.user.email}. Share this link with them (single-use, expires in 24h): ${window.location.origin}/auth/accept-invitation?token=${preview}`
         : 'Invitation created. The invited staff member will set a password after accepting the invitation.');
       await load();
     } catch (err) {
